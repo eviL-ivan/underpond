@@ -1,320 +1,1107 @@
-import {areas,bosses,labels,rooms,npcs,relics,buildings,recipes,weapons,armor,skills,questLines,reveals,endings,tasks,metals} from './content.js'
-import {fresh,award,hp,need,guard,points,pick,owned,count,craft,recipe,cost,lock,enough,trade,resale,offers,canEnd,place,sites,validPlot} from './rules.js'
-import {Game} from './game.js'
-import {Painter,portrait} from './art.js'
-import {title,objective,objects,clamp,dist,roomId} from './world.js'
-import {openDB,save,valid} from './save.js'
-import {icon,logo} from './icons.js'
-import {audio,sound} from './audio.js'
-const $=id=>document.getElementById(id)
-const layer=$('layer'),world=$('world'),start=$('start'),hud=$('hud'),painter=new Painter(world)
-const opts={mute:false,music:true,slow:false,calm:matchMedia('(prefers-reduced-motion: reduce)').matches,left:false,big:false}
-try{Object.assign(opts,JSON.parse(localStorage.getItem('underpond.settings')||'{}'))}catch{}
-let g,s,previous,stored,readOnly=false,placing=null,installPrompt,busy=false,active=false,canClose=true,noticeTimer
-let input={x:0,y:0,fire:false},held=new Set(),stick=null,actions=[],lastTap=0
-logo($('wordmark'))
-for(const el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon)
-for(let i=0;i<48;i++){
- const dot=document.createElement('b')
- dot.style.cssText='left:'+Math.random()*100+'%;top:'+(31+Math.random()*67)+'%;animation-delay:-'+Math.random()*10+'s;animation-duration:'+(3+Math.random()*5)+'s'
- $('flies').append(dot)
+import {
+  areas,
+  bosses,
+  labels,
+  rooms,
+  npcs,
+  relics,
+  buildings,
+  recipes,
+  weapons,
+  armor,
+  skills,
+  questLines,
+  reveals,
+  endings,
+  tasks,
+  metals,
+} from './content.js'
+import {
+  fresh,
+  award,
+  hp,
+  need,
+  guard,
+  points,
+  pick,
+  owned,
+  count,
+  craft,
+  recipe,
+  cost,
+  lock,
+  enough,
+  trade,
+  resale,
+  offers,
+  canEnd,
+  place,
+  sites,
+  validPlot,
+} from './rules.js'
+import { Game } from './game.js'
+import { Painter, portrait } from './art.js'
+import { title, objective, objects, clamp, dist, roomId } from './world.js'
+import { openDB, save, valid } from './save.js'
+import { icon, logo } from './icons.js'
+import { audio, sound } from './audio.js'
+const $ = (id) => document.getElementById(id)
+const layer = $('layer'),
+  world = $('world'),
+  start = $('start'),
+  hud = $('hud'),
+  painter = new Painter(world)
+const opts = {
+  mute: false,
+  music: true,
+  slow: false,
+  calm: matchMedia('(prefers-reduced-motion: reduce)').matches,
+  left: false,
+  big: false,
 }
-function apply(){
- $('audio').innerHTML=icon(opts.mute?'mute':'sound')
- document.body.classList.toggle('lefty',opts.left);document.body.classList.toggle('big',opts.big);document.body.classList.toggle('calm',opts.calm)
- try{localStorage.setItem('underpond.settings',JSON.stringify(opts))}catch{}
+try {
+  Object.assign(opts, JSON.parse(localStorage.getItem('underpond.settings') || '{}'))
+} catch {}
+let g,
+  s,
+  previous,
+  stored,
+  readOnly = false,
+  placing = null,
+  installPrompt,
+  busy = false,
+  active = false,
+  canClose = true,
+  noticeTimer
+let input = { x: 0, y: 0, fire: false },
+  held = new Set(),
+  stick = null,
+  actions = [],
+  lastTap = 0
+logo($('wordmark'))
+for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML = icon(el.dataset.icon)
+for (let i = 0; i < 48; i++) {
+  const dot = document.createElement('b')
+  dot.style.cssText =
+    'left:' +
+    Math.random() * 100 +
+    '%;top:' +
+    (31 + Math.random() * 67) +
+    '%;animation-delay:-' +
+    Math.random() * 10 +
+    's;animation-duration:' +
+    (3 + Math.random() * 5) +
+    's'
+  $('flies').append(dot)
+}
+function apply() {
+  $('audio').innerHTML = icon(opts.mute ? 'mute' : 'sound')
+  document.body.classList.toggle('lefty', opts.left)
+  document.body.classList.toggle('big', opts.big)
+  document.body.classList.toggle('calm', opts.calm)
+  try {
+    localStorage.setItem('underpond.settings', JSON.stringify(opts))
+  } catch {}
 }
 apply()
-function toast(txt){
- clearTimeout(noticeTimer);$('notice').textContent=txt;$('notice').className='show'
- noticeTimer=setTimeout(()=>$('notice').className='',2200)
+function toast(txt) {
+  clearTimeout(noticeTimer)
+  $('notice').textContent = txt
+  $('notice').className = 'show'
+  noticeTimer = setTimeout(() => ($('notice').className = ''), 2200)
 }
-function clear(){
- held.clear();stick=null;input={x:0,y:0,fire:false};$('joy').firstChild.style.transform=''
- if(g)g.goal=null
+function clear() {
+  held.clear()
+  stick = null
+  input = { x: 0, y: 0, fire: false }
+  $('joy').firstElementChild.style.transform = ''
+  if (g) g.goal = null
 }
-function menu(title,draw,{story='',fixed=false,keep=false}={}){
- const y=keep?layer.querySelector('.scroll')?.scrollTop:0
- actions=[];clear();layer.hidden=false;canClose=!fixed;layer.className=story?'story':''
- const body=draw()
- layer.innerHTML='<section role="dialog" aria-modal="true" aria-label="'+title+'" class="panel"><header>'+(story?'<img alt="" src="'+portrait(story)+'">':'')+'<h2>'+title+'</h2>'+(fixed?'':btn(icon('close'),close,'close','Закрыть'))+'</header>'+body+'</section>'
- if(y&&layer.querySelector('.scroll'))layer.querySelector('.scroll').scrollTop=y
+function menu(title, draw, { story = '', fixed = false, keep = false } = {}) {
+  const y = keep ? layer.querySelector('.scroll')?.scrollTop : 0
+  actions = []
+  clear()
+  layer.hidden = false
+  canClose = !fixed
+  layer.className = story ? 'story' : ''
+  const body = draw()
+  layer.innerHTML =
+    '<section role="dialog" aria-modal="true" aria-label="' +
+    title +
+    '" class="panel"><header>' +
+    (story ? '<img alt="" src="' + portrait(story) + '">' : '') +
+    '<h2>' +
+    title +
+    '</h2>' +
+    (fixed ? '' : btn(icon('close'), close, 'close', 'Закрыть')) +
+    '</header>' +
+    body +
+    '</section>'
+  if (y && layer.querySelector('.scroll')) layer.querySelector('.scroll').scrollTop = y
 }
-const scroll=html=>'<div class="scroll">'+html+'</div>'
-const btn=(txt,fn,cls='',aria='')=>'<button '+(aria?'aria-label="'+aria+'" ':'')+(fn?'data-go="'+(actions.push(fn)-1)+'"':'disabled')+' class="'+cls+'">'+txt+'</button>'
-const full=(txt,fn,primary=false)=>btn(txt,fn,'full'+(primary?' sun':''))
-const row=(name,sub,controls='')=>'<div class="row"><div><strong>'+name+'</strong><small>'+sub+'</small></div>'+controls+'</div>'
-layer.onclick=e=>{
- const b=e.target.closest('button[data-go]')
- if(!b||performance.now()-lastTap<145)return
- lastTap=performance.now();sound('tap');actions[+b.dataset.go]?.()
+const scroll = (html) => '<div class="scroll">' + html + '</div>'
+const btn = (txt, fn, cls = '', aria = '') =>
+  '<button ' +
+  (aria ? 'aria-label="' + aria + '" ' : '') +
+  (fn ? 'data-go="' + (actions.push(fn) - 1) + '"' : 'disabled') +
+  ' class="' +
+  cls +
+  '">' +
+  txt +
+  '</button>'
+const full = (txt, fn, primary = false) => btn(txt, fn, 'full' + (primary ? ' sun' : ''))
+const row = (name, sub, controls = '') =>
+  '<div class="row"><div><strong>' + name + '</strong><small>' + sub + '</small></div>' + controls + '</div>'
+layer.onclick = (e) => {
+  const b = e.target.closest('button[data-go]')
+  if (!b || performance.now() - lastTap < 145) return
+  lastTap = performance.now()
+  sound('tap')
+  actions[+b.dataset.go]?.()
 }
-function close(){layer.hidden=true;canClose=true;layer.innerHTML='';clear()}
-function dialog(lines,done=close){
- let i=0
- function show(){
-   let [name,text]=lines[i],who=Object.keys(labels).find(k=>labels[k]===name)
-   sound(240+(name.charCodeAt(0)%9)*36)
-   menu(name,()=>scroll('<p>'+text+'</p>'+btn(i===lines.length-1?'Хорошо':'Дальше  ›',()=>{if(++i===lines.length){close();done()}else show()},'sun next')),{story:who||'pip',fixed:true})
- }
- show()
+function close() {
+  layer.hidden = true
+  canClose = true
+  layer.innerHTML = ''
+  clear()
 }
-function swap(){
- if(busy)return
- busy=true;clear();hud.classList.add('blink')
- setTimeout(()=>{sound('croak');g.echo={x:12,y:6,left:5};g.fx('pulse',g.echo,1.3,'#cefafa')},520)
- setTimeout(()=>{
-   hud.classList.remove('blink');busy=false
-   dialog([['Второй Пип','Пф-ф! Восемь лет под водой. Дай хоть шарф поносить.'],['Пип','Моё отражение вылезло из пруда! И… бабушка, почему ты его обнимаешь?'],['Бабушка','Ты же обещал, что я сама ему расскажу.'],['Капля','Пип! Осторожно, вода тянет тебя вниз!']],()=>{
-    busy=true;world.classList.add('turn');sound('croak')
-    setTimeout(()=>{s.step=3;g.go('gate')},660)
-    setTimeout(()=>{busy=false;world.classList.remove('turn')
-      dialog([['Хвостик','Эй, жёлтый шарф! Помоги открыть калитку! Встань на светящуюся плиту, квакни и беги ко мне, пока твоё эхо держит её.']])
-    },1360)
-   })
- },1410)
+function dialog(lines, done = close) {
+  let i = 0
+  function show() {
+    let [name, text] = lines[i],
+      who = Object.keys(labels).find((k) => labels[k] === name)
+    sound(240 + (name.charCodeAt(0) % 9) * 36)
+    menu(
+      name,
+      () =>
+        scroll(
+          '<p>' +
+            text +
+            '</p>' +
+            btn(
+              i === lines.length - 1 ? 'Хорошо' : 'Дальше  ›',
+              () => {
+                if (++i === lines.length) {
+                  close()
+                  done()
+                } else show()
+              },
+              'sun next',
+            ),
+        ),
+      { story: who || 'pip', fixed: true },
+    )
+  }
+  show()
 }
-function guide(){
- let [txt,o]=objective(g)
- if(o==='craft'){bag(1);return}
- if(!o){toast(txt);return}
- if(g.boss){
-   toast(['Квакай у столба. Отойди и атакуй, когда щит исчезнет.','Квакни возле указанной книги. Когда щит исчезнет, атакуй.','В красном круге оставь эхо и отпрыгни. Дождись трёх нот.'][s.d]);return
- }
- if(g.enemies.length){toast('Удерживай «Чары» рядом с врагом и избегай красных кругов');return}
- if(o.type==='pad'&&dist(g.p,o)<1.25)g.croak()
- else g.towards(o)
+function swap() {
+  if (busy) return
+  busy = true
+  clear()
+  hud.classList.add('blink')
+  setTimeout(() => {
+    sound('croak')
+    g.echo = { x: 14, y: 6, left: 5, twin: true }
+    g.fx('pulse', g.echo, 1.3, '#cefafa')
+  }, 520)
+  setTimeout(() => {
+    hud.classList.remove('blink')
+    busy = false
+    dialog(
+      [
+        ['Второй Пип', 'Пф-ф! Восемь лет под водой. Дай хоть шарф поносить.'],
+        ['Пип', 'Моё отражение вылезло из пруда! И… бабушка, почему ты его обнимаешь?'],
+        ['Бабушка', 'Ты же обещал, что я сама ему расскажу.'],
+        ['Капля', 'Пип! Осторожно, вода тянет тебя вниз!'],
+      ],
+      () => {
+        busy = true
+        world.classList.add('turn')
+        sound('croak')
+        setTimeout(() => {
+          s.step = 3
+          g.go('gate')
+        }, 660)
+        setTimeout(() => {
+          busy = false
+          world.classList.remove('turn')
+          dialog([
+            [
+              'Хвостик',
+              'Эй, жёлтый шарф! Помоги открыть калитку! Встань на светящуюся плиту, квакни и беги ко мне, пока твоё эхо держит её.',
+            ],
+          ])
+        }, 1360)
+      },
+    )
+  }, 1410)
 }
-function enter(){
- close();placing=null;hud.classList.remove('placing')
- $('placeName').textContent=title(s)
- if(s.zone==='dungeon'){
-   const tips=['Позови у медного столба, отойди и атакуй, когда улитка раскроется.','Найди книгу по названию и квакни рядом, чтобы снять щит.','Оставь эхо в красном круге и уйди. Пережди три ноты и атакуй.']
-   if(s.room===4)dialog([[bosses[s.d],tips[s.d]]])
-   else toast(areas[s.d]+' · '+title(s))
- }else toast(title(s))
+function guide() {
+  let [txt, o] = objective(g)
+  if (o === 'craft') {
+    bag(1)
+    return
+  }
+  if (!o) {
+    toast(txt)
+    return
+  }
+  if (g.boss) {
+    toast(
+      [
+        'Квакай у столба. Отойди и атакуй, когда щит исчезнет.',
+        'Квакни возле указанной книги. Когда щит исчезнет, атакуй.',
+        'В красном круге оставь эхо и отпрыгни. Дождись трёх нот.',
+      ][s.d],
+    )
+    return
+  }
+  if (g.enemies.length) {
+    toast('Удерживай «Чары» рядом с врагом и избегай красных кругов')
+    return
+  }
+  if (o.type === 'pad' && dist(g.p, o) < 1.25) g.croak()
+  else g.towards(o)
 }
-function victory(first){
- const d=s.d
- if(first)dialog(reveals[d],()=>{toast('+20 ракушек • +65 опыта');if(d===2)finale()})
- else toast('Победа! Возвращение на причал')
+function enter() {
+  close()
+  placing = null
+  hud.classList.remove('placing')
+  $('placeName').textContent = title(s)
+  if (s.zone === 'dungeon') {
+    const tips = [
+      'Позови у медного столба, отойди и атакуй, когда улитка раскроется.',
+      'Найди книгу по названию и квакни рядом, чтобы снять щит.',
+      'Оставь эхо в красном круге и уйди. Пережди три ноты и атакуй.',
+    ]
+    if (s.room === 4) dialog([[bosses[s.d], tips[s.d]]])
+    else toast('Зал ' + (s.room + 1) + ' из 5 · ' + title(s))
+  } else if (s.zone === 'home' && s.built.post && s.letters > 0) toast('В почтовом ящике письмо от Капли')
+  else toast(title(s))
 }
-function defeat(n){
- menu('Снова на лапках',()=>scroll('<p>Добыча у тебя. Попробуем ещё раз?</p>'+full('Продолжить',close,true)+(n>=2?full('Медленные атаки • '+(opts.slow?'Вкл':'Выкл'),()=>{opts.slow=!opts.slow;apply();defeat(n)}):'')+full('Вернуться на причал',()=>g.go('home'))),{fixed:true})
+function victory(first) {
+  $('placeName').textContent = title(s)
+  const d = s.d
+  if (first)
+    dialog(reveals[d], () => {
+      toast('+20 ракушек • +65 опыта')
+      if (d === 2) finale()
+    })
+  else toast('Победа! Возвращение на причал')
 }
-function finale(){
- if(s.end>=0){dialog([['Капля',endings[s.end][2]]]);return}
- const miss=buildings.slice(1).filter(id=>!s.built[id]).map(id=>labels[id])
- menu('Кому пора домой',()=>scroll(endings.map(([label,txt],i)=>row(label,txt+(i===2&&miss.length?' Ещё нужны '+miss.join(', ')+'.':''),btn('Выбрать',canEnd(s,i)?()=>confirmBox(label,txt,()=>{
-   if(!canEnd(s,i))return
-   s.end=i;award(s,25);g.save();sound('loot');dialog([['Капля',endings[i][2]],['Пип','Спасибо за этот дождь. А дальше… пойдём ещё погуляем?']])
- },finale):null))).join('')+full('Пока вернуться в деревню',close)))
+function defeat(n) {
+  menu(
+    'Снова на лапках',
+    () =>
+      scroll(
+        '<p>Добыча у тебя. Попробуем ещё раз?</p>' +
+          full('Продолжить', close, true) +
+          (n >= 2
+            ? full('Медленные атаки • ' + (opts.slow ? 'Вкл' : 'Выкл'), () => {
+                opts.slow = !opts.slow
+                apply()
+                defeat(n)
+              })
+            : '') +
+          full('Вернуться на причал', () => g.go('home')),
+      ),
+    { fixed: true },
+  )
 }
-function confirmBox(title,txt,yes,no){
- menu(title,()=>scroll('<p>'+txt+'</p>'+full('Подтвердить',yes,true)+full('Отмена',no)),{fixed:true})
+function finale() {
+  if (s.end >= 0) {
+    dialog([['Капля', endings[s.end][2]]])
+    return
+  }
+  const miss = buildings
+    .slice(1)
+    .filter((id) => !s.built[id])
+    .map((id) => labels[id])
+  menu('Кому пора домой', () =>
+    scroll(
+      endings
+        .map(([label, txt], i) =>
+          row(
+            label,
+            txt + (i === 2 && miss.length ? ' Ещё нужны ' + miss.join(', ') + '.' : ''),
+            btn(
+              'Выбрать',
+              canEnd(s, i)
+                ? () =>
+                    confirmBox(
+                      label,
+                      txt,
+                      () => {
+                        if (!canEnd(s, i)) return
+                        s.end = i
+                        award(s, 25)
+                        g.save()
+                        sound('loot')
+                        dialog([
+                          ['Капля', endings[i][2]],
+                          ['Пип', 'Спасибо за этот дождь. А дальше… пойдём ещё погуляем?'],
+                        ])
+                      },
+                      finale,
+                    )
+                : null,
+            ),
+          ),
+        )
+        .join('') + full('Пока вернуться в деревню', close),
+    ),
+  )
 }
-function map(){
- menu('Подземелья',()=>scroll(areas.map((a,i)=>{
-   let ready=s.hand&&i<=s.kills
-   return row(a,!s.hand?'Создай жезл пузырей':i>s.kills?'Пройди предыдущее подземелье':(s.kills>i?'Пройдено • ':'')+labels[metals[i]]+(pick(s)<i?' • нужна '+labels['pick'+i]:''),
-    btn('Войти',ready?()=>g.go('dungeon',i):null,'sun'))
- }).join('')+(s.built.ferry&&s.seen.includes('0-4')?full('Паром к Улитке',()=>g.go('dungeon',0,4)):'')+full('Каменоломня',()=>g.go('quarry'))))
+function confirmBox(title, txt, yes, no) {
+  menu(title, () => scroll('<p>' + txt + '</p>' + full('Подтвердить', yes, true) + full('Отмена', no)), {
+    fixed: true,
+  })
 }
-function visit(k){
- if(k==='kiln')return bag(1)
- if(k==='finish')return finale()
- if(k==='ferry')return map()
- if(k==='choir'||k==='post'){
-   const letters=['Бабушка поливает твою кувшинку. Я тоже. Наверное, хватит. Капля.','У твоего брата тоже есть веснушка над левой лапой.','Я научилась свистеть через камышинку. Слышишь?','На кухне теперь три маленьких стула. Один для меня и два для вас.']
-   return dialog([['Капля',k==='choir'?'Теперь нас слышно даже с другого берега!':letters[Math.max(0,s.letters-1)]]])
- }
- if(k==='granny')return menu('Труба бабушки',()=>scroll('<p>«Слышно меня, внучек? Если хочешь попробовать другие умения, загляни в зеркальце».</p>'+full('Вернуть очки умений',()=>{s.skills=[0,0,0];g.save();bag(2)})))
- const i=npcs.indexOf(k)
- if(i===-1)return
- const id=buildings[i+1],newPlan=s.found.includes(relics[i])&&!s.plans.includes(id)
- if(newPlan){s.plans.push(id);sound('loot');g.save()}
- const txt=s.built[id]?['Всем по билету! Тебе два. Вдруг ещё встретишь себя?','Я получила первое письмо. Оказалось, всё это время мне отвечали.','Наконец-то нашлось место для каждого голоса.'][i]:questLines[i][Number(s.plans.includes(id))]
- sound(270+i*75)
- menu(labels[k],()=>scroll('<p>'+txt+'</p>'+(i<2?full('Магазин',()=>shop(k),true):'')+(s.plans.includes(id)&&!s.built[id]?full('Чертёж • '+labels[id],()=>{s.pin=id;bag(1)}):'')+full('До встречи!',close)),{story:k})
+function map() {
+  menu('Подземелья', () =>
+    scroll(
+      areas
+        .map((a, i) => {
+          let ready = s.hand && i <= s.kills
+          return row(
+            a,
+            !s.hand
+              ? 'Создай жезл пузырей'
+              : i > s.kills
+                ? 'Пройди предыдущее подземелье'
+                : (s.kills > i ? 'Пройдено • ' : '') +
+                  labels[metals[i]] +
+                  (pick(s) < i ? ' • нужна ' + labels['pick' + i] : ''),
+            btn('Войти', ready ? () => g.go('dungeon', i) : null, 'sun'),
+          )
+        })
+        .join('') +
+        (s.built.ferry && s.seen.includes('0-4') ? full('Паром к Улитке', () => g.go('dungeon', 0, 4)) : '') +
+        full('Каменоломня', () => g.go('quarry')),
+    ),
+  )
 }
-function shop(k){
- menu(labels[k]+' • '+s.coins+' ракушек',()=>scroll('<h3>Купить</h3>'+Object.entries(offers(s,k)).map(([id,[price,n]])=>row(labels[id]+' × '+n,'В сумке '+count(s,id),btn(price+' '+icon('shell'),s.coins>=price&&!(id==='bun'&&count(s,id)>=3)?()=>order(k,id,true,price):null,'sun'))).join('')+'<h3>Продать</h3>'+Object.entries(resale).map(([id,price])=>row(labels[id],'В сумке '+count(s,id),btn('+'+price+' '+icon('shell'),count(s,id)?()=>order(k,id,false,price):null))).join('')))
+function visit(k) {
+  if (k === 'kiln') return bag(1)
+  if (k === 'finish') return finale()
+  if (k === 'ferry') return map()
+  if (k === 'choir' || k === 'post') {
+    const letters = [
+      'Бабушка поливает твою кувшинку. Я тоже. Наверное, хватит. Капля.',
+      'У твоего брата тоже есть веснушка над левой лапой.',
+      'Я научилась свистеть через камышинку. Слышишь?',
+      'На кухне теперь три маленьких стула. Один для меня и два для вас.',
+    ]
+    return dialog([
+      [
+        'Капля',
+        k === 'choir' ? 'Теперь нас слышно даже с другого берега!' : letters[Math.max(0, s.letters - 1)],
+      ],
+    ])
+  }
+  if (k === 'granny')
+    return menu('Труба бабушки', () =>
+      scroll(
+        '<p>«Слышно меня, внучек? Если хочешь попробовать другие умения, загляни в зеркальце».</p>' +
+          full('Вернуть очки умений', () => {
+            s.skills = [0, 0, 0]
+            g.save()
+            bag(2)
+          }),
+      ),
+    )
+  const i = npcs.indexOf(k)
+  if (i === -1) return
+  const id = buildings[i + 1],
+    newPlan = s.found.includes(relics[i]) && !s.plans.includes(id)
+  if (newPlan) {
+    s.plans.push(id)
+    sound('loot')
+    g.save()
+  }
+  const txt = s.built[id]
+    ? [
+        'Всем по билету! Тебе два. Вдруг ещё встретишь себя?',
+        'Я получила первое письмо. Оказалось, всё это время мне отвечали.',
+        'Наконец-то нашлось место для каждого голоса.',
+      ][i]
+    : questLines[i][Number(s.plans.includes(id))]
+  sound(270 + i * 75)
+  menu(
+    labels[k],
+    () =>
+      scroll(
+        '<p>' +
+          txt +
+          '</p>' +
+          (i < 2 ? full('Магазин', () => shop(k), true) : '') +
+          (s.plans.includes(id) && !s.built[id]
+            ? full('Чертёж • ' + labels[id], () => {
+                s.pin = id
+                bag(1)
+              })
+            : '') +
+          full('До встречи!', close),
+      ),
+    { story: k },
+  )
 }
-function order(k,id,buy,price){
- confirmBox(labels[id],(buy?'Купить × '+offers(s,k)[id][1]:'Продать × 1')+' за '+price+'? На счету будет '+(s.coins+(buy?-price:price))+' ракушек.',()=>{if(trade(s,k,id,1,buy)){g.save();sound('loot')}shop(k)},()=>shop(k))
+function shop(k) {
+  menu(labels[k] + ' • ' + s.coins + ' ракушек', () =>
+    scroll(
+      '<h3>Купить</h3>' +
+        Object.entries(offers(s, k))
+          .map(([id, [price, n]]) =>
+            row(
+              labels[id] + ' × ' + n,
+              'В сумке ' + count(s, id),
+              btn(
+                price + ' ' + icon('shell'),
+                s.coins >= price && !(id === 'bun' && count(s, id) >= 3)
+                  ? () => order(k, id, true, price)
+                  : null,
+                'sun',
+              ),
+            ),
+          )
+          .join('') +
+        '<h3>Продать</h3>' +
+        Object.entries(resale)
+          .map(([id, price]) =>
+            row(
+              labels[id],
+              'В сумке ' + count(s, id),
+              btn('+' + price + ' ' + icon('shell'), count(s, id) ? () => order(k, id, false, price) : null),
+            ),
+          )
+          .join(''),
+    ),
+  )
 }
-function bag(tab=0,keep=false){
- const tabs=['Вещи','Крафт','Умения','Дневник']
- function redraw(){g.save();bag(tab,true)}
- menu('Рюкзак • ур. '+s.level,()=>{
-   let main=''
-   if(tab===0){
-     main='<small>ОЗ '+s.hp+'/'+hp(s)+' · Защита '+guard(s)+' · '+['Ракушечная кирка','Медная кирка','Сумеречная кирка'][pick(s)]+'</small>'
-     if(!Object.values(s.items).some(Boolean))main+='<p>Здесь появятся находки. Нажми на задание, и Пип пойдёт к цели.</p>'
-     for(const [k,n] of Object.entries(s.items)){
-       if(!n||!Object.hasOwn(labels,k))continue
-       const slot=weapons.includes(k)?'hand':armor.includes(k)?'wear':''
-       let ctrl=slot?btn(s[slot]===k?'Надето':'Надеть',s[slot]===k?null:()=>{s[slot]=k;redraw()}):k==='bun'?btn('Съесть',s.hp<hp(s)?()=>{s.hp=Math.min(hp(s),s.hp+12);s.items.bun--;sound('loot');redraw()}:null):buildings.includes(k)?btn('Поставить',s.zone==='home'?()=>startBuild(k):null):''
-       main+=row(labels[k]+' × '+n,recipe(k)?.[3]||'Материал',ctrl)
-     }
-     if(s.zone==='home'&&s.built.kiln)main+=full('Перенести печь',()=>startBuild('kiln'))
-   }else if(tab===1){
-     main='<small>'+(s.zone==='home'?'Все материалы доступны на причале.':'Создавать вещи можно на причале.')+'</small>'
-     for(let [k,,,info] of recipes){
-       const reason=lock(s,k),made=reason==='Уже создано',can=!reason&&s.zone==='home'&&enough(s,k)
-       const needs=Object.entries(cost(s,k)).map(([i,n])=>labels[i]+' '+count(s,i)+'/'+n).join(' · ')
-       let controls=buildings.includes(k)&&count(s,k)?btn('Поставить',s.zone==='home'?()=>startBuild(k):null,'sun'):can?btn('Создать',()=>{
-         if(craft(s,k)){g.save();sound('loot');if(buildings.includes(k))return startBuild(k);bag(1,true);toast(labels[k]+' • готово')}
-       },'sun'):!reason?btn(s.pin===k?'Снять':'Найти',()=>{s.pin=s.pin===k?'':k;g.save();close()}):''
-       main+=row(labels[k],info+'<br><b>'+(made?'Готово':needs)+'</b>'+(reason&&!made?'<br>'+reason:''),controls)
-     }
-   }else if(tab===2){
-     main='<p>Опыт '+(s.level===10?'МАКС':s.xp+' / '+need(s))+' · Свободно очков '+points(s)+'</p>'
-     skills.forEach(([n,...list],i)=>{main+=row(n+'  '+s.skills[i]+'/3',list.map((line,j)=>(s.skills[i]>j?'✓ ':'')+line).join('<br>'),btn('+1',points(s)>0&&s.skills[i]<3?()=>{s.skills[i]++;sound('loot');redraw()}:null))})
-   }else{
-     let current=s.zone==='festival'?0:s.zone==='gate'||!s.hand?1:s.end>=0?6:s.kills+2
-     main='<p>'+objective(g)[0]+'</p>'+tasks.map((v,i)=>row((i<current?'✓ ':i===current?'→ ':'')+v,['Отнеси пироги и спой','Спаси Хвостика и сделай жезл',...areas,'Поговори у колокола на причале'][i])).join('')+'<h3>Переправа</h3>'
-     buildings.slice(1).forEach((id,i)=>main+=row(labels[id],s.built[id]?'Готово':s.plans.includes(id)?'Создай на причале':s.found.includes(relics[i])?'Отнеси находку • '+labels[npcs[i]]:labels[relics[i]]+' • '+rooms[i][0]))
-   }
-   return '<div class="tabs">'+tabs.map((v,i)=>btn(v,()=>bag(i),i===tab?'sun':'')).join('')+'</div>'+scroll(main)
- },{keep})
+function order(k, id, buy, price) {
+  confirmBox(
+    labels[id],
+    (buy ? 'Купить × ' + offers(s, k)[id][1] : 'Продать × 1') +
+      ' за ' +
+      price +
+      '? На счету будет ' +
+      (s.coins + (buy ? -price : price)) +
+      ' ракушек.',
+    () => {
+      if (trade(s, k, id, 1, buy)) {
+        g.save()
+        sound('loot')
+      }
+      shop(k)
+    },
+    () => shop(k),
+  )
 }
-function startBuild(id){
- close();const [x,y]=sites[id]||[9,8]
- placing={id,x,y,rotation:0};hud.classList.add('placing');showBuild()
+function walkTo(id) {
+  const to = g.objs.find((o) => o.type === id)
+  if (!to) return toast('Здесь пока никого нет')
+  close()
+  g.towards(to)
 }
-function showBuild(){
- const {id,x,y,rotation}=placing,ok=validPlot(s,id,x,y)
- $('build').hidden=false
- $('build').innerHTML='<p>'+labels[id]+' · '+(!ok?'Проход занят':id==='kiln'?'Выбери место на сетке':'Площадка у воды')+'</p><button id="cancel">Отмена</button><button id="rotate">Поворот</button><button class="sun" id="put" '+(ok?'':'disabled')+'>Ставить</button>'
- $('cancel').onclick=cancelBuild
- $('rotate').onclick=()=>{placing.rotation=(rotation+1)%4;showBuild()}
- $('put').onclick=()=>{if(place(s,id,x,y,rotation)){g.save();g.objs=objects(s);cancelBuild();sound('loot');toast(labels[id]+' • готово!')}}
+function bag(tab = 0, keep = false) {
+  const tabs = ['Вещи', 'Крафт', 'Умения', 'Дневник']
+  function redraw() {
+    g.save()
+    bag(tab, true)
+  }
+  menu(
+    'Рюкзак • ур. ' + s.level,
+    () => {
+      let main = ''
+      if (tab === 0) {
+        main =
+          '<small>ОЗ ' +
+          s.hp +
+          '/' +
+          hp(s) +
+          ' · Защита ' +
+          guard(s) +
+          ' · ' +
+          ['Ракушечная кирка', 'Медная кирка', 'Сумеречная кирка'][pick(s)] +
+          '</small>'
+        if (!Object.values(s.items).some(Boolean))
+          main += '<p>Здесь появятся находки. Нажми на задание, и Пип пойдёт к цели.</p>'
+        for (const [k, n] of Object.entries(s.items)) {
+          if (!n || !Object.hasOwn(labels, k)) continue
+          const slot = weapons.includes(k) ? 'hand' : armor.includes(k) ? 'wear' : ''
+          let ctrl = slot
+            ? btn(
+                s[slot] === k ? 'Надето' : 'Надеть',
+                s[slot] === k
+                  ? null
+                  : () => {
+                      s[slot] = k
+                      redraw()
+                    },
+              )
+            : k === 'bun'
+              ? btn(
+                  'Съесть',
+                  s.hp < hp(s)
+                    ? () => {
+                        s.hp = Math.min(hp(s), s.hp + 12)
+                        s.items.bun--
+                        sound('loot')
+                        redraw()
+                      }
+                    : null,
+                )
+              : buildings.includes(k)
+                ? btn('Поставить', s.zone === 'home' ? () => startBuild(k) : null)
+                : ''
+          main += row(labels[k] + ' × ' + n, recipe(k)?.[3] || 'Материал', ctrl)
+        }
+        if (s.zone === 'home' && s.built.kiln) main += full('Перенести печь', () => startBuild('kiln'))
+      } else if (tab === 1) {
+        main =
+          '<small>' +
+          (s.zone === 'home' ? 'Все материалы доступны на причале.' : 'Создавать вещи можно на причале.') +
+          '</small>'
+        for (let [k, , , info] of recipes) {
+          const reason = lock(s, k),
+            made = reason === 'Уже создано',
+            can = !reason && s.zone === 'home' && enough(s, k)
+          const needs = Object.entries(cost(s, k))
+            .map(([i, n]) => labels[i] + ' ' + count(s, i) + '/' + n)
+            .join(' · ')
+          let controls =
+            buildings.includes(k) && count(s, k)
+              ? btn('Поставить', s.zone === 'home' ? () => startBuild(k) : null, 'sun')
+              : can
+                ? btn(
+                    'Создать',
+                    () => {
+                      if (craft(s, k)) {
+                        g.save()
+                        sound('loot')
+                        if (buildings.includes(k)) return startBuild(k)
+                        bag(1, true)
+                        toast(labels[k] + ' • готово')
+                      }
+                    },
+                    'sun',
+                  )
+                : !reason
+                  ? btn(s.pin === k ? 'Снять' : 'Найти', () => {
+                      s.pin = s.pin === k ? '' : k
+                      g.save()
+                      close()
+                    })
+                  : ''
+          main += row(
+            labels[k],
+            info + '<br><b>' + (made ? 'Готово' : needs) + '</b>' + (reason && !made ? '<br>' + reason : ''),
+            controls,
+          )
+        }
+      } else if (tab === 2) {
+        main =
+          '<p>Опыт ' +
+          (s.level === 10 ? 'МАКС' : s.xp + ' / ' + need(s)) +
+          ' · Свободно очков ' +
+          points(s) +
+          '</p>'
+        skills.forEach(([n, ...list], i) => {
+          main += row(
+            n + '  ' + s.skills[i] + '/3',
+            list.map((line, j) => (s.skills[i] > j ? '✓ ' : '') + line).join('<br>'),
+            btn(
+              '+1',
+              points(s) > 0 && s.skills[i] < 3
+                ? () => {
+                    s.skills[i]++
+                    sound('loot')
+                    redraw()
+                  }
+                : null,
+            ),
+          )
+        })
+      } else {
+        let current =
+          s.zone === 'festival' ? 0 : s.zone === 'gate' || !s.hand ? 1 : s.end >= 0 ? 6 : s.kills + 2
+        main =
+          '<p>' +
+          objective(g)[0] +
+          '</p>' +
+          tasks
+            .map((v, i) =>
+              row(
+                (i < current ? '✓ ' : i === current ? '→ ' : '') + v,
+                [
+                  'Отнеси пироги и спой',
+                  'Спаси Хвостика и сделай жезл',
+                  ...areas,
+                  'Поговори у колокола на причале',
+                ][i],
+              ),
+            )
+            .join('')
+        if (s.zone === 'home') {
+          main +=
+            '<h3>Сходить в гости</h3>' +
+            ['tad', 'granny', 'smith', 'moss']
+              .filter((k) => g.objs.some((o) => o.type === k))
+              .map((k) =>
+                row(
+                  labels[k],
+                  {
+                    tad: 'Лавка Хвостика',
+                    smith: 'Рудная лавка',
+                    granny: 'Зеркальце умений',
+                    moss: 'Эстрада',
+                  }[k],
+                  btn('Идти', () => walkTo(k)),
+                ),
+              )
+              .join('')
+        }
+        main += '<h3>Проекты жителей</h3>'
+        buildings
+          .slice(1)
+          .forEach(
+            (id, i) =>
+              (main += row(
+                labels[id],
+                s.built[id]
+                  ? 'Готово'
+                  : s.plans.includes(id)
+                    ? 'Создай на причале'
+                    : s.found.includes(relics[i])
+                      ? 'Отнеси находку • ' + labels[npcs[i]]
+                      : labels[relics[i]] + ' • ' + rooms[i][0],
+              )),
+          )
+      }
+      return (
+        '<div class="tabs">' +
+        tabs.map((v, i) => btn(v, () => bag(i), i === tab ? 'sun' : '')).join('') +
+        '</div>' +
+        scroll(main)
+      )
+    },
+    { keep },
+  )
 }
-function cancelBuild(){placing=null;$('build').hidden=true;hud.classList.remove('placing')}
-function settings(){
- menu('Настройки',()=>scroll(Object.entries({mute:'Без звука',music:'Музыка',left:'Левая рука',calm:'Меньше движения',big:'Крупный текст',slow:'Медленные атаки врагов'}).map(([k,v])=>row(v,'',btn(opts[k]?'Вкл':'Выкл',()=>{opts[k]=!opts[k];apply();audio(opts);settings()},opts[k]?'sun':''))).join('')+full('Установить на телефон',install)+full('Загрузить сохранение из файла',importFile)+((active||stored)?full('Скачать сохранение',exportFile):'')+(previous?full('Восстановить прошлый шаг',()=>confirmBox('Восстановить игру','Заменить текущее сохранение предыдущим?',()=>begin(previous),settings)):'')+(active||stored?full('Новая игра',()=>confirmBox('Начать заново','Текущее прохождение будет заменено.',()=>begin(fresh()),settings)):'')+full('Готово',close,true)))
+function startBuild(id) {
+  close()
+  const [x, y] = sites[id] || [9, 8]
+  placing = { id, x, y, rotation: 0 }
+  hud.classList.add('placing')
+  showBuild()
 }
-function help(){
- menu('Как играть',()=>scroll('<p>Ты — Пип, маленький лягушонок в жёлтом шарфе. Сегодня твой день рождения!</p>'+row('Движение','Веди джойстик, коснись места или нажми на задание. На компьютере работают WASD и стрелки.')+row('Действие · E','Коснись предмета или нажми жёлтую кнопку рядом. Добыча идёт сама. Во время боя удерживай для атаки.')+row('Прыжок · Пробел','Прыгай в направлении движения через опасные круги.')+row('Ква · Q','Эхо останется на плите, отвлечёт босса или покажет скрытую руду.')+row('Рюкзак · B','На причале создавай вещи, в походе ешь булочки и улучшай навыки. Esc открывает паузу.')+full('Понятно',close,true)))
+function showBuild() {
+  const { id, x, y, rotation } = placing,
+    ok = validPlot(s, id, x, y)
+  $('build').hidden = false
+  $('build').innerHTML =
+    '<p>' +
+    labels[id] +
+    ' · ' +
+    (!ok ? 'Проход занят' : id === 'kiln' ? 'Выбери место на сетке' : 'Площадка у воды') +
+    '</p><button id="cancel">Отмена</button><button id="rotate">Поворот</button><button class="sun" id="put" ' +
+    (ok ? '' : 'disabled') +
+    '>Ставить</button>'
+  $('cancel').onclick = cancelBuild
+  $('rotate').onclick = () => {
+    placing.rotation = (rotation + 1) % 4
+    showBuild()
+  }
+  $('put').onclick = () => {
+    if (place(s, id, x, y, rotation)) {
+      g.save()
+      g.objs = objects(s)
+      cancelBuild()
+      sound('loot')
+      toast(labels[id] + ' • готово!')
+    }
+  }
 }
-function pause(){
- g.save()
- menu('Привал',()=>scroll('<p>'+title(s)+'</p>'+full('Продолжить',close,true)+full('Как играть',help)+full('Настройки',settings)+(['quarry','dungeon'].includes(s.zone)?full('Вернуться на причал',()=>g.go('home')):'')+full('В главное меню',()=>{close();active=false;start.hidden=false;hud.hidden=true;showPlay()})))
+function cancelBuild() {
+  placing = null
+  $('build').hidden = true
+  hud.classList.remove('placing')
 }
-function exportFile(){
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(active?s:stored)],{type:'application/json'}));a.download='underpond.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+function settings() {
+  menu('Настройки', () =>
+    scroll(
+      Object.entries({
+        mute: 'Без звука',
+        music: 'Музыка',
+        left: 'Левая рука',
+        calm: 'Меньше движения',
+        big: 'Крупный текст',
+        slow: 'Медленные атаки врагов',
+      })
+        .map(([k, v]) =>
+          row(
+            v,
+            '',
+            btn(
+              opts[k] ? 'Вкл' : 'Выкл',
+              () => {
+                opts[k] = !opts[k]
+                apply()
+                audio(opts)
+                settings()
+              },
+              opts[k] ? 'sun' : '',
+            ),
+          ),
+        )
+        .join('') +
+        full('Установить на телефон', install) +
+        full('Загрузить сохранение из файла', importFile) +
+        (active || stored ? full('Скачать сохранение', exportFile) : '') +
+        (previous
+          ? full('Восстановить прошлый шаг', () =>
+              confirmBox(
+                'Восстановить игру',
+                'Заменить текущее сохранение предыдущим?',
+                () => begin(previous),
+                settings,
+              ),
+            )
+          : '') +
+        (active || stored
+          ? full('Новая игра', () =>
+              confirmBox(
+                'Начать заново',
+                'Текущее прохождение будет заменено.',
+                () => begin(fresh()),
+                settings,
+              ),
+            )
+          : '') +
+        full('Готово', close, true),
+    ),
+  )
 }
-function importFile(){
- let f=document.createElement('input');f.type='file';f.accept='.json'
- f.onchange=async()=>{
-   try{const data=JSON.parse(await f.files[0].text());if(!valid(data))throw Error()
-     confirmBox('Загрузить игру','Заменить сохранение данными из файла?',()=>begin(data),settings)
-   }catch{toast('Не получилось прочитать сохранение')}
- };f.click()
+function help() {
+  menu('Как играть', () =>
+    scroll(
+      '<p>Ты — Пип, маленький лягушонок в жёлтом шарфе. Сегодня твой день рождения!</p>' +
+        row(
+          'Движение',
+          'Веди джойстик, коснись места или нажми на задание. На компьютере работают WASD и стрелки.',
+        ) +
+        row(
+          'Действие · E',
+          'Коснись предмета или нажми жёлтую кнопку рядом. Добыча идёт сама. Во время боя удерживай для атаки.',
+        ) +
+        row('Прыжок · Пробел', 'Прыгай в направлении движения через опасные круги.') +
+        row('Ква · Q', 'Эхо останется на плите, отвлечёт босса или покажет скрытую руду.') +
+        row(
+          'Рюкзак · B',
+          'На причале создавай вещи, в походе ешь булочки и улучшай навыки. Esc открывает паузу.',
+        ) +
+        full('Понятно', close, true),
+    ),
+  )
 }
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e})
-async function install(){
- if(installPrompt){await installPrompt.prompt();installPrompt=null;return}
- menu('На главный экран',()=>scroll('<p>Открой игру в браузере телефона. На iPhone выбери «Поделиться» и «На экран Домой». На Android ищи «Установить» или «Добавить на главный экран» в меню браузера.</p><p>Для переноса прогресса скачай сохранение в настройках.</p>'+full('Готово',close,true)))
+function pause() {
+  g.save()
+  menu('Привал', () =>
+    scroll(
+      '<p>' +
+        title(s) +
+        '</p>' +
+        full('Продолжить', close, true) +
+        full('Как играть', help) +
+        full('Настройки', settings) +
+        (['quarry', 'dungeon'].includes(s.zone) ? full('Вернуться на причал', () => g.go('home')) : '') +
+        full('В главное меню', () => {
+          close()
+          active = false
+          start.hidden = false
+          hud.hidden = true
+          showPlay()
+        }),
+    ),
+  )
 }
-function warning(txt){$('warning').textContent=txt;$('warning').hidden=false}
-function persist(state){
- stored=state
- if(!readOnly)save(state,()=>warning('Не удалось сохранить. Скачай прогресс в настройках.'))
+function exportFile() {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(active ? s : stored)], { type: 'application/json' }))
+  a.download = 'underpond.json'
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
-const ui={dialog,toast,opts,sound,enter,guide,visit,map,swap,victory,defeat,persist}
-function showPlay(){
- $('play').disabled=false
- $('play').innerHTML=icon('play')+(stored?'Продолжить':'Начать игру')
+function importFile() {
+  let f = document.createElement('input')
+  f.type = 'file'
+  f.accept = '.json'
+  f.onchange = async () => {
+    try {
+      const data = JSON.parse(await f.files[0].text())
+      if (!valid(data)) throw Error()
+      confirmBox('Загрузить игру', 'Заменить сохранение данными из файла?', () => begin(data), settings)
+    } catch {
+      toast('Не получилось прочитать сохранение')
+    }
+  }
+  f.click()
 }
-function begin(data){
- close();cancelBuild();s=structuredClone(data);active=true;start.hidden=true;hud.hidden=false
- audio(opts);g=new Game(s,ui);g.save();$('placeName').textContent=title(s)
- if(s.zone==='festival'&&!s.step)toast('Коснись пирогов или нажми на задание')
-}
-$('play').onclick=()=>begin(stored||fresh())
-$('audio').onclick=()=>{opts.mute=!opts.mute;apply();audio(opts);sound('tap')}
-$('settings').onclick=settings;$('help').onclick=help
-$('quest').onclick=guide;$('pause').onclick=pause;$('bag').onclick=()=>bag()
-const playable=()=>active&&layer.hidden&&!busy&&!placing
-const joy=$('joy')
-function onStick(e){
- if(stick!==e.pointerId)return
- const b=joy.getBoundingClientRect(),dx=(e.clientX-b.left)/b.width*2-1,dy=(e.clientY-b.top)/b.height*2-1,m=Math.max(1,Math.hypot(dx,dy))
- input.x=dx/m;input.y=dy/m;joy.firstChild.style.transform='translate('+input.x*60+'%,'+input.y*60+'%)'
-}
-joy.onpointerdown=e=>{if(playable()){stick=e.pointerId;joy.setPointerCapture(stick);onStick(e)}}
-joy.onpointermove=onStick
-joy.onlostpointercapture=e=>{if(e.pointerId===stick){stick=null;input.x=input.y=0;joy.firstChild.style.transform=''}}
-world.onpointerdown=e=>{
- const {x,y}=painter.coords(e.clientX,e.clientY)
- if(placing){
-   if(placing.id==='kiln'){placing.x=clamp(Math.round(x),8,15);placing.y=clamp(Math.round(y),6,13);showBuild()}
- }else if(playable())g.tap(x,y)
-}
-$('hop').onpointerdown=()=>{if(playable())g.hop()}
-$('croak').onpointerdown=()=>{if(playable())g.croak()}
-$('action').onpointerdown=e=>{
- if(!playable())return
- $('action').setPointerCapture(e.pointerId);input.fire=true;g.action()
-}
-$('action').onlostpointercapture=()=>input.fire=false
-window.addEventListener('keydown',e=>{
- const k=e.code
- if(e.repeat)return
- if(k==='Escape'){
-   if(!layer.hidden){if(canClose)close()}
-   else if(placing)cancelBuild()
-   else if(playable())pause()
-   return
- }
- if(!playable())return
- if(k==='Space'){e.preventDefault();g.hop()}
- if(k==='KeyE')g.action()
- if(k==='KeyQ')g.croak()
- if(k==='KeyB')bag()
- if(playable())held.add(k)
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault()
+  installPrompt = e
 })
-window.addEventListener('keyup',e=>held.delete(e.code))
-window.addEventListener('blur',clear)
-document.addEventListener('visibilitychange',()=>{if(document.hidden){clear();if(playable())pause()}})
-function hudText(id,html){let el=$(id);if(el.dataset.value!==html){el.innerHTML=html;el.dataset.value=html}}
-function refresh(){
- let txt=objective(g)[0]
- hudText('quest',icon('star')+txt)
- hudText('vitals','<b>Ур. '+s.level+'</b>'+icon('heart')+'<span>'+s.hp+'/'+hp(s)+'</span>'+icon('shell')+s.coins)
- $('health').hidden=!g.boss
- if(g.boss)hudText('health',bosses[s.d]+'  '+g.boss.hp+' / '+g.boss.max)
- const near=g.nearest?.type
- $('action').lastChild.textContent=g.mining?'Добыча':g.enemies.length?'Чары':near?([...metals,'stone'].includes(near)?'Добыть':npcs.includes(near)||near==='granny'?'Говорить':near==='pad'?'Ква':near==='kiln'?'Крафт':'Открыть'):'К цели'
- $('hop').classList.toggle('wait',g.hopcd>0);$('croak').classList.toggle('wait',g.cd>0)
+async function install() {
+  if (installPrompt) {
+    await installPrompt.prompt()
+    installPrompt = null
+    return
+  }
+  menu('На главный экран', () =>
+    scroll(
+      '<p>Открой игру в браузере телефона. На iPhone выбери «Поделиться» и «На экран Домой». На Android ищи «Установить» или «Добавить на главный экран» в меню браузера.</p><p>Для переноса прогресса скачай сохранение в настройках.</p>' +
+        full('Готово', close, true),
+    ),
+  )
 }
-let last=0,lag=0
-function frame(now){
- requestAnimationFrame(frame)
- const dt=Math.min(.09,(now-last)/1000);last=now
- if(!active||!layer.hidden&&!layer.classList.contains('story'))return
- if(playable()){
-   const down=(a,b)=>Number(held.has(a)||held.has(b))
-   const cmd={x:input.x+down('KeyD','ArrowRight')-down('KeyA','ArrowLeft'),y:input.y+down('KeyS','ArrowDown')-down('KeyW','ArrowUp'),fire:input.fire||held.has('KeyE')}
-   lag+=dt
-   while(lag>=1/60&&playable()){g.tick(1/60,cmd);lag-=1/60}
- }
- if(busy){g.t+=dt;g.effects=g.effects.filter(v=>(v.life-=dt)>0)}
- painter.draw(g,placing,opts);refresh()
+function warning(txt) {
+  $('warning').textContent = txt
+  $('warning').hidden = false
+}
+let latestLevel = 0
+function persist(state) {
+  if (active && state.level > latestLevel && latestLevel > 0) {
+    sound('loot')
+    toast('Уровень ' + state.level + '! Новое очко умений')
+  }
+  latestLevel = state.level
+  stored = state
+  if (!readOnly) save(state, () => warning('Не удалось сохранить. Скачай прогресс в настройках.'))
+}
+const ui = { dialog, toast, opts, sound, enter, guide, visit, map, swap, victory, defeat, persist }
+function showPlay() {
+  $('play').disabled = false
+  $('play').innerHTML = icon('play') + (stored ? 'Продолжить' : 'Начать игру')
+}
+function begin(data) {
+  close()
+  cancelBuild()
+  s = structuredClone(data)
+  latestLevel = s.level
+  active = true
+  start.hidden = true
+  hud.hidden = false
+  audio(opts)
+  g = new Game(s, ui)
+  g.save()
+  $('placeName').textContent = title(s)
+  if (g.boss) enter()
+  if (s.zone === 'festival' && !s.step) toast('Коснись пирогов или нажми на задание')
+}
+$('play').onclick = () => begin(stored || fresh())
+$('audio').onclick = () => {
+  opts.mute = !opts.mute
+  apply()
+  audio(opts)
+  sound('tap')
+}
+$('settings').onclick = settings
+$('help').onclick = help
+$('quest').onclick = guide
+$('pause').onclick = pause
+$('bag').onclick = () => bag()
+const playable = () => active && layer.hidden && !busy && !placing
+const joy = $('joy')
+function onStick(e) {
+  if (stick !== e.pointerId) return
+  const b = joy.getBoundingClientRect(),
+    dx = ((e.clientX - b.left) / b.width) * 2 - 1,
+    dy = ((e.clientY - b.top) / b.height) * 2 - 1,
+    m = Math.max(1, Math.hypot(dx, dy))
+  input.x = dx / m
+  input.y = dy / m
+  joy.firstElementChild.style.transform = 'translate(' + input.x * 60 + '%,' + input.y * 60 + '%)'
+}
+joy.onpointerdown = (e) => {
+  if (playable()) {
+    stick = e.pointerId
+    joy.setPointerCapture(stick)
+    onStick(e)
+  }
+}
+joy.onpointermove = onStick
+joy.onlostpointercapture = (e) => {
+  if (e.pointerId === stick) {
+    stick = null
+    input.x = input.y = 0
+    joy.firstElementChild.style.transform = ''
+  }
+}
+world.onpointerdown = (e) => {
+  const { x, y } = painter.coords(e.clientX, e.clientY)
+  if (placing) {
+    if (placing.id === 'kiln') {
+      placing.x = clamp(Math.round(x), 8, 15)
+      placing.y = clamp(Math.round(y), 6, 13)
+      showBuild()
+    }
+  } else if (playable()) g.tap(x, y)
+}
+$('hop').onpointerdown = () => {
+  if (playable()) g.hop()
+}
+$('croak').onpointerdown = () => {
+  if (playable()) g.croak()
+}
+$('action').onpointerdown = (e) => {
+  if (!playable()) return
+  $('action').setPointerCapture(e.pointerId)
+  input.fire = true
+  g.action()
+}
+$('action').onlostpointercapture = () => (input.fire = false)
+window.addEventListener('keydown', (e) => {
+  const k = e.code
+  if (e.repeat) return
+  if (k === 'Escape') {
+    if (!layer.hidden) {
+      if (canClose) close()
+    } else if (placing) cancelBuild()
+    else if (playable()) pause()
+    return
+  }
+  if (!playable()) return
+  if (k === 'Space') {
+    e.preventDefault()
+    g.hop()
+  }
+  if (k === 'KeyE') g.action()
+  if (k === 'KeyQ') g.croak()
+  if (k === 'KeyB') bag()
+  if (playable()) held.add(k)
+})
+window.addEventListener('keyup', (e) => held.delete(e.code))
+window.addEventListener('blur', clear)
+window.addEventListener('pagehide', () => {
+  if (active) g.save()
+})
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    clear()
+    if (playable()) pause()
+  }
+})
+function hudText(id, html) {
+  let el = $(id)
+  if (el.dataset.value !== html) {
+    el.innerHTML = html
+    el.dataset.value = html
+  }
+}
+function refresh() {
+  let txt = objective(g)[0]
+  hudText('quest', icon('star') + txt)
+  hudText(
+    'vitals',
+    '<b>Ур. ' +
+      s.level +
+      '</b>' +
+      icon('heart') +
+      '<span>' +
+      s.hp +
+      '/' +
+      hp(s) +
+      '</span>' +
+      icon('shell') +
+      s.coins,
+  )
+  $('health').hidden = !g.boss
+  if (g.boss) hudText('health', bosses[s.d] + '  ' + g.boss.hp + ' / ' + g.boss.max)
+  const near = g.nearest?.type
+  $('action').lastElementChild.textContent = g.mining
+    ? 'Добыча'
+    : g.enemies.length
+      ? 'Чары'
+      : near
+        ? [...metals, 'stone'].includes(near)
+          ? 'Добыть'
+          : npcs.includes(near) || near === 'granny'
+            ? 'Говорить'
+            : near === 'pad'
+              ? 'Ква'
+              : near === 'kiln'
+                ? 'Крафт'
+                : near === 'bell' || near === 'book'
+                  ? 'Ква'
+                  : near === 'reed' || near === 'berry' || relics.includes(near) || near === 'pie'
+                    ? 'Взять'
+                    : near === 'back'
+                      ? 'Домой'
+                      : 'Открыть'
+        : 'К цели'
+  $('hop').classList.toggle('wait', g.hopcd > 0)
+  $('croak').classList.toggle('wait', g.cd > 0)
+}
+let last = 0,
+  lag = 0
+function frame(now) {
+  requestAnimationFrame(frame)
+  const dt = Math.min(0.09, (now - last) / 1000)
+  last = now
+  if (!active || (!layer.hidden && !layer.classList.contains('story'))) return
+  if (playable()) {
+    const down = (a, b) => Number(held.has(a) || held.has(b))
+    const cmd = {
+      x: input.x + down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft'),
+      y: input.y + down('KeyS', 'ArrowDown') - down('KeyW', 'ArrowUp'),
+      fire: input.fire || held.has('KeyE'),
+    }
+    lag += dt
+    while (lag >= 1 / 60 && playable()) {
+      g.tick(1 / 60, cmd)
+      lag -= 1 / 60
+    }
+  }
+  if (busy) {
+    g.t += dt
+    g.effects = g.effects.filter((v) => (v.life -= dt) > 0)
+  }
+  painter.draw(g, placing, opts)
+  refresh()
 }
 requestAnimationFrame(frame)
-async function init(){
- if(navigator.locks)await new Promise(ready=>navigator.locks.request('underpond-save',{ifAvailable:true},lock=>{
-   if(!lock){readOnly=true;warning('Другая вкладка сохраняет игру. Здесь доступен только экспорт.')}
-   ready();if(lock)return new Promise(()=>{})
- }).catch(ready))
- try{
-   const data=await openDB();stored=data.current;previous=data.previous
-   if(data.corrupt)menu('Повреждённое сохранение',()=>scroll((previous?full('Открыть резервную копию',()=>begin(previous),true):'')+full('Начать заново',()=>begin(fresh()))),{fixed:true})
- }catch{warning('Нет доступа к памяти. Скачай прогресс в настройках.')}
- showPlay()
- if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
+async function init() {
+  if (navigator.locks)
+    await new Promise((ready) =>
+      navigator.locks
+        .request('underpond-save', { ifAvailable: true }, (lock) => {
+          if (!lock) {
+            readOnly = true
+            warning('Другая вкладка сохраняет игру. Здесь доступен только экспорт.')
+          }
+          ready()
+          if (lock) return new Promise(() => {})
+        })
+        .catch(ready),
+    )
+  try {
+    const data = await openDB()
+    stored = data.current
+    previous = data.previous
+    if (data.corrupt)
+      menu(
+        'Повреждённое сохранение',
+        () =>
+          scroll(
+            (previous ? full('Открыть резервную копию', () => begin(previous), true) : '') +
+              full('Начать заново', () => begin(fresh())),
+          ),
+        { fixed: true },
+      )
+  } catch {
+    warning('Нет доступа к памяти. Скачай прогресс в настройках.')
+  }
+  showPlay()
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {})
 }
 init()

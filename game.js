@@ -1,287 +1,540 @@
-import {areas,labels,bosses,creatures,metals,relics,weapons,buildings,npcs} from './content.js'
-import {dist,clamp,roomId,objects,lockExit,objective} from './world.js'
-import {home,award,hp,count,guard,collect,pick,unlock} from './rules.js'
-export class Game{
- constructor(s,ui){
-   this.s=s;this.ui=ui;this.t=0;this.effects=[];this.load()
- }
- save(){this.s.rev++;this.ui.persist(this.s)}
- fx(type,pos,n=0.46,color='#ffdc7f',txt=''){
-   this.effects.push({type,x:pos.x,y:pos.y,life:n,max:n,color,txt})
- }
- ping(txt,pos=this.p,col='#ffe98c'){this.fx('text',pos,1.3,col,txt)}
- load(){
-   const s=this.s,d=s.d,r=s.room
-   this.p={x:12,y:s.zone==='home'?10:s.zone==='festival'?12:s.zone==='gate'?13:13.5,dx:0,dy:-1}
-   this.objs=objects(s)
-   this.bossHint='';this.boss=null;this.enemies=[];this.effects=[];this.echo=null;this.cd=0;this.hopcd=0;this.castcd=0;this.immune=0;this.jump=0;this.sticky=0;this.scan=0;this.mining=null;this.goal=null;this.healed=false;this.bonus=false;this.hazards=[];this.flight=null
-   if(s.zone==='dungeon'){
-     if(r===2)for(let k=0;k<4;k++){
-       const key=roomId(s)+'/'+k
-       if(!s.down.includes(key))this.enemies.push({key,kind:d*2+k%2,x:[7,16,12,18][k],y:[9,11,5,6][k],hp:12+6*d,max:12+6*d,wait:1+k*.4,flash:0})
-     }
-     if(r===4){
-       let max=[72,108,144][d]
-       this.enemies=[this.boss={boss:true,x:12,y:6,kind:d,hp:max,max,wait:1,open:0,flash:0,round:0,stage:'start'}]
-       this.bossHint=['Оставь эхо у столба','Найди нужную книгу','Оставь эхо в круге'][d]
-     }
-   }
- }
- go(zone,d=0,room=0){
-   const s=this.s
-   if(zone==='home')home(s)
-   else {Object.assign(s,{zone,d,room});if(room===4)s.hp=hp(s)}
-   if(zone==='dungeon'&&!s.seen.includes(roomId(s)))s.seen.push(roomId(s))
-   this.load();this.save();this.ui.enter()
- }
- get nearest(){
-   const nearby=this.objs.filter(o=>!o.hidden&&dist(this.p,o)<(o.type==='kiln'?2.2:1.75))
-   return nearby.sort((a,b)=>dist(a,this.p)-dist(b,this.p))[0]
- }
- get target(){return this.enemies.filter(e=>dist(e,this.p)<(this.s.hand==='chime'?2.6:5.5)).sort((a,b)=>dist(a,this.p)-dist(b,this.p))[0]}
- towards(o){if(o)this.goal={x:o.x,y:o.y,object:o.type?o:null}}
- tap(x,y){
-   const obj=this.objs.filter(o=>!o.hidden&&Math.hypot(o.x-x,o.y-y)<1.07).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0]
-   const enemy=this.enemies.find(e=>Math.hypot(e.x-x,e.y-y)<1.3)
-   if(enemy&&dist(enemy,this.p)<5.5){this.cast(enemy);return}
-   if(obj&&dist(obj,this.p)<1.7){this.goal=null;this.interact(obj);return}
-   this.towards(obj||{x:clamp(x,2,22),y:clamp(y,3,17)})
- }
- action(){
-   if(this.mining)return
-   if(this.target)this.cast(this.target)
-   else if(this.nearest)this.interact(this.nearest)
-   else if(this.enemies.length)this.ui.toast('Подойди ближе к противнику')
-   else this.ui.guide()
- }
- hop(){
-   if(this.hopcd>0||this.jump>0)return
-   const p=this.p
-   if(p.x+p.dx*2<2||p.x+p.dx*2>22||p.y+p.dy*2<3||p.y+p.dy*2>17)return
-   this.goal=null;this.jump=.32;this.flight={x:p.dx,y:p.dy};this.hopcd=this.s.skills[0]?0.65:.8
-   this.mining=null;this.ui.sound('hop')
-   if(this.s.skills[0]>=3)this.bonus=true
- }
- croak(){
-   if(this.cd>0)return
-   const s=this.s,p=this.p,rad=s.skills[1]>=2?5:3
-   this.cd=2;this.echo={x:p.x,y:p.y,left:6+(s.skills[1]?2:0)+(s.wear==='stars'?1:0)}
-   this.fx('pulse',p,.8,'#a4ffef');this.ui.sound('croak');this.scan=5
-   for(let o of this.objs)if(o.hidden&&dist(p,o)<=rad)o.hidden=false
-   if(s.zone==='festival'&&s.step===2&&dist(p,this.objs.find(o=>o.type==='bell'))<2){this.ui.swap();return}
-   if(s.zone==='dungeon'&&s.room===3&&s.d===1&&dist(p,this.objs.find(o=>o.type==='pad'))<1.6){
-     if(!s.gates.includes('book'))s.gates.push('book')
-     this.objs=objects(s);this.save()
-   }
-   if(this.boss&&s.d===1&&this.boss.stage==='books'){
-     const books=this.objs.filter(o=>o.type==='book'),idx=books.findIndex(o=>dist(o,p)<1.8)
-     if(idx===this.boss.page)this.expose(5)
-     else if(idx>=0){this.strike(p,1.6,1,1);this.ui.toast('Не та страница!')}
-   }
- }
- interact(o){
-   const s=this.s,k=o.type
-   if(k==='pie'){s.step=1;this.objs=objects(s);this.ui.dialog([['Пип','Два пирога, два бантика, две свечки. Бабушка всегда печёт на двоих. А день рождения сегодня только у меня!']])}
-   else if(k==='granny'&&s.zone==='festival'){
-     if(!s.step)return this.ui.toast('Сперва забери оба пирога')
-     if(s.step===1){s.step=2;award(s,25)}
-     this.ui.dialog([['Бабушка','Спасибо, внучек. Поставь второй у воды. Иди к колоколу и начинай хор. Только не пугайся, если кто-нибудь ответит…']])
-   }else if(k==='bell'){if(s.step===2)this.croak();else this.ui.toast('Сначала отнеси пироги бабушке')}
-   else if(k==='dot')this.ui.dialog([['Капля','Пип, в этом году дай мне спеть последнюю нотку! Ты всегда на ней смешно хрипишь.']])
-   else if(k==='pad'||k==='book'||k==='postBoss'||(k==='clue'&&!s.room))this.croak()
-   else if(k==='door'||s.zone==='gate'&&k==='tad'){
-     if(!s.gates.includes('rescue'))return this.ui.toast('Эхо должно удерживать плиту')
-     this.ui.dialog([['Хвостик','Ух! Я уже думал, тут и отращу ноги. Ты оставил на плите своё эхо!'],['Хвостик','Нам нужна печь. Набери 4 камыша и 2 камня на берегу. Если заблудишься, нажми на задание.']],()=>this.go('home'))
-   }else if(metals.includes(k)||k==='stone'){
-     if(metals.indexOf(k)>pick(s))return this.ui.toast('Нужна '+labels['pick'+metals.indexOf(k)])
-     if(!this.mining)this.mining={o,t:0,n:0}
-   }else if(['berry','reed',...relics].includes(k)){
-     this.fx('line',{...this.p},.2,'#ff9792');Object.assign(this.effects.at(-1),{tx:o.x,ty:o.y})
-     this.gather(o)
-   }else if(k==='back')this.go('home')
-   else if(k==='quarry')this.go('quarry')
-   else if(k==='bridge')this.ui.map()
-   else if(k==='exit'){
-     if(lockExit(this))return this.ui.toast(lockExit(this))
-     this.go('dungeon',s.d,s.room+1)
-   }else if(k==='valve'||k==='clue'){
-     const flag=k==='valve'?'plug':roomId(s)
-     if(!s.gates.includes(flag))s.gates.push(flag)
-     this.ui.toast('Проход открыт!');this.ui.sound('loot')
-   }else this.ui.visit(k)
-   this.save()
- }
- gather(o){
-   const txt=collect(this.s,o)
-   this.objs=this.objs.filter(v=>v!==o);this.ping(txt,o);this.ui.sound('loot');this.save()
- }
- cast(enemy){
-   if(this.castcd>0||!this.s.hand)return
-   const bell=this.s.hand==='chime',kite=this.s.hand==='kite'
-   if(bell&&dist(enemy,this.p)>2.6)return
-   this.castcd=bell?.9:.6;this.ui.sound('cast');this.scan=3
-   const extra=this.bonus?3:0;this.bonus=false
-   if(bell){
-     for(let v of [this.p,this.echo])if(v){
-       this.fx('pulse',v,.45,'#ffdea3')
-       for(let e of [...this.enemies])if(dist(e,v)<2.65)this.hit(e,(v===this.p?9:5)+extra)
-     }
-   }else{
-     this.bolt(this.p,enemy);this.hit(enemy,(kite?8:6)+extra)
-     const next=this.enemies.find(e=>e!==enemy&&dist(e,enemy)<4)
-     if(kite&&next){this.bolt(enemy,next);this.hit(next,4)}
-   }
- }
- bolt(from,to){
-   this.fx('bolt',from,.26,'#d7ffec');Object.assign(this.effects.at(-1),{tx:to.x,ty:to.y})
- }
- hit(e,n){
-   if(e.boss&&!e.open){this.ping('Щит',e);return}
-   e.hp-=n;e.flash=.16;this.ping('−'+n,e)
-   if(e.hp>0)return
-   let s=this.s
-   this.enemies=this.enemies.filter(v=>v!==e)
-   this.fx('pulse',e,.6);this.ui.sound('loot')
-   if(!e.boss){
-     s.down.push(e.key);s.coins+=2;award(s,5)
-     if(!this.enemies.length)this.ui.toast('Путь свободен!')
-   }else{
-     const first=unlock(s,s.d)
-     this.boss=null;this.hazards=[];s.hp=hp(s)
-     home(s);this.load();this.save()
-     this.ui.victory(first)
-   }
-   this.save()
- }
- damage(n){
-   if(this.jump>0||this.immune>0)return
-   const loss=Math.max(1,n-guard(this.s))
-   this.s.hp-=loss;this.immune=.85
-   this.ping('−'+loss,this.p,'#ffa6a1');this.ui.sound('hurt')
-   if(this.s.hp<=0){
-     let s=this.s,k=roomId(s);s.attempts[k]=(s.attempts[k]||0)+1;s.hp=hp(s)
-     this.load();this.save();this.ui.defeat(s.attempts[k])
-   }else this.save()
- }
- strike(at,r,delay,kind=0){
-   this.hazards.push({x:at.x,y:at.y,r,kind,t:delay*(this.ui.opts.slow?2:1),max:delay*(this.ui.opts.slow?2:1)})
- }
- expose(t){
-   const b=this.boss
-   b.open=t;b.stage='open';b.round++;b.wait=t
-   this.bossHint='Щит снят! Атакуй';this.ui.sound('loot')
- }
- battle(dt){
-   const s=this.s,b=this.boss,p=this.p
-   for(let h of [...this.hazards]){
-     h.t-=dt
-     if(h.t<=0){
-       this.hazards=this.hazards.filter(v=>v!==h)
-       this.fx('pulse',h,.38,'#ff856d')
-       if(h.kind==='note'&&b&&this.echo&&dist(h,this.echo)<h.r)b.answer=true
-       if(dist(p,h)<h.r&&this.jump<=0){
-         if(h.kind===2&&s.wear!=='rain')this.sticky=1.6
-         this.damage(b?8:5)
-         if(this.p!==p)return
-       }
-     }
-   }
-   for(let e of this.enemies){
-     e.flash=Math.max(0,e.flash-dt);e.wait-=dt
-     if(e.boss)continue
-     const target=this.echo&&dist(e,this.echo)<dist(e,p)?this.echo:p
-     let l=dist(e,target)
-     if(e.wait<=0&&l<(e.kind%2?5:1.75)){
-       this.strike(target,e.kind%2?1.45:1.1,.95,e.kind)
-       if(e.kind===5)this.strike(target,2,1.9,e.kind)
-       e.wait=2.7
-     }else if(l>1.3&&e.wait<1.6){
-       e.x+=(target.x-e.x)/l*dt*1.5;e.y+=(target.y-e.y)/l*dt*1.5
-     }
-   }
-   if(!b)return
-   b.open=Math.max(0,b.open-dt)
-   const hard=b.hp<=b.max/2,t=this.ui.opts.slow?2:1
-   if(b.wait>0)return
-   if(!s.d){
-     const post=this.objs.find(o=>o.type==='postBoss')
-     if(b.stage==='charge'){
-       if(dist(b.aim,post)<1.9&&(!hard||b.double)){b.double=false;this.expose(4);return}
-       if(hard&&!b.double){b.double=true}
-       else {b.double=false;b.wait=1.1;b.stage='start';return}
-     }
-     this.bossHint='Квакай у столба и отойди'
-     b.aim=this.echo&&dist(this.echo,post)<1.9?{...this.echo}:{...p}
-     b.stage='charge';b.wait=1.4*t;this.strike(b.aim,1.7,1.35)
-   }else if(s.d===1){
-     b.page=(b.round+1+(hard?1:0))%3
-     b.stage='books';b.wait=4*t
-     this.bossHint='Квакни у книги • '+['Луна','Лист','Звезда'][b.page]
-     this.strike(p,1.8,1.55)
-   }else{
-     if(b.stage!=='notes'){b.stage='notes';b.note=0;b.answer=false}
-     if(b.note>=3){
-       if(b.answer)this.expose(6)
-       else {b.stage='start';b.wait=1.7}
-       return
-     }
-     this.bossHint=b.answer?'Перепрыгни волну!':'Оставь эхо в красном круге'
-     this.strike(p,hard?2.2:1.65,1.35,'note');b.note++;b.wait=1.66*t
-   }
- }
- tick(dt,input){
-   const p=this.p,s=this.s
-   this.t+=dt
-   for(let prop of ['cd','hopcd','castcd','immune','sticky','scan'])this[prop]=Math.max(0,this[prop]-dt)
-   this.effects=this.effects.filter(f=>(f.life-=dt)>0)
-   if(this.echo&&(this.echo.left-=dt)<=0){
-     if(s.skills[1]>=3)for(let en of this.enemies)if(!en.boss&&dist(this.echo,en)<3)en.wait+=1
-     this.echo=null
-   }
-   let {x,y}=input
-   if(x||y)this.goal=null
-   if(this.goal){
-     let l=dist(p,this.goal),obj=this.goal.object
-     if(l<(obj?.type==='pad'||!obj ? .17:.94)){
-       this.goal=null
-       if(obj){this.interact(obj);return}
-     }else{x=(this.goal.x-p.x)/l;y=(this.goal.y-p.y)/l}
-   }
-   let speed=this.sticky>0?2.5:4.7
-   if(this.jump>0){
-     x=this.flight.x;y=this.flight.y;speed=6.25*Math.min(1,this.jump/dt)
-     this.jump=Math.max(0,this.jump-dt)
-     if(!this.jump){
-       this.fx('pulse',p,.25,'#dbffd4')
-       if(s.skills[0]>=2&&!this.healed&&p.y>=15){s.hp=Math.min(hp(s),s.hp+2);this.healed=true}
-     }
-   }
-   let l=Math.hypot(x,y)
-   p.walk=l>.05
-   if(p.walk){
-     p.dx=x/l;p.dy=y/l;this.mining=null
-     p.x=clamp(p.x+dt*x*speed/Math.max(1,l),2,22)
-     p.y=clamp(p.y+dt*y*speed/Math.max(1,l),3,17)
-   }
-   if(this.mining){
-     const m=this.mining
-     m.t+=dt*(s.skills[2]>=1?1.333:1)
-     if(m.t>.52){
-       m.t=0;m.n++;this.ui.sound('mine');this.fx('spark',m.o,.4)
-       if(m.n===3){this.mining=null;this.gather(m.o)}
-     }
-   }
-   if(s.zone==='gate'&&!s.gates.includes('rescue')){
-     const active=this.echo&&dist(this.echo,this.objs[0])<1.6
-     if(!active)p.x=Math.min(12.4,p.x)
-     else if(p.x>13.1&&Math.abs(p.y-9)<2){s.gates.push('rescue');this.ui.sound('loot');this.save()}
-   }
-   if(s.zone==='dungeon'&&s.room===3&&!s.gates.includes(roomId(s))&&this.echo&&s.d!==1){
-     const pads=this.objs.filter(o=>o.type==='pad')
-     if(pads.some(o=>dist(o,this.echo)<1.6&&(s.d===0||pads.some(u=>u!==o&&dist(u,p)<1.6)))){
-       s.gates.push(roomId(s));this.ui.toast('Шлюз открыт');this.save()
-     }
-   }
-   if(this.enemies.length){this.battle(dt);if(input.fire&&this.target)this.cast(this.target)}
- }
+import { areas, labels, bosses, creatures, metals, relics, weapons, buildings, npcs } from './content.js'
+import { dist, clamp, roomId, objects, lockExit, objective } from './world.js'
+import { home, award, hp, count, guard, collect, pick, unlock } from './rules.js'
+export class Game {
+  constructor(s, ui) {
+    this.s = s
+    this.ui = ui
+    this.t = 0
+    this.effects = []
+    this.load()
+  }
+  save() {
+    this.s.rev++
+    this.ui.persist(this.s)
+  }
+  fx(type, pos, n = 0.46, color = '#ffdc7f', txt = '') {
+    this.effects.push({ type, x: pos.x, y: pos.y, life: n, max: n, color, txt })
+  }
+  ping(txt, pos = this.p, col = '#ffe98c') {
+    this.fx('text', pos, 1.3, col, txt)
+  }
+  load() {
+    const s = this.s,
+      d = s.d,
+      r = s.room
+    this.p = {
+      x: 12,
+      y: s.zone === 'home' ? 10 : s.zone === 'festival' ? 12 : s.zone === 'gate' ? 13 : 13.5,
+      dx: 0,
+      dy: -1,
+    }
+    this.objs = objects(s)
+    this.bossHint = ''
+    this.boss = null
+    this.enemies = []
+    this.effects = []
+    this.echo = null
+    this.cd = 0
+    this.hopcd = 0
+    this.castcd = 0
+    this.immune = 0
+    this.jump = 0
+    this.sticky = 0
+    this.scan = 0
+    this.mining = null
+    this.goal = null
+    this.healed = false
+    this.bonus = false
+    this.hazards = []
+    this.flight = null
+    if (s.zone === 'dungeon') {
+      if (r === 2)
+        for (let k = 0; k < 4; k++) {
+          const key = roomId(s) + '/' + k
+          if (!s.down.includes(key))
+            this.enemies.push({
+              key,
+              kind: d * 2 + (k % 2),
+              x: [7, 16, 12, 18][k],
+              y: [9, 11, 5, 6][k],
+              hp: 12 + 6 * d,
+              max: 12 + 6 * d,
+              wait: 1 + k * 0.4,
+              flash: 0,
+            })
+        }
+      if (r === 4) {
+        let max = [72, 108, 144][d]
+        this.enemies = [
+          (this.boss = {
+            boss: true,
+            x: 12,
+            y: 6,
+            kind: d,
+            hp: max,
+            max,
+            wait: 1,
+            open: 0,
+            flash: 0,
+            round: 0,
+            stage: 'start',
+          }),
+        ]
+        this.bossHint = ['Оставь эхо у столба', 'Найди нужную книгу', 'Оставь эхо в круге'][d]
+      }
+    }
+  }
+  go(zone, d = 0, room = 0) {
+    const s = this.s
+    if (zone === 'home') home(s)
+    else {
+      Object.assign(s, { zone, d, room })
+      if (room === 4) s.hp = hp(s)
+    }
+    if (zone === 'dungeon' && !s.seen.includes(roomId(s))) s.seen.push(roomId(s))
+    this.load()
+    this.save()
+    this.ui.enter()
+  }
+  get nearest() {
+    const nearby = this.objs.filter((o) => !o.hidden && dist(this.p, o) < (o.type === 'kiln' ? 2.2 : 1.75))
+    return nearby.sort((a, b) => dist(a, this.p) - dist(b, this.p))[0]
+  }
+  get target() {
+    return this.enemies
+      .filter((e) => dist(e, this.p) < (this.s.hand === 'chime' ? 2.6 : 5.5))
+      .sort((a, b) => dist(a, this.p) - dist(b, this.p))[0]
+  }
+  towards(o) {
+    if (o) this.goal = { x: o.x, y: o.y, object: o.type ? o : null }
+  }
+  tap(x, y) {
+    const obj = this.objs
+      .filter((o) => !o.hidden && Math.hypot(o.x - x, o.y - y) < 1.07)
+      .sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0]
+    const enemy = this.enemies.find((e) => Math.hypot(e.x - x, e.y - y) < 1.3)
+    if (enemy && dist(enemy, this.p) < 5.5) {
+      this.cast(enemy)
+      return
+    }
+    if (obj && dist(obj, this.p) < 1.7) {
+      this.goal = null
+      this.interact(obj)
+      return
+    }
+    this.towards(obj || { x: clamp(x, 2, 22), y: clamp(y, 3, 17) })
+  }
+  action() {
+    if (this.mining) return
+    if (this.target) this.cast(this.target)
+    else if (this.nearest) this.interact(this.nearest)
+    else if (this.enemies.length) this.ui.toast('Подойди ближе к противнику')
+    else this.ui.guide()
+  }
+  hop() {
+    if (this.hopcd > 0 || this.jump > 0) return
+    const p = this.p
+    if (p.x + p.dx * 2 < 2 || p.x + p.dx * 2 > 22 || p.y + p.dy * 2 < 3 || p.y + p.dy * 2 > 17) return
+    this.goal = null
+    this.jump = 0.32
+    this.flight = { x: p.dx, y: p.dy }
+    this.hopcd = this.s.skills[0] ? 0.65 : 0.8
+    this.mining = null
+    this.ui.sound('hop')
+    if (this.s.skills[0] >= 3) this.bonus = true
+  }
+  croak() {
+    if (this.cd > 0) return
+    const s = this.s,
+      p = this.p,
+      rad = s.skills[1] >= 2 ? 5 : 3
+    this.cd = 2
+    this.echo = { x: p.x, y: p.y, left: 6 + (s.skills[1] ? 2 : 0) + (s.wear === 'stars' ? 1 : 0) }
+    this.fx('pulse', p, 0.8, '#a4ffef')
+    this.ui.sound('croak')
+    this.scan = 5
+    for (let o of this.objs) if (o.hidden && dist(p, o) <= rad) o.hidden = false
+    if (
+      s.zone === 'festival' &&
+      s.step === 2 &&
+      dist(
+        p,
+        this.objs.find((o) => o.type === 'bell'),
+      ) < 2
+    ) {
+      this.ui.swap()
+      return
+    }
+    if (
+      s.zone === 'dungeon' &&
+      s.room === 3 &&
+      s.d === 1 &&
+      dist(
+        p,
+        this.objs.find((o) => o.type === 'pad'),
+      ) < 1.6
+    ) {
+      if (!s.gates.includes('book')) s.gates.push('book')
+      this.objs = objects(s)
+      this.save()
+    }
+    if (this.boss && s.d === 1 && this.boss.stage === 'books') {
+      const books = this.objs.filter((o) => o.type === 'book'),
+        idx = books.findIndex((o) => dist(o, p) < 1.8)
+      if (idx === this.boss.page) this.expose(5)
+      else if (idx >= 0) {
+        this.strike(p, 1.6, 1, 1)
+        this.ui.toast('Не та страница!')
+      }
+    }
+  }
+  interact(o) {
+    const s = this.s,
+      k = o.type
+    if (k === 'pie') {
+      s.step = 1
+      this.objs = objects(s)
+      this.ui.dialog([
+        [
+          'Пип',
+          'Два пирога, два бантика, две свечки. Бабушка всегда печёт на двоих. А день рождения сегодня только у меня!',
+        ],
+      ])
+    } else if (k === 'granny' && s.zone === 'festival') {
+      if (!s.step) return this.ui.toast('Сперва забери оба пирога')
+      if (s.step === 1) {
+        s.step = 2
+        award(s, 25)
+      }
+      this.ui.dialog([
+        [
+          'Бабушка',
+          'Спасибо, внучек. Поставь второй у воды. Иди к колоколу и начинай хор. Только не пугайся, если кто-нибудь ответит…',
+        ],
+      ])
+    } else if (k === 'bell') {
+      if (s.step === 2) this.croak()
+      else this.ui.toast('Сначала отнеси пироги бабушке')
+    } else if (k === 'dot')
+      this.ui.dialog([
+        ['Капля', 'Пип, в этом году дай мне спеть последнюю нотку! Ты всегда на ней смешно хрипишь.'],
+      ])
+    else if (k === 'pad' || k === 'book' || k === 'postBoss' || (k === 'clue' && !s.room)) this.croak()
+    else if (k === 'door' || (s.zone === 'gate' && k === 'tad')) {
+      if (!s.gates.includes('rescue')) return this.ui.toast('Эхо должно удерживать плиту')
+      this.ui.dialog(
+        [
+          ['Хвостик', 'Ух! Я уже думал, тут и отращу ноги. Ты оставил на плите своё эхо!'],
+          [
+            'Хвостик',
+            'Нам нужна печь. Набери 4 камыша и 2 камня на берегу. Если заблудишься, нажми на задание.',
+          ],
+        ],
+        () => {
+          award(s, 25)
+          this.go('home')
+        },
+      )
+    } else if (metals.includes(k) || k === 'stone') {
+      if (metals.indexOf(k) > pick(s)) return this.ui.toast('Нужна ' + labels['pick' + metals.indexOf(k)])
+      if (!this.mining) this.mining = { o, t: 0, n: 0 }
+    } else if (['berry', 'reed', ...relics].includes(k)) {
+      this.fx('line', { ...this.p }, 0.2, '#ff9792')
+      Object.assign(this.effects.at(-1), { tx: o.x, ty: o.y })
+      this.gather(o)
+    } else if (k === 'back') this.go('home')
+    else if (k === 'quarry') this.go('quarry')
+    else if (k === 'bridge') this.ui.map()
+    else if (k === 'exit') {
+      if (lockExit(this)) return this.ui.toast(lockExit(this))
+      this.go('dungeon', s.d, s.room + 1)
+    } else if (k === 'valve' || k === 'clue') {
+      const flag = k === 'valve' ? 'plug' : roomId(s)
+      if (!s.gates.includes(flag)) s.gates.push(flag)
+      this.ui.toast('Проход открыт!')
+      this.ui.sound('loot')
+    } else this.ui.visit(k)
+    this.save()
+  }
+  gather(o) {
+    const txt = collect(this.s, o)
+    this.objs = this.objs.filter((v) => v !== o)
+    this.ping(txt, o)
+    this.ui.sound('loot')
+    this.save()
+  }
+  cast(enemy) {
+    if (this.castcd > 0 || !this.s.hand) return
+    const bell = this.s.hand === 'chime',
+      kite = this.s.hand === 'kite'
+    if (bell && dist(enemy, this.p) > 2.6) return
+    this.castcd = bell ? 0.9 : 0.6
+    this.ui.sound('cast')
+    this.scan = 3
+    const extra = this.bonus ? 3 : 0
+    this.bonus = false
+    if (bell) {
+      for (let v of [this.p, this.echo])
+        if (v) {
+          this.fx('pulse', v, 0.45, '#ffdea3')
+          for (let e of [...this.enemies]) if (dist(e, v) < 2.65) this.hit(e, (v === this.p ? 9 : 5) + extra)
+        }
+    } else {
+      this.bolt(this.p, enemy)
+      this.hit(enemy, (kite ? 8 : 6) + extra)
+      const next = this.enemies.find((e) => e !== enemy && dist(e, enemy) < 4)
+      if (kite && next) {
+        this.bolt(enemy, next)
+        this.hit(next, 4)
+      }
+    }
+  }
+  bolt(from, to) {
+    this.fx('bolt', from, 0.26, '#d7ffec')
+    Object.assign(this.effects.at(-1), { tx: to.x, ty: to.y })
+  }
+  hit(e, n) {
+    if (e.boss && !e.open) {
+      this.ping('Щит', e)
+      return
+    }
+    e.hp -= n
+    e.flash = 0.16
+    this.ping('−' + n, e)
+    if (e.hp > 0) return
+    let s = this.s
+    this.enemies = this.enemies.filter((v) => v !== e)
+    this.fx('pulse', e, 0.6)
+    this.ui.sound('loot')
+    if (!e.boss) {
+      s.down.push(e.key)
+      s.coins += 2
+      award(s, 5)
+      if (!this.enemies.length) this.ui.toast('Путь свободен!')
+    } else {
+      const first = unlock(s, s.d)
+      this.boss = null
+      this.hazards = []
+      s.hp = hp(s)
+      home(s)
+      this.load()
+      this.save()
+      this.ui.victory(first)
+    }
+    this.save()
+  }
+  damage(n) {
+    if (this.jump > 0 || this.immune > 0) return
+    const loss = Math.max(1, n - guard(this.s))
+    this.s.hp -= loss
+    this.immune = 0.85
+    this.ping('−' + loss, this.p, '#ffa6a1')
+    this.ui.sound('hurt')
+    if (this.s.hp <= 0) {
+      let s = this.s,
+        k = roomId(s)
+      s.attempts[k] = (s.attempts[k] || 0) + 1
+      s.hp = hp(s)
+      this.load()
+      this.save()
+      this.ui.defeat(s.attempts[k])
+    } else this.save()
+  }
+  strike(at, r, delay, kind = 0) {
+    this.hazards.push({
+      x: at.x,
+      y: at.y,
+      r,
+      kind,
+      t: delay * (this.ui.opts.slow ? 2 : 1),
+      max: delay * (this.ui.opts.slow ? 2 : 1),
+    })
+  }
+  expose(t) {
+    const b = this.boss
+    b.open = t
+    b.stage = 'open'
+    b.round++
+    b.wait = t
+    this.bossHint = 'Щит снят! Атакуй'
+    this.ui.sound('loot')
+  }
+  battle(dt) {
+    const s = this.s,
+      b = this.boss,
+      p = this.p
+    for (let h of [...this.hazards]) {
+      h.t -= dt
+      if (h.t <= 0) {
+        this.hazards = this.hazards.filter((v) => v !== h)
+        this.fx('pulse', h, 0.38, '#ff856d')
+        if (h.kind === 'note' && b && this.echo && dist(h, this.echo) < h.r) b.answer = true
+        if (dist(p, h) < h.r && this.jump <= 0) {
+          if (h.kind === 2 && s.wear !== 'rain') this.sticky = 1.6
+          this.damage(b ? 8 : 5)
+          if (this.p !== p) return
+        }
+      }
+    }
+    for (let e of this.enemies) {
+      e.flash = Math.max(0, e.flash - dt)
+      e.wait -= dt
+      if (e.boss) continue
+      const target = this.echo && dist(e, this.echo) < dist(e, p) ? this.echo : p
+      let l = dist(e, target)
+      if (e.wait <= 0 && l < (e.kind % 2 ? 5 : 1.75)) {
+        this.strike(target, e.kind % 2 ? 1.45 : 1.1, 0.95, e.kind)
+        if (e.kind === 5) this.strike(target, 2, 1.9, e.kind)
+        e.wait = 2.7
+      } else if (l > 1.3 && e.wait < 1.6) {
+        e.x += ((target.x - e.x) / l) * dt * 1.5
+        e.y += ((target.y - e.y) / l) * dt * 1.5
+      }
+    }
+    if (!b) return
+    b.open = Math.max(0, b.open - dt)
+    const hard = b.hp <= b.max / 2,
+      t = this.ui.opts.slow ? 2 : 1
+    if (b.wait > 0) return
+    if (!s.d) {
+      const post = this.objs.find((o) => o.type === 'postBoss')
+      if (b.stage === 'charge') {
+        this.fx('pulse', b.aim, 0.6, '#ffb156')
+        this.ui.sound('mine')
+        if (dist(b.aim, post) < 1.9 && (!hard || b.double)) {
+          b.double = false
+          this.expose(4)
+          return
+        }
+        if (hard && !b.double) {
+          b.double = true
+        } else {
+          b.double = false
+          b.wait = 1.1
+          b.stage = 'start'
+          return
+        }
+      }
+      this.bossHint = 'Квакай у столба и отойди'
+      b.aim = this.echo && dist(this.echo, post) < 1.9 ? { ...this.echo } : { ...p }
+      b.stage = 'charge'
+      b.wait = 1.4 * t
+      this.strike(b.aim, 1.7, 1.35)
+    } else if (s.d === 1) {
+      b.page = (b.round + 1 + (hard ? 1 : 0)) % 3
+      b.stage = 'books'
+      b.wait = 4 * t
+      this.bossHint = 'Квакни у книги • ' + ['Луна', 'Лист', 'Звезда'][b.page]
+      this.strike(p, 1.8, 1.55)
+    } else {
+      if (b.stage !== 'notes') {
+        b.stage = 'notes'
+        b.note = 0
+        b.answer = false
+      }
+      if (b.note >= 3) {
+        if (b.answer) this.expose(6)
+        else {
+          b.stage = 'start'
+          b.wait = 1.7
+        }
+        return
+      }
+      this.bossHint = b.answer ? 'Перепрыгни волну!' : 'Оставь эхо в красном круге'
+      this.strike(p, hard ? 2.2 : 1.65, 1.35, 'note')
+      b.note++
+      b.wait = 1.66 * t
+    }
+  }
+  tick(dt, input) {
+    const p = this.p,
+      s = this.s
+    this.t += dt
+    for (let prop of ['cd', 'hopcd', 'castcd', 'immune', 'sticky', 'scan'])
+      this[prop] = Math.max(0, this[prop] - dt)
+    this.effects = this.effects.filter((f) => (f.life -= dt) > 0)
+    if (this.echo && (this.echo.left -= dt) <= 0) {
+      if (s.skills[1] >= 3) for (let en of this.enemies) if (!en.boss && dist(this.echo, en) < 3) en.wait += 1
+      this.echo = null
+    }
+    let { x, y } = input
+    if (x || y) this.goal = null
+    if (this.goal) {
+      let l = dist(p, this.goal),
+        obj = this.goal.object
+      if (l < (obj?.type === 'pad' || !obj ? 0.17 : 0.94)) {
+        this.goal = null
+        if (obj) {
+          this.interact(obj)
+          return
+        }
+      } else {
+        x = (this.goal.x - p.x) / l
+        y = (this.goal.y - p.y) / l
+      }
+    }
+    let speed = this.sticky > 0 ? 2.5 : 4.7
+    if (this.jump > 0) {
+      x = this.flight.x
+      y = this.flight.y
+      speed = 6.25 * Math.min(1, this.jump / dt)
+      this.jump = Math.max(0, this.jump - dt)
+      if (!this.jump) {
+        this.fx('pulse', p, 0.25, '#dbffd4')
+        if (s.skills[0] >= 2 && !this.healed && p.y >= 15) {
+          s.hp = Math.min(hp(s), s.hp + 2)
+          this.healed = true
+        }
+      }
+    }
+    let l = Math.hypot(x, y)
+    p.walk = l > 0.05
+    if (p.walk) {
+      p.dx = x / l
+      p.dy = y / l
+      this.mining = null
+      p.x = clamp(p.x + (dt * x * speed) / Math.max(1, l), 2, 22)
+      p.y = clamp(p.y + (dt * y * speed) / Math.max(1, l), 3, 17)
+    }
+    if (this.mining) {
+      const m = this.mining
+      m.t += dt * (s.skills[2] >= 1 ? 1.333 : 1)
+      if (m.t > 0.52) {
+        m.t = 0
+        m.n++
+        this.ui.sound('mine')
+        this.fx('spark', m.o, 0.4)
+        if (m.n === 3) {
+          this.mining = null
+          this.gather(m.o)
+        }
+      }
+    }
+    if (s.zone === 'gate' && !s.gates.includes('rescue')) {
+      const active = this.echo && dist(this.echo, this.objs[0]) < 1.6
+      if (!active) p.x = Math.min(12.4, p.x)
+      else if (p.x > 12.95 && Math.abs(p.y - 9) < 2) {
+        s.gates.push('rescue')
+        this.ui.sound('loot')
+        this.save()
+      }
+    }
+    if (s.zone === 'dungeon' && s.room === 3 && !s.gates.includes(roomId(s)) && this.echo && s.d !== 1) {
+      const pads = this.objs.filter((o) => o.type === 'pad')
+      if (
+        pads.some(
+          (o) => dist(o, this.echo) < 1.6 && (s.d === 0 || pads.some((u) => u !== o && dist(u, p) < 1.6)),
+        )
+      ) {
+        s.gates.push(roomId(s))
+        this.ui.toast('Шлюз открыт')
+        this.save()
+      }
+    }
+    if (this.enemies.length) {
+      this.battle(dt)
+      if (input.fire && this.target) this.cast(this.target)
+    }
+  }
 }

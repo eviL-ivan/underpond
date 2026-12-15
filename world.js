@@ -1,99 +1,167 @@
-import {labels,rooms,bosses,metals,relics,buildings,areas} from './content.js'
-import {count,cost,owned,pick} from './rules.js'
-export const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
-export const clamp=(v,l,h)=>Math.max(l,Math.min(h,v))
-export const roomId=s=>s.d+'-'+s.room
-export const title=s=>({festival:'Праздник первого дождя',gate:'Обратная сторона',home:'Лягушачий причал',quarry:'Каменоломня',dungeon:rooms[s.d][s.room],final:'Сердце колокола'})[s.zone]
-export function objects(s){
- const a=[]
- function add(type,x,y,name=labels[type],hidden=false){
-   const key=[s.zone,s.zone==='dungeon'?roomId(s):'',type,x,y].join('/')
-   if(!s.taken.includes(key)&&(!relics.includes(type)||!s.found.includes(type)))a.push({type,x,y,key,name,hidden})
- }
- if(s.zone==='festival'){
-   if(!s.step)add('pie',10,10)
-   add('granny',14,8);add('dot',8,6);add('bell',12,5)
- }else if(s.zone==='gate'){
-   add('pad',9,11);add('door',14,9);add('tad',16,8)
- }else if(s.zone==='home'){
-   add('quarry',6,7);add('bridge',12,4,'Подземелья')
-   add('tad',6,11);add('granny',18,9,'Труба бабушки')
-   if(s.kills)add('smith',18,6)
-   if(s.kills>1)add('moss',17,12)
-   if(s.kills===3)add('finish',13,15)
-   add('reed',9,14);add('reed',12,14);add('stone',15,14);add('berry',7,15);add('berry',17,16)
-   for(let id of buildings)if(s.built[id]){
-     let {x,y}=s.built[id];add(id,x+.5,y+(id==='kiln'?.5:0))
-   }
- }else if(s.zone==='quarry'){
-   add('back',12,15);add('copper',9,9);add('copper',15,8)
-   add('stone',13,5);add('reed',5,11);add('reed',18,12);add('berry',7,6)
-   add('copper',19,6,'Тайная жила',true)
- }else if(s.zone==='dungeon'){
-   const d=s.d,r=s.room
-   add('back',12,16)
-   if(r<4)add('exit',12,4,r===3?'К боссу':'Дальше')
-   if(!r){
-     add(metals[d],8,10);add(metals[d],16,8)
-     add(relics[d],12,7,labels[relics[d]],d===2)
-     if(!d)add('valve',14,6)
-     if(d===2)add('clue',11,7,'Светящиеся цветы')
-   }
-   if(r===1){
-     add(metals[d],7,7);add(metals[d],16,11);add(metals[d],10,10,'Тайная жила',true);add('berry',17,5)
-   }
-   if(r===3){
-     add('pad',8,10,d===1?'Каталог':'Плита')
-     if(d===2)add('pad',16,10,'Плита')
-     if(d===1)add('clue',16,7,'Тайник',!s.gates.includes('book'))
-   }
-   if(r===4&&d===0)add('postBoss',9,8,'Столб')
-   if(r===4&&d===1)for(let k=0;k<3;k++)add('book',7+5*k,8,['Луна','Лист','Звезда'][k])
- }
- return a
+import { labels, rooms, bosses, metals, relics, buildings, areas } from './content.js'
+import { count, cost, owned, pick } from './rules.js'
+export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
+export const clamp = (v, l, h) => Math.max(l, Math.min(h, v))
+export const roomId = (s) => s.d + '-' + s.room
+export const title = (s) =>
+  ({
+    festival: 'Праздник первого дождя',
+    gate: 'Обратная сторона',
+    home: 'Лягушачий причал',
+    quarry: 'Каменоломня',
+    dungeon: rooms[s.d][s.room],
+    final: 'Сердце колокола',
+  })[s.zone]
+export function objects(s) {
+  const a = []
+  function add(type, x, y, name = labels[type], hidden = false) {
+    const key = [s.zone, s.zone === 'dungeon' ? roomId(s) : '', type, x, y].join('/')
+    if (!s.taken.includes(key) && (!relics.includes(type) || !s.found.includes(type)))
+      a.push({ type, x, y, key, name, hidden })
+  }
+  if (s.zone === 'festival') {
+    if (!s.step) add('pie', 10, 10)
+    add('granny', 14, 8)
+    add('dot', 8, 6)
+    add('bell', 12, 5)
+  } else if (s.zone === 'gate') {
+    add('pad', 9, 11)
+    add('door', 14, 9)
+    add('tad', 16, 8)
+  } else if (s.zone === 'home') {
+    add('quarry', 6, 7)
+    add('bridge', 12, 4, 'Подземелья')
+    add('tad', 6, 11)
+    add('granny', 18, 9, 'Труба бабушки')
+    if (s.kills) add('smith', 18, 6)
+    if (s.kills > 1) add('moss', 17, 12)
+    if (s.kills === 3) add('finish', 13, 15)
+    add('reed', 9, 14)
+    add('reed', 12, 14)
+    add('stone', 15, 14)
+    add('berry', 7, 15)
+    add('berry', 17, 16)
+    for (let id of buildings)
+      if (s.built[id]) {
+        let { x, y } = s.built[id]
+        add(id, x + 0.5, y + (id === 'kiln' ? 0.5 : 0))
+      }
+  } else if (s.zone === 'quarry') {
+    add('back', 12, 15)
+    add('copper', 9, 9)
+    add('copper', 15, 8)
+    add('stone', 13, 5)
+    add('reed', 5, 11)
+    add('reed', 18, 12)
+    add('berry', 7, 6)
+    add('copper', 19, 6, 'Тайная жила', true)
+  } else if (s.zone === 'dungeon') {
+    const d = s.d,
+      r = s.room
+    add('back', 12, 16)
+    if (r < 4) add('exit', 12, 4, r === 3 ? 'К боссу' : 'Дальше')
+    if (!r) {
+      add(metals[d], 8, 10)
+      add(metals[d], 16, 8)
+      add(relics[d], 12, 7, labels[relics[d]], d === 2)
+      if (!d) add('valve', 14, 6)
+      if (d === 2) add('clue', 11, 7, 'Светящиеся цветы')
+    }
+    if (r === 1) {
+      add(metals[d], 7, 7)
+      add(metals[d], 16, 11)
+      add(metals[d], 10, 10, 'Тайная жила', true)
+      add('berry', 17, 5)
+    }
+    if (r === 3) {
+      add('pad', 8, 10, d === 1 ? 'Каталог' : 'Плита')
+      if (d === 2) add('pad', 16, 10, 'Плита')
+      if (d === 1) add('clue', 16, 7, 'Тайник', !s.gates.includes('book'))
+    }
+    if (r === 4 && d === 0) add('postBoss', 9, 8, 'Столб')
+    if (r === 4 && d === 1)
+      for (let k = 0; k < 3; k++) add('book', 7 + 5 * k, 8, ['Луна', 'Лист', 'Звезда'][k])
+  }
+  return a
 }
-export function lockExit(g){
- const s=g.s
- if(g.enemies.length)return 'Победи врагов'
- if(s.room===0&&!s.d&&!s.gates.includes('plug'))return 'Вытащи пробку у выхода'
- if(s.room===3&&!s.gates.includes(roomId(s)))return ['Оставь эхо на плите','Позови у каталога и открой тайник','Оставь эхо на одной плите и встань на другую'][s.d]
- return ''
+export function lockExit(g) {
+  const s = g.s
+  if (g.enemies.length) return 'Победи врагов'
+  if (s.room === 0 && !s.d && !s.gates.includes('plug')) return 'Вытащи пробку у выхода'
+  if (s.room === 3 && !s.gates.includes(roomId(s)))
+    return [
+      'Оставь эхо на плите',
+      'Позови у каталога и открой тайник',
+      'Оставь эхо на одной плите и встань на другую',
+    ][s.d]
+  return ''
 }
-export function objective(g){
- const s=g.s,a=g.objs.filter(o=>!o.hidden)
- const target=(txt,t)=>[txt,a.find(o=>o.type===t)]
- if(s.zone==='festival')return [target('Забери два пирога','pie'),target('Отнеси пироги бабушке','granny'),target('У колокола нажми «Ква»','bell')][s.step]
- if(s.zone==='gate')return s.gates.includes('rescue')?target('Поговори с Хвостиком','tad'):g.echo&&dist(g.echo,a[0])<1.6?target('Пройди через калитку!','door'):target('Встань на плиту и квакай','pad')
- if(s.zone==='quarry')return a.find(o=>o.type==='copper')?target('Добудь медь • удерживай','copper'):target('Вернись к печи','back')
- if(s.zone==='home'){
-   if(s.end>=0&&!s.pin)return target('Свободное путешествие','bridge')
-   if(!owned(s,'kiln')){
-     if(count(s,'reed')<4)return a.some(o=>o.type==='reed')?target('Собери камыш  '+count(s,'reed')+'/4','reed'):target('За камышом в каменоломню','quarry')
-     if(count(s,'stone')<2)return a.some(o=>o.type==='stone')?target('Добудь 2 камня','stone'):target('За камнем в каменоломню','quarry')
-     return ['Создай печь в рюкзаке','craft']
-   }
-   if(!s.built.kiln)return ['Установи печь','craft']
-   if(!s.hand&&!count(s,'cBar')&&count(s,'copper')<2)return target('Отправляйся за медью','quarry')
-   if(!s.hand)return target(count(s,'cBar')?'Создай жезл пузырей':'Выплавь медный слиток','kiln')
-   if(s.pin){
-     let missing=Object.entries(cost(s,s.pin)).find(([id,n])=>count(s,id)<n)
-     if(!missing)return target('Сделай • '+labels[s.pin],'kiln')
-     let k=missing[0]
-     return target('Найди • '+labels[k],a.find(o=>o.type===k)?k:k.endsWith('Bar')?'kiln':['copper','stone','reed'].includes(k)?'quarry':'bridge')
-   }
-   return s.kills===3?target('Реши судьбу двух Пипов','finish'):target(areas[s.kills],'bridge')
- }
- if(s.zone==='dungeon'){
-   if(s.room===4)return [g.bossHint||bosses[s.d],g.boss]
-   if(g.enemies.length)return ['Победи врагов • '+g.enemies.length,g.enemies[0]]
-   if(!s.room&&a.some(o=>relics.includes(o.type)))return target('Найди • '+labels[relics[s.d]],relics[s.d])
-   if(!s.room&&s.d===2&&!s.found.includes('note'))return target('Квакни у цветов','clue')
-   if(s.room===3&&lockExit(g)){
-     if(s.d===1&&s.gates.includes('book'))return target('Открой тайник','clue')
-     let plates=a.filter(o=>o.type==='pad')
-     return [lockExit(g),plates.find(p=>!g.echo||dist(p,g.echo)>1.6)]
-   }
-   return target(lockExit(g)||'Перейди дальше',lockExit(g)?'valve':'exit')
- }
- return ['Ударь в колокол']
+export function objective(g) {
+  const s = g.s,
+    a = g.objs.filter((o) => !o.hidden)
+  const target = (txt, t) => [txt, a.find((o) => o.type === t)]
+  if (s.zone === 'festival')
+    return [
+      target('Забери два пирога', 'pie'),
+      target('Отнеси пироги бабушке', 'granny'),
+      target('У колокола нажми «Ква»', 'bell'),
+    ][s.step]
+  if (s.zone === 'gate')
+    return s.gates.includes('rescue')
+      ? target('Поговори с Хвостиком', 'tad')
+      : g.echo && dist(g.echo, a[0]) < 1.6
+        ? target('Пройди через калитку!', 'door')
+        : target('Встань на плиту и квакай', 'pad')
+  if (s.zone === 'quarry')
+    return a.find((o) => o.type === 'copper')
+      ? target('Добудь медь • удерживай', 'copper')
+      : target('Вернись к печи', 'back')
+  if (s.zone === 'home') {
+    if (s.end >= 0 && !s.pin) return target('Свободное путешествие', 'bridge')
+    if (!owned(s, 'kiln')) {
+      if (count(s, 'reed') < 4)
+        return a.some((o) => o.type === 'reed')
+          ? target('Собери камыш  ' + count(s, 'reed') + '/4', 'reed')
+          : target('За камышом в каменоломню', 'quarry')
+      if (count(s, 'stone') < 2)
+        return a.some((o) => o.type === 'stone')
+          ? target('Добудь 2 камня', 'stone')
+          : target('За камнем в каменоломню', 'quarry')
+      return ['Создай печь в рюкзаке', 'craft']
+    }
+    if (!s.built.kiln) return ['Установи печь', 'craft']
+    if (!s.hand && !count(s, 'cBar') && count(s, 'copper') < 2)
+      return target('Отправляйся за медью', 'quarry')
+    if (!s.hand) return target(count(s, 'cBar') ? 'Создай жезл пузырей' : 'Выплавь медный слиток', 'kiln')
+    if (s.pin) {
+      let missing = Object.entries(cost(s, s.pin)).find(([id, n]) => count(s, id) < n)
+      if (!missing) return target('Сделай • ' + labels[s.pin], 'kiln')
+      let k = missing[0]
+      return target(
+        'Найди • ' + labels[k],
+        a.find((o) => o.type === k)
+          ? k
+          : k.endsWith('Bar')
+            ? 'kiln'
+            : ['copper', 'stone', 'reed'].includes(k)
+              ? 'quarry'
+              : 'bridge',
+      )
+    }
+    return s.kills === 3 ? target('Реши судьбу двух Пипов', 'finish') : target(areas[s.kills], 'bridge')
+  }
+  if (s.zone === 'dungeon') {
+    if (s.room === 4) return [g.bossHint || bosses[s.d], g.boss]
+    if (g.enemies.length) return ['Победи врагов • ' + g.enemies.length, g.enemies[0]]
+    if (!s.room && a.some((o) => relics.includes(o.type)))
+      return target('Найди • ' + labels[relics[s.d]], relics[s.d])
+    if (!s.room && s.d === 2 && !s.found.includes('note')) return target('Квакни у цветов', 'clue')
+    if (s.room === 3 && lockExit(g)) {
+      if (s.d === 1 && s.gates.includes('book')) return target('Открой тайник', 'clue')
+      let plates = a.filter((o) => o.type === 'pad')
+      return [lockExit(g), plates.find((p) => !g.echo || dist(p, g.echo) > 1.6)]
+    }
+    return target(lockExit(g) || 'Перейди дальше', lockExit(g) ? 'valve' : 'exit')
+  }
+  return ['Ударь в колокол']
 }
