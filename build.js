@@ -11,6 +11,8 @@ const files = [
   'art.js',
   'passages.js',
   'game.js',
+  'trials.js',
+  'after.js',
   'shores.js',
   'companion.js',
   'friends.js',

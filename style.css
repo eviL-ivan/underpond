@@ -1386,3 +1386,52 @@ body:not(.calm) .note.lit {
     margin: 0;
   }
 }
+
+.depthHero {
+  display: flex;
+  align-items: flex-end;
+  min-height: clamp(105px, 22vh, 204px);
+  padding: 10px;
+  border: 2px solid #144642;
+  border-radius: 12px;
+  background: url(assets/arena.webp) center 40% / cover;
+}
+.depthHero b {
+  color: #ffe598;
+  background: #103b42ed;
+  border-radius: 12px;
+  padding: 6px 12px;
+}
+
+.duel #health {
+  top: calc(var(--t) + 55px);
+  right: var(--r);
+  left: auto;
+  transform: none;
+  font-size: 13px;
+  padding: 5px 9px;
+  min-height: 44px;
+  display: grid;
+  align-content: center;
+  line-height: 1.2;
+}
+.duel #health b {
+  color: #fff3cb;
+}
+.duel #quest {
+  max-width: calc(100vw - 245px);
+}
+@media (max-width: 600px) {
+  .duel #quest {
+    max-width: calc(100vw - 129px);
+    font-size: 14px;
+  }
+  .duel #health span {
+    display: none;
+  }
+  .duel #health {
+    min-width: 85px;
+    font-size: 12px;
+    padding: 6px;
+  }
+}

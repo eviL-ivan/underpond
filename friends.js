@@ -1,3 +1,4 @@
+import { blue } from './trials.js'
 import { hearts, outfits, bond, newSong, sing, positionBuddy } from './companion.js'
 import { objects } from './world.js'
 import { count } from './rules.js'
@@ -29,7 +30,7 @@ export function openFriends(g, { menu, scroll, full, btn, close, icon, sound, op
                   wearing = (s.hat || 'plain') === id
                 return btn(
                   '<img alt="" src="' +
-                    portrait(s.end === 1 ? 'twin' : 'pip', id) +
+                    portrait(blue(s) ? 'twin' : 'pip', id) +
                     '"><strong>' +
                     name +
                     '</strong><span>' +

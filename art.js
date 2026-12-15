@@ -1,4 +1,5 @@
 // Pixel art drawn at a constant virtual resolution, independently of display density.
+import { blue, expedition } from './trials.js'
 import { entrance, entranceSize, drawEntrance } from './passages.js'
 import { lockExit, objective, clamp, dist, roomId } from './world.js'
 import { labels, metals, relics, npcs, buildings } from './content.js'
@@ -54,7 +55,9 @@ function shadow(w) {
 function frog(kind, phase, dir = 1, coat = '', weapon = '', hat = '') {
   const hero = kind === 'pip' || kind === 'twin'
   const skin = hero
-    ? '#acf240'
+    ? kind === 'twin'
+      ? '#65e5cd'
+      : '#acf240'
     : kind === 'dot'
       ? '#ffba87'
       : kind === 'tad'
@@ -202,6 +205,21 @@ function headwear(hat) {
       box(x - 1, y, 3, 1, gold)
       box(x, y - 2, 1, 5, white)
     }
+  } else if (['comet', 'mirror', 'blaze'].includes(hat)) {
+    const col = { comet: '#db9bff', blaze: '#ff8443', mirror: '#7ae5fc' }[hat]
+    for (const i of [-2, -1, 0, 1, 2]) {
+      const x = 4 * i,
+        y = -34 + Math.abs(i) * 2
+      oval(x, y + 3, 3, 5, ink)
+      oval(x, y + 3, 2, 4, col)
+      box(x - 1, y, 2, 2, white)
+      if (!i) {
+        box(-4, y, 9, 1, white)
+        box(0, y - 3, 1, 7, white)
+      }
+    }
+    box(-10, -27, 21, 4, ink)
+    box(-9, -26, 19, 2, gold)
   } else if (hat === 'captain') {
     oval(0, -29, 12, 5, ink)
     oval(0, -29, 11, 4, '#ffeac4')
@@ -533,6 +551,7 @@ function sceneFor(s) {
       glade: 'glade',
       beach: 'beach',
       nursery: 'nursery',
+      arena: 'arena',
       dungeon: ['mill', 'archive', 'tower'][s.d],
     }[s.zone] || 'dock'
   if (!scenes[name]) {
@@ -551,6 +570,19 @@ export function warmMaps(s) {
   if (s.zone === 'gate' || s.zone === 'quarry') sceneFor({ zone: 'home' })
 }
 function thing(k, t, s) {
+  if (k === 'seal') {
+    if (s.depths.run.order[s.depths.run.index] === 2) {
+      lily(0, -2, 15, true)
+    } else {
+      oval(0, -3, 15, 7, ink)
+      oval(0, -4, 14, 6, '#4e7897')
+      ring(0, -5, 11, '#aaedff', 2)
+      box(-1, -16, 3, 13, gold)
+      box(-6, -12, 13, 2, gold)
+      box(-5, -6, 11, 2, gold)
+    }
+    return
+  }
   shadow(10)
   if (k === 'sparkfish') {
     ring(0, -1, 15 + 2 * Math.sin(t * 4), '#ccfff9')
@@ -579,6 +611,16 @@ function thing(k, t, s) {
     box(0, -28, 2, 22, ink)
     for (let i = 0; i < 15; i++) box(2, i - 26, i + 1, 1, '#d7f474')
     for (let i = 0; i < 4; i++) box(i - 10, i - 9, 23 - i * 2, 1, ink)
+    return
+  }
+  if (k === 'finish' && s.end >= 0) {
+    oval(0, -14, 19, 21, '#65e6fc5c')
+    oval(0, -15, 14, 18, ink)
+    oval(0, -15, 12, 16, '#ba8542')
+    oval(0, -15, 10, 14, '#583773')
+    oval(0, -15, 9, 13, '#416ca5')
+    for (let i = 0; i < 5; i++) ring(0, -15, 2 + ((i * 3 + t * 4) % 10), '#64e5ff')
+    for (let d of [-1, 1]) flower(d * 11, -3, d === 1 ? gold : '#8ed8f8')
     return
   }
   if (k === 'exit') return wingDoor(s, t)
@@ -738,7 +780,20 @@ function thing(k, t, s) {
     print(k === 'back' ? '↓' : '✦', 0, -18, white, 10, false)
   }
 }
+const guardians = new Image()
+guardians.src = './assets/guardians.webp'
 function foe(e, t) {
+  if (e.warden !== undefined) {
+    const id = e.warden
+    if (guardians.naturalWidth) {
+      const size = guardians.naturalWidth / 2
+      c.imageSmoothingEnabled = true
+      c.drawImage(guardians, (id % 2) * size, Math.floor(id / 2) * size, size, size, -20, -35, 40, 40)
+      c.imageSmoothingEnabled = false
+    } else oval(0, -10, 14, 12, '#694d94')
+    if (e.phase === 2) ring(0, -3, 20, '#ffc252', 1)
+    return
+  }
   const colors = ['#ec764e', '#7cdeef', '#a072e3', '#e880bd', '#faa03c', '#ad82ed']
   if (e.boss) {
     if (e.kind === 0) {
@@ -812,7 +867,7 @@ export class Painter {
     c.imageSmoothingEnabled = false
     c.setTransform(zoom, 0, 0, zoom, 0, 0)
     const x = place ? place.x + 0.5 : p.x,
-      y = place ? place.y + 1 : p.y
+      y = place ? place.y + 1 : p.y - (g.boss && innerHeight > 520 ? 1.55 : 0)
     const cx = (this.cx = Math.round(clamp(W / 2 - x * U, W - 612, 36)))
     const cy = (this.cy = Math.round(clamp(H * 0.5 - y * U, H - 504, 24)))
     c.fillStyle = '#175659'
@@ -934,6 +989,25 @@ export class Painter {
           flower(x + (j - 2) * 9, y + 8 + Math.cos(j) * 3, j % 2 ? '#ff8b89' : '#fff3ba')
       }
     }
+    if (g.boss?.stage === 'wave') {
+      const b = g.boss,
+        k = b.wait / b.duration,
+        now = b.wait < 0.32
+      ring(p.x * U, p.y * U, 16 + 64 * k, now ? gold : '#b4f8ff', 3)
+      ring(p.x * U, p.y * U, 16, gold, 1)
+      print(
+        now ? 'ПРЫЖОК!' : Math.ceil(b.wait * 10) / 10 + ' с',
+        p.x * U,
+        p.y * U - 49,
+        now ? gold : white,
+        11,
+      )
+    }
+    if (g.boss?.hold > 0) {
+      const frac = Math.min(1, g.boss.hold / 1.25)
+      box(p.x * U - 20, p.y * U + 8, 40, 5, ink)
+      box(p.x * U - 19, p.y * U + 9, Math.ceil(frac * 38), 3, gold)
+    }
     if (g.boss?.stage === 'charge') {
       c.beginPath()
       c.moveTo(g.boss.x * U, g.boss.y * U)
@@ -949,7 +1023,9 @@ export class Painter {
     for (let o of g.objs) {
       if (o.hidden || place?.id === o.type) continue
       stand(o.x * U, o.y * U, 1.21, () => {
-        const sel = tracked === o
+        const sel =
+          tracked === o ||
+          (o.type === 'seal' && !g.boss?.open && g.boss?.warden !== 3 && o === g.objs[g.boss?.mark])
         if (entrance(s, o.type) < 0 && (o === near || sel)) ring(0, 0, 15, sel ? gold : white, 1.5)
         const route = entrance(s, o.type) >= 0
         const locked = o.type === 'exit' && !!lockExit(g)
@@ -962,9 +1038,14 @@ export class Painter {
           let a = (s.built[o.type].rotation * Math.PI) / 2
           flower(Math.sin(a) * 14, Math.cos(a) * -11 - 3, gold)
         }
-        let y = -(o.type === 'pad' ? 14 : ['angler', 'exit', 'nest'].includes(o.type) ? 41 : 33)
+        let y = -(o.type === 'pad' || o.type === 'seal'
+          ? 14
+          : ['angler', 'exit', 'nest'].includes(o.type)
+            ? 41
+            : 33)
+        if (o.type === 'finish' && s.end >= 0) y = -43
         if (route) y = -(entranceSize(s, o.type) + 3)
-        const quieter = tracked === g.focus && tracked !== o && dist(o, tracked) < 3.3
+        const quieter = tracked && tracked === g.focus && tracked !== o && dist(o, tracked) < 3.3
         if (route && (o.y * U + y * 1.21 + cy) * factor < 125) y = 16
         // Put a caption below an object when Pip would otherwise cover it.
         const delta = (p.y - o.y) * U - y * 1.21
@@ -976,6 +1057,7 @@ export class Painter {
             (route && o.type !== 'door') ||
             o === near ||
             [
+              'seal',
               'yard',
               'sparkfish',
               'bead',
@@ -1055,7 +1137,8 @@ export class Painter {
       shadow(11)
       if (!opts.calm) c.translate(0, -Math.sin((g.jump / 0.32) * Math.PI) * 18)
       if (g.immune > 0 && Math.sin(t * 31) < 0) c.globalAlpha = 0.5
-      frog(s.end === 1 ? 'twin' : 'pip', p.walk ? t * 20 : t * 2, p.dx < 0 ? -1 : 1, s.wear, s.hand, s.hat)
+      if (blue(s) && g.bonus) ring(0, -2, 17, '#7bdcff', 2)
+      frog(blue(s) ? 'twin' : 'pip', p.walk ? t * 20 : t * 2, p.dx < 0 ? -1 : 1, s.wear, s.hand, s.hat)
     })
     for (let f of g.effects) {
       let a = 1 - f.life / f.max,

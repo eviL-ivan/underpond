@@ -3,6 +3,7 @@ import { fishTypes, labels, weapons, armor, buildings, relics } from './content.
 import { validCompanion } from './companion.js'
 import { shores, onShore } from './shores.js'
 import { validGuild } from './guild.js'
+import { validDepths } from './trials.js'
 let db,
   chain = Promise.resolve()
 export function valid(s) {
@@ -10,7 +11,7 @@ export function valid(s) {
   if (
     !s ||
     s.version !== 1 ||
-    !['festival', 'gate', 'home', 'quarry', 'dungeon', ...Object.keys(shores)].includes(s.zone)
+    !['festival', 'gate', 'home', 'quarry', 'dungeon', 'arena', ...Object.keys(shores)].includes(s.zone)
   )
     return false
   for (const [k, v] of Object.entries(fresh())) {
@@ -36,7 +37,7 @@ export function valid(s) {
       !Object.entries(s.catchbook).every(([k, r]) => fishTypes.includes(k) && r && n(r.best) && n(r.total)))
   )
     return false
-  if (!validGuild(s) || !validCompanion(s)) return false
+  if (!validDepths(s) || !validGuild(s) || !validCompanion(s)) return false
   if (!Object.keys(s.items).every((k) => Object.hasOwn(labels, k))) return false
   if (
     !Object.entries(s.built).every(

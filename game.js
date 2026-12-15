@@ -5,6 +5,7 @@ import { onShore, shores, shoreAction, shakeRushes } from './shores.js'
 import { positionBuddy, follow, hearts } from './companion.js'
 import { afloat } from './guild.js'
 import { onEntrance } from './passages.js'
+import { blue, animateTrial, heroCall, expedition, prepare, buff, completeLeg, rareDrop } from './trials.js'
 export class Game {
   constructor(s, ui) {
     this.s = s
@@ -53,6 +54,7 @@ export class Game {
     this.bonus = false
     this.hazards = []
     this.flight = null
+    if (s.zone === 'arena') prepare(this)
     if (s.zone === 'dungeon') {
       if (r === 2)
         for (let k = 0; k < 4; k++) {
@@ -93,6 +95,7 @@ export class Game {
   go(zone, d = 0, room = 0) {
     const s = this.s
     if (zone === 'nursery' && !afloat(s)) return
+    if (zone === 'arena' && (!s.depths?.run || s.depths.run.pick || s.zone !== 'home')) return
     if (Object.hasOwn(shores, zone)) {
       if (!onShore(s)) {
         if (!['home', 'festival'].includes(s.zone)) return
@@ -105,7 +108,7 @@ export class Game {
     if (zone === 'home') home(s)
     else {
       Object.assign(s, { zone, d, room })
-      if (room === 4) s.hp = hp(s)
+      if (room === 4 || zone === 'arena') s.hp = hp(s)
     }
     if (zone === 'dungeon' && !s.seen.includes(roomId(s))) s.seen.push(roomId(s))
     this.load()
@@ -164,6 +167,10 @@ export class Game {
     this.hopcd = this.s.skills[0] ? 0.65 : 0.8
     this.mining = null
     this.ui.sound('hop')
+    if (blue(this.s)) {
+      this.bonus = true
+      this.fx('pulse', p, 0.5, '#59caff')
+    }
     if (this.s.skills[0] >= 3) this.bonus = true
   }
   croak() {
@@ -206,6 +213,7 @@ export class Game {
       this.objs = objects(s)
       this.save()
     }
+    if (expedition(s)) heroCall(this)
     if (this.boss && s.d === 1 && this.boss.stage === 'books') {
       const books = this.objs.filter((o) => o.type === 'book'),
         idx = books.findIndex((o) => dist(o, p) < 1.8)
@@ -225,6 +233,10 @@ export class Game {
   interact(o) {
     const s = this.s,
       k = o.type
+    if (k === 'seal') {
+      this.croak()
+      return
+    }
     if (k === 'pie') {
       s.step = 1
       this.objs = objects(s)
@@ -310,7 +322,7 @@ export class Game {
     this.castcd = bell ? 0.9 : 0.6
     this.ui.sound('cast')
     this.scan = 3
-    const extra = this.bonus ? 3 : 0
+    const extra = (this.bonus ? (blue(this.s) ? 5 : 3) : 0) + 3 * buff(this.s, 0)
     this.bonus = false
     if (bell) {
       for (let v of [this.p, this.echo])
@@ -345,12 +357,20 @@ export class Game {
     this.enemies = this.enemies.filter((v) => v !== e)
     this.fx('pulse', e, 0.6)
     this.ui.sound('loot')
+    const lucky = rareDrop(s, e.boss)
     if (!e.boss) {
       s.down.push(e.key)
       s.coins += 2
       award(s, 5)
       if (!this.enemies.length) this.ui.toast('Путь свободен!')
     } else {
+      if (expedition(s)) {
+        const result = completeLeg(s)
+        this.load()
+        this.save()
+        this.ui.after({ ...result, lucky })
+        return
+      }
       const first = unlock(s, s.d)
       this.boss = null
       this.hazards = []
@@ -360,18 +380,19 @@ export class Game {
       this.save()
       this.ui.victory(first)
     }
+    if (lucky) this.ui.toast('Редкая находка! Комета в гардеробе')
     this.save()
   }
   damage(n) {
     if (this.jump > 0 || this.immune > 0) return
-    const loss = Math.max(1, n - guard(this.s))
+    const loss = Math.max(1, n - guard(this.s) - buff(this.s, 1) * 2)
     this.s.hp -= loss
     this.immune = 0.85
     this.ping('−' + loss, this.p, '#ffa6a1')
     this.ui.sound('hurt')
     if (this.s.hp <= 0) {
       let s = this.s,
-        k = roomId(s)
+        k = expedition(s) ? 'arena/' + this.boss.warden : roomId(s)
       s.attempts[k] = (s.attempts[k] || 0) + 1
       s.hp = hp(s)
       this.load()
@@ -391,6 +412,7 @@ export class Game {
   }
   expose(t) {
     const b = this.boss
+    if (this.s.end >= 0 && !blue(this.s)) this.s.hp = Math.min(hp(this.s), this.s.hp + 3)
     b.open = t
     b.stage = 'open'
     b.round++
@@ -432,8 +454,19 @@ export class Game {
     }
     if (!b) return
     b.open = Math.max(0, b.open - dt)
+    if (expedition(s)) {
+      animateTrial(this, dt)
+      return
+    }
     const hard = b.hp <= b.max / 2,
       t = this.ui.opts.slow ? 2 : 1
+    if (hard && !b.enraged) {
+      b.enraged = true
+      this.ui.toast(
+        ['Улитка · двойной рывок и след слизи', 'Архив · чернила у ложных книг', 'Хор · ответные волны'][s.d],
+      )
+      this.fx('pulse', b, 0.8, '#ffb979')
+    }
     if (b.wait > 0) return
     if (!s.d) {
       const post = this.objs.find((o) => o.type === 'postBoss')
@@ -459,12 +492,16 @@ export class Game {
       b.stage = 'charge'
       b.wait = 1.4 * t
       this.strike(b.aim, 1.7, 1.35)
+      if (hard)
+        for (const f of [0.33, 0.67])
+          this.strike({ x: b.x + (b.aim.x - b.x) * f, y: b.y + (b.aim.y - b.y) * f }, 1.1, 1.6 + f, 2)
     } else if (s.d === 1) {
       b.page = (b.round + 1 + (hard ? 1 : 0)) % 3
       b.stage = 'books'
       b.wait = 4 * t
       this.bossHint = 'Квакни у книги • ' + ['Луна', 'Лист', 'Звезда'][b.page]
       this.strike(p, 1.8, 1.55)
+      if (hard) for (let i = 0; i < 3; i++) if (i !== b.page) this.strike({ x: 7 + 5 * i, y: 8 }, 1.5, 2.1, 2)
     } else {
       if (b.stage !== 'notes') {
         b.stage = 'notes'
@@ -481,6 +518,7 @@ export class Game {
       }
       this.bossHint = b.answer ? 'Перепрыгни волну!' : 'Оставь эхо в красном круге'
       this.strike(p, hard ? 2.2 : 1.65, 1.35, 'note')
+      if (hard) this.strike({ x: 24 - p.x, y: p.y }, 1.45, 2.15)
       b.note++
       b.wait = 1.66 * t
     }
@@ -512,7 +550,7 @@ export class Game {
         y = (this.goal.y - p.y) / l
       }
     }
-    let speed = this.sticky > 0 ? 2.5 : 4.7
+    let speed = this.sticky > 0 ? 2.5 : 4.7 * (1 + 0.12 * buff(s, 2))
     if (this.jump > 0) {
       x = this.flight.x
       y = this.flight.y

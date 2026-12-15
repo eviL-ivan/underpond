@@ -1,3 +1,4 @@
+import { arenaObjects, tales } from './trials.js'
 import { labels, rooms, bosses, metals, relics, buildings, areas } from './content.js'
 import { shores, onShore, shoreGoal, shoreObjects } from './shores.js'
 import { canFish, count, cost, owned, pick } from './rules.js'
@@ -7,6 +8,7 @@ export const roomId = (s) => s.d + '-' + s.room
 export const title = (s) =>
   ({
     ...shores,
+    arena: 'Арена отражений',
     festival: 'Праздник первого дождя',
     gate: 'Обратная сторона',
     home: 'Лягушачий причал',
@@ -21,6 +23,7 @@ export function objects(s) {
     if (!s.taken.includes(key) && (!relics.includes(type) || !s.found.includes(type)))
       a.push({ type, x, y, key, name, hidden })
   }
+  if (s.zone === 'arena') arenaObjects(s, add)
   if (onShore(s)) shoreObjects(s, add)
   if (['home', 'festival'].includes(s.zone)) add('fishing', 11, 16.3, canFish(s) ? 'Рыбалка' : 'За удочкой')
   if (s.zone === 'festival') {
@@ -51,7 +54,7 @@ export function objects(s) {
     add('granny', 18, 9, 'Труба бабушки')
     if (s.kills) add('smith', 18, 6)
     if (s.kills > 1) add('moss', 17, 12)
-    if (s.kills === 3) add('finish', 13, 15)
+    if (s.kills === 3) add('finish', 13, 15, s.end >= 0 ? 'Арена отражений' : labels.finish)
     add('reed', 9, 14)
     add('reed', 12, 14)
     add('stone', 15, 14)
@@ -116,6 +119,7 @@ export function objective(g) {
   const s = g.s,
     a = g.objs.filter((o) => !o.hidden)
   const target = (txt, t) => [txt, a.find((o) => o.type === t)]
+  if (s.zone === 'arena') return [g.bossHint, g.boss]
   if (onShore(s)) return shoreGoal(s, target)
   if (s.zone === 'festival')
     return [
@@ -134,7 +138,8 @@ export function objective(g) {
       ? target('Добудь медь', 'copper')
       : target('Вернись к печи', 'back')
   if (s.zone === 'home') {
-    if (s.end >= 0 && !s.pin) return target('Свободное путешествие', 'bridge')
+    if (s.end >= 0 && !s.pin)
+      return target(s.depths?.wins ? 'Новый круг отражений' : tales[s.end][0], 'finish')
     if (!owned(s, 'kiln')) {
       if (count(s, 'reed') < 4)
         return a.some((o) => o.type === 'reed')

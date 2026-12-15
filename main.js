@@ -1,3 +1,5 @@
+import { expedition, blue, guardian, guides, tides, wardens, talent, tales } from './trials.js'
+import { afterStory } from './after.js'
 import { waterMenus } from './water.js'
 import { atPier, canCast, biteWindow, chapter, points as fisherRep } from './guild.js'
 import { fishing, fishIcon } from './fishing.js'
@@ -303,6 +305,13 @@ function guide() {
     toast(txt)
     return
   }
+  if (expedition(s)) {
+    if (g.boss.open > 0) return toast('Подойди и удерживай «Чары»')
+    if (g.boss.warden === 1) return toast('Прыгай, когда кольцо станет золотым')
+    const o = g.objs[g.boss.warden === 3 && g.echo && dist(g.echo, g.objs[0]) < 1.6 ? 1 : g.boss.mark]
+    if (o) g.towards(o)
+    return
+  }
   if (g.boss) {
     toast(
       [
@@ -326,7 +335,25 @@ function enter() {
   placing = null
   hud.classList.remove('placing')
   $('placeName').textContent = title(s)
-  if (s.zone === 'dungeon') {
+  if (expedition(s)) {
+    const id = guardian(s),
+      r = expedition(s)
+    menu(wardens[id], () =>
+      scroll(
+        '<div class="depthHero"><b>Бой ' +
+          (r.index + 1) +
+          '/4 · ' +
+          tides[r.tide] +
+          '</b></div><p>' +
+          guides[id] +
+          '</p><small>' +
+          talent(s) +
+          '</small>' +
+          full('Начать бой', close, true) +
+          full('К причалу', () => g.go('home')),
+      ),
+    )
+  } else if (s.zone === 'dungeon') {
     const tips = [
       'Позови у медного столба, отойди и атакуй, когда улитка раскроется.',
       'Найди книгу по названию и квакни рядом, чтобы снять щит.',
@@ -366,11 +393,13 @@ function defeat(n) {
     { fixed: true },
   )
 }
+function after(win) {
+  $('placeName').textContent = title(s)
+  dismissNotice()
+  afterStory(g, { menu, scroll, full, btn, row, sound, confirmBox }, win)
+}
 function finale() {
-  if (s.end >= 0) {
-    dialog([['Капля', endings[s.end][2]]])
-    return
-  }
+  if (s.end >= 0) return after()
   const miss = buildings
     .slice(1)
     .filter((id) => !s.built[id])
@@ -395,10 +424,13 @@ function finale() {
                         award(s, 25)
                         g.save()
                         sound('loot')
-                        dialog([
-                          ['Капля', endings[i][2]],
-                          ['Пип', 'Спасибо за этот дождь. А дальше… пойдём ещё погуляем?'],
-                        ])
+                        dialog(
+                          [
+                            ['Капля', endings[i][2]],
+                            [blue(s) ? 'Второй Пип' : 'Пип', tales[i][1]],
+                          ],
+                          () => after(),
+                        )
                       },
                       finale,
                     )
@@ -594,6 +626,12 @@ function bag(tab = 0, keep = false) {
           ' · ' +
           ['Ракушечная кирка', 'Медная кирка', 'Сумеречная кирка'][pick(s)] +
           '</small>'
+        if (s.end >= 0)
+          main +=
+            '<p>' +
+            talent(s) +
+            '</p>' +
+            (s.zone === 'home' ? full('Арена отражений', () => after(), true) : '')
         if (s.zone === 'home') main += full('Постройки · найти или перенести', projects, true)
         main += full('Пип и Бусинка', friends)
         if (byWater(s)) {
@@ -995,7 +1033,9 @@ function pause() {
         (byWater(s) ? full('Прогулки у воды', trails) : '') +
         full('Как играть', help) +
         full('Настройки', settings) +
-        (['quarry', 'dungeon'].includes(s.zone) ? full('Вернуться на причал', () => g.go('home')) : '') +
+        (['quarry', 'dungeon', 'arena'].includes(s.zone)
+          ? full('Вернуться на причал', () => g.go('home'))
+          : '') +
         full('В главное меню', () => {
           close()
           active = false
@@ -1061,7 +1101,7 @@ function persist(state) {
   stored = state
   if (!readOnly) save(state, () => warning('Не удалось сохранить. Скачай прогресс в настройках.'))
 }
-const ui = { dialog, toast, opts, sound, enter, guide, visit, map, swap, victory, defeat, persist }
+const ui = { after, dialog, toast, opts, sound, enter, guide, visit, map, swap, victory, defeat, persist }
 function showPlay() {
   $('play').disabled = false
   $('play').innerHTML = icon('play') + (stored ? 'Продолжить' : 'Начать игру')
@@ -1190,6 +1230,7 @@ function actionLabel(k) {
   if (g.mining) return 'Добыча'
   if (g.enemies.length) return 'Чары'
   if (!k) return 'К цели'
+  if (k === 'seal') return 'Ква'
   if (k === 'bead') return s.bead ? 'Бусинка' : 'Дружить'
   if ([...npcs, 'granny', 'angler', 'crab'].includes(k)) return 'Говорить'
   if (['rushes', 'pad', 'bell', 'book'].includes(k)) return 'Ква'
@@ -1211,16 +1252,17 @@ function actionLabel(k) {
 let lastFace
 function refresh() {
   $('fishButton').hidden = placing !== null || !byWater(s) || !canCast(g)
-  const id = (s.hat || 'plain') + s.end
+  const id = (s.hat || 'plain') + s.end + blue(s)
   if (lastFace !== id) {
     lastFace = id
-    $('face').src = portrait(s.end === 1 ? 'twin' : 'pip', s.hat)
+    $('face').src = portrait(blue(s) ? 'twin' : 'pip', s.hat)
   }
   let txt = objective(g)[0]
   hudText('quest', icon('star') + txt)
   hudText(
     'numbers',
-    '<b>Ур. ' +
+    '<b>' +
+      (blue(s) ? '☾ ' : 'Ур. ') +
       s.level +
       '</b>' +
       icon('heart') +
@@ -1233,7 +1275,15 @@ function refresh() {
       s.coins,
   )
   $('health').hidden = !g.boss
-  if (g.boss) hudText('health', bosses[s.d] + '  ' + g.boss.hp + ' / ' + g.boss.max)
+  hud.classList.toggle('duel', !!g.boss)
+  if (g.boss) {
+    const tag = expedition(s) ? wardens[guardian(s)] : bosses[s.d]
+    const score = g.boss.hp + ' / ' + g.boss.max
+    hudText(
+      'health',
+      '<span>' + tag + '</span><b>' + (g.boss.hp <= g.boss.max / 2 ? 'II' : 'I') + ' · ' + score + '</b>',
+    )
+  }
   $('action').lastElementChild.textContent = actionLabel(g.nearest?.type)
   $('hop').classList.toggle('wait', g.hopcd > 0)
   $('croak').classList.toggle('wait', g.cd > 0)
