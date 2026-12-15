@@ -38,6 +38,8 @@ export function hook(f) {
   }
   if (f.phase !== 'bite') return
   f.phase = 'reel'
+  // The press that sets the hook also pulls until the finger or key is released.
+  f.holding = true
   f.t = 0
 }
 export function fishStep(f, dt, assist = false) {
@@ -88,16 +90,17 @@ export function fishing(s, { menu, btn, close, save, sound, opts, icon, price })
  <path fill="#ff543f" stroke="#963e3a" stroke-width="2" d="M-9 0v-10h6v-14h6v14h6V0z"/></g></svg>
  <div id="pull"></div></div>
  <div class="fishbody">
- <h3 id="fishTitle" aria-live="polite"></h3>
+ <div class="fishInfo"><h3 id="fishTitle" aria-live="polite"></h3>
  <div id="track" hidden><div id="sweet"></div><div id="needle"></div></div>
  <div id="reelProgress" hidden><i></i></div>
- <p id="fishDesc"></p>
+ <p id="fishDesc"></p></div>
  <button id="fishAct" class="sun full"></button>
  <div id="fishFooter"></div></div></div>`,
   )
   el('layer').className = 'fishing'
   const button = el('fishAct'),
     footer = el('fishFooter')
+  let albumReturn
   const life = new AbortController()
   const on = (t, name, fn) => t.addEventListener(name, fn, { signal: life.signal })
   const cast = () => {
@@ -131,6 +134,7 @@ export function fishing(s, { menu, btn, close, save, sound, opts, icon, price })
   on(button, 'pointerup', release)
   on(button, 'pointercancel', release)
   on(window, 'blur', release)
+  on(document, 'visibilitychange', release)
   on(window, 'keydown', (e) => {
     if (e.code === 'Space') {
       e.preventDefault()
@@ -141,7 +145,10 @@ export function fishing(s, { menu, btn, close, save, sound, opts, icon, price })
     if (e.code === 'Space') release()
   })
   on(button, 'click', (e) => {
-    if (!e.detail && !e.pointerType) press()
+    if (!e.detail && !e.pointerType) {
+      press()
+      release()
+    }
   })
   function book() {
     cleanup()
@@ -168,7 +175,13 @@ export function fishing(s, { menu, btn, close, save, sound, opts, icon, price })
           })
           .join('') +
         '<p>Хвостик покупает улов на причале. Там же можно приготовить уху в печи.</p>' +
-        btn('К воде', () => fishing(s, { menu, btn, close, save, sound, opts, icon, price }), 'full sun') +
+        btn(
+          'К воде',
+          () => {
+            albumReturn = fishing(s, { menu, btn, close, save, sound, opts, icon, price })
+          },
+          'full sun',
+        ) +
         '</div>',
     )
   }
@@ -188,7 +201,7 @@ export function fishing(s, { menu, btn, close, save, sound, opts, icon, price })
         ready: 'На мостках у пруда',
         wait: 'Тише…',
         bite: 'Клюёт!',
-        reel: 'Удерживай метку в зелёной зоне',
+        reel: 'Держи метку в зелёной зоне',
         early: 'Рановато!',
         gone: 'Уплыла!',
         catch: landed ? labels[f.id] + ' • ' + f.grams + ' г' : '',
@@ -196,8 +209,8 @@ export function fishing(s, { menu, btn, close, save, sound, opts, icon, price })
       const desc = {
         ready: 'Закинь удочку. Когда поплавок нырнёт, нажми «Подсечь».',
         wait: 'Поплавок покачивается. Дождись всплеска.',
-        bite: 'Скорее подсекай, пока она не уплыла!',
-        reel: 'Держи кнопку, чтобы двигаться вправо. Отпусти, чтобы вернуться влево.',
+        bite: 'Зажми кнопку, чтобы подсечь и сразу начать тянуть.',
+        reel: 'Зажми — вправо. Отпусти — влево.',
         early: 'Рыбка только присматривалась. Дождись сигнала «Клюёт!».',
         gone: 'Бывает и так. В пруду ещё много рыбы!',
         catch: landed
@@ -257,6 +270,7 @@ export function fishing(s, { menu, btn, close, save, sound, opts, icon, price })
     raf = requestAnimationFrame(update)
   }
   function cleanup() {
+    albumReturn?.()
     life.abort()
     cancelAnimationFrame(raf)
   }

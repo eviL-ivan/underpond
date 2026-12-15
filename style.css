@@ -864,11 +864,18 @@ body.big #quest {
   text-align: center;
   padding: 6px 21px 14px;
 }
+/* Leave room for the reel without shifting the action under a held thumb. */
+.fishInfo {
+  min-height: 136px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
 .fishbody #fishTitle {
   font-size: 1.15rem;
   line-height: 1.14;
   font-weight: 1000;
-  margin: 13px 0 7px;
+  margin: 3px 0 5px;
   text-wrap: balance;
 }
 .fishbody #fishDesc {
@@ -876,7 +883,13 @@ body.big #quest {
   line-height: 1.29;
   margin: 8px 0;
   text-wrap: balance;
-  min-height: 2.55em;
+  min-height: 1.29em;
+}
+#fishAct:active {
+  transform: none;
+}
+.fishbody:has(#fishAct[data-mode='reel']) #fishTitle {
+  font-size: 1rem;
 }
 #fishAct {
   width: 100%;
@@ -897,7 +910,7 @@ body.big #quest {
 }
 #fishFooter {
   margin: 12px auto 0;
-  min-height: 40px;
+  min-height: 44px;
   display: grid;
   place-items: center;
 }
@@ -913,7 +926,7 @@ body.big #quest {
   background: #183c42;
   border: 3px solid #0e3036;
   height: 28px;
-  margin: 17px 5px 12px;
+  margin: 8px 5px 3px;
 }
 #sweet {
   position: absolute;
@@ -988,6 +1001,9 @@ body.big #quest {
   }
   .fishing header {
     width: 48%;
+  }
+  .fishInfo {
+    min-height: 126px;
   }
   .fishbody #fishTitle {
     font-size: 16px;

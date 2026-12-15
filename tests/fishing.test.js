@@ -32,7 +32,10 @@ test('An early hook, missed bite and constant pull give no rewards', () => {
   assert.equal(g.phase, 'gone')
   bite(h)
   hook(h)
-  h.holding = true
+  // A continuous touch should start pulling on the same press as the hook.
+  const before = h.position
+  fishStep(h, 0.1)
+  assert.ok(h.position > before)
   for (let i = 0; i < 600; i++) fishStep(h, 1 / 60)
   assert.equal(h.phase, 'gone')
   for (const fish of [f, g, h]) assert.equal(land(s, fish), false)
