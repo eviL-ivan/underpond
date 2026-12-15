@@ -279,7 +279,10 @@ function dialog(lines, done = close) {
               'sun next',
             ),
         ),
-      { story: (trips[s.zone]?.keeper === name ? s.zone : who) || 'pip', fixed: true },
+      {
+        story: name === 'Почтальонка Уля' ? 'ulya' : (trips[s.zone]?.keeper === name ? s.zone : who) || 'pip',
+        fixed: true,
+      },
     )
   }
   show()
@@ -764,6 +767,9 @@ function bag(tab = 0, keep = false) {
             full('Управлять слободой', () => visit('board'), true) +
             full(s.villageFrom === 'home' ? 'На причал' : 'На праздник', () => g.go(s.villageFrom))
         if (s.zone === 'home') main += full('Постройки · найти или перенести', projects, true)
+        if (destination(s, 'hike'))
+          main += full('Идти · ' + roadNames[destination(s, 'hike')], () => walkTo('hike'), true)
+        if (g.objs.some((o) => o.type === 'shelter')) main += full('К Дому друзей', () => walkTo('shelter'))
         main += full(playerName(s) + ' и Бусинка', friends)
         if (byWater(s)) {
           main += full('Гильдия рыбаков · ' + fisherRep(s) + ' ★', guild)
@@ -1355,6 +1361,8 @@ function actionLabel(k) {
   if (k === 'back' && s.zone === 'meadow') return 'Назад'
   if (k === 'wagon') return 'Торг'
   if (k === 'seal') return 'Ква'
+  if (k?.startsWith('letter')) return 'Забрать'
+  if (k === 'snail') return 'Почта'
   if (k === 'shurik') return 'Играть'
   if (k === 'shelter') return 'Питомцы'
   if (k === 'bead') return s.bead ? 'Бусинка' : 'Дружить'
@@ -1385,7 +1393,14 @@ function refresh() {
     el.hidden = !road || !!placing
     if (road) {
       const name = roadNames[road]
-      const label = key === 'trailWest' ? '‹ ' + name : name + ' ›'
+      const label =
+        s.zone === 'stream'
+          ? key === 'trailWest'
+            ? '↓ ' + name
+            : name + ' ↑'
+          : key === 'trailWest'
+            ? '‹ ' + name
+            : name + ' ›'
       if (el.textContent !== label) el.textContent = label
       el.classList.toggle('walking', g.goal?.object?.type === key)
     }

@@ -1,3 +1,5 @@
+import { plant, drawTrail } from './scenery.js'
+import { isHike, hikes } from './hikes.js'
 import { pets } from './pets.js'
 import { cameraFrame, scenery, wide, destination, trips } from './trails.js'
 // Pixel art drawn at a constant virtual resolution, independently of display density.
@@ -272,7 +274,15 @@ function lily(x, y, r, bloom) {
 }
 
 function headwear(hat) {
-  if (hat === 'cone') {
+  if (hat === 'mailCap') {
+    oval(0, -29, 12, 6, ink)
+    oval(0, -29, 11, 5, '#3985b5')
+    box(-11, -28, 24, 3, ink)
+    box(-2, -27, 18, 3, '#ec9046')
+    box(-3, -34, 8, 6, gold)
+    box(-2, -33, 6, 4, white)
+    box(0, -31, 2, 1, '#c78150')
+  } else if (hat === 'cone') {
     oval(0, -25, 10, 3, ink)
     for (const d of [-1, 1]) {
       oval(d * 6, -26, 5, 2, '#468238')
@@ -860,6 +870,8 @@ function sceneFor(s) {
       gate: 'mirror',
       quarry: 'quarry',
       glade: 'glade',
+      fern: hikes.fern.ground,
+      stream: hikes.stream.ground,
       woods: 'woods',
       honey: 'honey',
       reeds: 'reeds',
@@ -889,6 +901,27 @@ export function warmMaps(s) {
   if (s.zone === 'gate' || s.zone === 'quarry') sceneFor({ zone: 'home' })
 }
 function thing(k, t, s) {
+  if (k === 'snail') {
+    plant(c, 8, 0, 0, 72)
+    for (let j = 0; j < 4; j++)
+      oval(-12 + Math.sin(j + t) * 3, -53 - ((t * 6 + j * 4) % 18), 2, 2, '#d7f0ef96')
+    return
+  }
+  if (k.startsWith('letter')) {
+    shadow(9)
+    c.translate(0, -11 + Math.sin(t * 4) * 2)
+    if (s.zone === 'stream') {
+      oval(0, 0, 12, 12, ink)
+      oval(0, 0, 11, 11, '#69dfd5')
+      box(-4, -17, 9, 7, ink)
+      box(-3, -16, 7, 4, '#c58342')
+    }
+    box(-9, -7, 19, 14, ink)
+    box(-8, -6, 17, 12, white)
+    for (let i = 0; i < 8; i++) box(i - 7, -6 + i, 16 - i * 2, 1, i % 2 ? '#fabe5f' : '#e9b46b')
+    heart(0, 1)
+    return
+  }
   if (k === 'shurik') return frog('tad', t * 3, 1, '', '', 'cone')
   if (k === 'keeper') {
     const [kind, hat] = trips[s.zone].avatar
@@ -1272,7 +1305,8 @@ export class Painter {
     const bg = sceneFor(s)
     if (bg.naturalWidth) {
       c.imageSmoothingEnabled = true
-      c.drawImage(bg, ...scenery(s))
+      if (isHike(s)) drawTrail(c, s, bg, cx, cy, W, H, opts.calm ? 1 : t)
+      else c.drawImage(bg, ...scenery(s))
       if (s.zone === 'orchid') {
         const moon = c.createRadialGradient(U * 12, U * 5, 12, U * 12, U * 5, 730)
         moon.addColorStop(0, '#8468db68')
@@ -1397,7 +1431,30 @@ export class Painter {
             stand(x * U, y * U, 1.25, () => trailScenery('woods', clock + x, 1))
         })
     }
-    atmosphere(s, opts.calm ? 1 : t)
+    if (wide(s) && !isHike(s)) {
+      const forest = s.zone === 'woods' || s.zone === 'orchid'
+      for (const [x, y, i, w] of [
+        [-5, -2, 0, 143],
+        [4, -3, 1, 135],
+        [20, -3, 0, 144],
+        [29, -1, 1, 158],
+        [-6, 7, 3, 56],
+        [30, 6, 2, 67],
+        [2, 1, 4, 70],
+        [21, 1, 2, 57],
+        [-5, 18, forest ? 3 : 5, 79],
+        [25, 18, forest ? 2 : 6, 80],
+        [4, 20, forest ? 3 : 6, 60],
+        [20, 19, forest ? 4 : 5, 76],
+      ]) {
+        if (Math.abs(x - p.x) > 16 || Math.abs(y - p.y) > 15) continue
+        if (s.zone === 'woods' && x === -5 && y === -2) continue
+        if (s.zone === 'reeds' && x === 29 && y === -1) continue
+        if (s.zone === 'honey' && x === -5 && y === -2) continue
+        plant(c, i, x * U, y * U, w)
+      }
+    }
+    if (!isHike(s)) atmosphere(s, opts.calm ? 1 : t)
     const tracked = g.focus && g.t < g.focusUntil && g.objs.includes(g.focus) ? g.focus : objective(g)[1]
     const near = g.nearest
     if (place) {
@@ -1513,6 +1570,8 @@ export class Painter {
           : ['angler', 'exit', 'nest'].includes(o.type)
             ? 41
             : 33)
+        if (o.type === 'snail') y = -74
+        if (o.type === 'keeper' || o.type === 'shurik') y = -48
         if (o.type === 'finish' && s.end >= 0) y = -43
         if (route) y = -(entranceSize(s, o.type) + 3)
         const quieter = tracked && tracked === g.focus && tracked !== o && dist(o, tracked) < 3.3
@@ -1527,6 +1586,7 @@ export class Painter {
             (route && o.type !== 'door') ||
             o === near ||
             [
+              'snail',
               'shurik',
               'keeper',
               'seal',
@@ -1703,6 +1763,10 @@ export function portrait(who, hat = '', profile) {
   c.fillStyle = '#459c8b'
   c.fillRect(0, 0, 64, 64)
   if (trips[who]) [who, hat] = trips[who].avatar
+  if (who === 'ulya') {
+    who = 'dot'
+    hat = 'mailCap'
+  }
   if (who === 'crab') stand(32, 52, 1.7, () => crab(1))
   else stand(32, 59, hat || who === 'angler' ? 1.56 : 2, () => frog(who, 0.9, 1, '', '', hat, profile))
   c = prior

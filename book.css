@@ -672,8 +672,8 @@
 
 #hud .road {
   position: absolute;
-  top: 39%;
-  min-height: 38px;
+  top: 38%;
+  min-height: 44px;
   min-width: 48px;
   padding: 4px 9px;
   border: 2px solid #ffdc8c91;
@@ -704,8 +704,8 @@
 }
 @media (max-height: 450px) {
   #hud .road {
-    top: 36%;
-    min-height: 32px;
+    top: 35%;
+    min-height: 44px;
     font-size: 12px;
   }
 }

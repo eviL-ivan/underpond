@@ -1,3 +1,4 @@
+import { camp, isHike, constrain, ahead } from './hikes.js'
 import { helpInBattle, protect, findEgg } from './pets.js'
 import { wide, vertical, destination, trailAction, completeTrails } from './trails.js'
 import { placeId, pacing, keepsake, routes } from './hero.js'
@@ -38,6 +39,7 @@ export class Game {
       dx: 0,
       dy: -1,
     }
+    if (isHike(s)) Object.assign(this.p, camp(s))
     if (s.hero && !s.hero.places.includes(placeId(s))) s.hero.places.push(placeId(s))
     this.crossing = null
     this.rebound = false
@@ -168,7 +170,12 @@ export class Game {
       Math.hypot(x - this.buddy.x, y - this.buddy.y + 0.4) < 0.75
     )
       return this.ui.visit(this.buddy.id === 'bead' ? 'bead' : 'shelter')
-    this.towards(obj || { x: clamp(x, ...walkBounds(this.s)), y: clamp(y, ...vertical(this.s)) })
+    this.towards(
+      obj ||
+        (isHike(this.s)
+          ? constrain(this.s, { x, y })
+          : { x: clamp(x, ...walkBounds(this.s)), y: clamp(y, ...vertical(this.s)) }),
+    )
   }
   action() {
     if (this.crossing) return
@@ -664,8 +671,10 @@ export class Game {
           return
         }
       } else {
-        x = (this.goal.x - p.x) / l
-        y = (this.goal.y - p.y) / l
+        const to = isHike(s) ? ahead(s, p, this.goal) : this.goal
+        const distance = Math.max(0.001, dist(p, to))
+        x = (to.x - p.x) / distance
+        y = (to.y - p.y) / distance
       }
     }
     let speed = this.sticky > 0 ? 2.5 : (wide(s) ? 6.25 : 4.7) * (1 + 0.12 * buff(s, 2))
@@ -695,13 +704,17 @@ export class Game {
       p.dy = y / l
       this.mining = null
       const nx = p.x + (dt * x * speed) / Math.max(1, l)
-      p.x = clamp(nx, ...walkBounds(s))
-      if (nx !== p.x) {
-        this.goal = null
-        const road = destination(s, x < 0 ? 'trailWest' : 'trailEast')
-        if (road && Math.abs(p.y - 9) < 1.9) return this.go(road)
+      if (isHike(s)) {
+        Object.assign(p, constrain(s, { x: nx, y: p.y + (dt * y * speed) / Math.max(1, l) }))
+      } else {
+        p.x = clamp(nx, ...walkBounds(s))
+        if (nx !== p.x) {
+          this.goal = null
+          const road = destination(s, x < 0 ? 'trailWest' : 'trailEast')
+          if (road && Math.abs(p.y - 9) < 1.9) return this.go(road)
+        }
+        p.y = clamp(p.y + (dt * y * speed) / Math.max(1, l), ...vertical(s))
       }
-      p.y = clamp(p.y + (dt * y * speed) / Math.max(1, l), ...vertical(s))
     }
     follow(this, dt)
     if (this.mining) {

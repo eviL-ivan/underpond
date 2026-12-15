@@ -1,3 +1,4 @@
+import { mailCount, isHike, hikeFrom } from './hikes.js'
 import { trips, doneKey, wildNames, destination, remaining, completeTrails } from './trails.js'
 import {
   archiveMemory,
@@ -307,6 +308,11 @@ export function showJournal(
             ? 'Открылся портал на севере леса'
             : 'Выполни три просьбы на тропах',
         s.zone === 'orchid' ? link('glasshouse') : link('moonDoor'),
+      ) +
+      row(
+        'Улиточная почта · ' + mailCount(s) + '/2',
+        'Письма на тропе в лесу и бутылочки у ручья в Тростинках',
+        hikeFrom(s) ? link('hike') : isHike(s) ? link('snail') : '',
       ) +
       requests()
     )

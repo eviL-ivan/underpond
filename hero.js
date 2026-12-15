@@ -1,3 +1,4 @@
+import { hikes } from './hikes.js'
 import { wildNames, trips, doneKey } from './trails.js'
 // Profile data stays optional so versions of the game before character creation still load.
 export const skins = [
@@ -129,7 +130,10 @@ export const locations = {
   quarry: ['Каменоломня', 'quarry'],
   glade: ['Заводь светлячков', 'glade'],
   ...Object.fromEntries(
-    Object.entries(wildNames).map(([id, name]) => [id, [name, id === 'orchid' ? 'meadow' : id]]),
+    Object.entries(wildNames).map(([id, name]) => [
+      id,
+      [name, id === 'orchid' ? 'meadow' : hikes[id]?.ground || id],
+    ]),
   ),
   beach: ['Ракушечный пляж', 'beach'],
   nursery: ['Остров мальков', 'nursery'],

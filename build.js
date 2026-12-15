@@ -23,6 +23,8 @@ const files = [
   'after.js',
   'shores.js',
   'trails.js',
+  'scenery.js',
+  'hikes.js',
   'companion.js',
   'pets.js',
   'paws.js',

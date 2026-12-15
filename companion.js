@@ -1,3 +1,4 @@
+import { mailCount, isHike, constrain } from './hikes.js'
 import { validPaws } from './paws.js'
 import { activePet, ownsPet } from './pets.js'
 import { award, count } from './rules.js'
@@ -8,6 +9,7 @@ export const outfits = [
   ['plain', 'Без шапки', 'Тот самый шарф', () => true],
   ['cone', 'Шишка', (s) => 'Раунды с Шуршиком · ' + (s.paws?.rounds || 0) + '/3', (s) => s.paws?.rounds >= 3],
   ['ribbon', 'Бант', (s) => 'Победы над Шуршиком · ' + (s.paws?.wins || 0) + '/5', (s) => s.paws?.wins >= 5],
+  ['mailCap', 'Почтовая кепка', (s) => 'Почта Ули · ' + mailCount(s) + '/2', (s) => mailCount(s) === 2],
   ['daisy', 'Ромашка', 'Подружись с Бусинкой', (s) => !!s.bead],
   ['berry', 'Земляничка', 'Поделись ягодой', (s) => s.bead?.fed],
   ['straw', 'Панамка', 'Поймай первую рыбку', (s) => Object.keys(s.catchbook || {}).length > 0],
@@ -116,4 +118,5 @@ export function follow(game, dt) {
     b.x += (p.x < 12 ? 1 : -1) * dt * 2.7
     b.y += dt * 1.6
   }
+  if (isHike(game.s)) Object.assign(b, constrain(game.s, b))
 }

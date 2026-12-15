@@ -25,6 +25,8 @@ const atlas = {
   meadow: 19,
   wagon: 20,
   board: 21,
+  fern: 23,
+  stream: 24,
   nest: 22,
   woods: 23,
   reeds: 24,
@@ -80,6 +82,7 @@ export function entranceSize(s, k) {
   return 53
 }
 export function onEntrance(s, o, x, y) {
+  if (o.type === 'snail') return Math.abs(o.x - x) < 1.6 && y > o.y - 3.1 && y < o.y + 0.3
   if (entrance(s, o.type) < 0) return false
   const w = (entranceSize(s, o.type) * 1.21) / 24
   return Math.abs(x - o.x) < w * 0.5 && y >= o.y - w * 0.9 && y < o.y + 0.3

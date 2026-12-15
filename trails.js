@@ -1,6 +1,14 @@
+import { hikes, hikeFrom, isHike, hikeObjects, hikeGoal, hikeAction, extent } from './hikes.js'
 // Coordinates are in tiles, backdrops in virtual pixels. The old centre and plot
 // grid stay put, including every building in existing saves.
-export const wildNames = { woods: 'Фонарный лес', reeds: 'Тростинки', honey: 'Медовка', orchid: 'Лунный сад' }
+export const wildNames = {
+  fern: hikes.fern.name,
+  stream: hikes.stream.name,
+  woods: 'Фонарный лес',
+  reeds: 'Тростинки',
+  honey: 'Медовка',
+  orchid: 'Лунный сад',
+}
 export const isWild = (s) => Object.hasOwn(wildNames, s.zone)
 const hubs = ['woods', 'reeds']
 const paths = {
@@ -10,17 +18,35 @@ const paths = {
   woods: ['honey', 'glade'],
   reeds: ['glade', 'honey'],
   honey: ['reeds', 'woods'],
+  ...Object.fromEntries(Object.entries(hikes).map(([id, h]) => [id, [h.from, h.to]])),
 }
-export const roadNames = { ...wildNames, woods: 'Лес', glade: 'Заводь' }
+export const roadNames = { ...wildNames, woods: 'Лес', glade: 'Заводь', beach: 'Пляж' }
 export function destination(s, key) {
+  if (key === 'hike') return hikeFrom(s)
   const index = key === 'trailWest' ? 0 : key === 'trailEast' ? 1 : -1
   return paths[s.zone]?.[index]
 }
 export const wide = (s) => !!paths[s.zone] || s.zone === 'orchid'
-export const vertical = (s) => (isWild(s) ? [-7, 22] : wide(s) ? [-5, 17] : [3, 17])
+export const vertical = (s) =>
+  isHike(s)
+    ? s.zone === 'stream'
+      ? [10 - hikes.stream.length, 10]
+      : [-2, 22]
+    : isWild(s)
+      ? [-7, 22]
+      : wide(s)
+        ? [-5, 17]
+        : [3, 17]
 export const scenery = (s) =>
-  isWild(s) ? [-478, -396, 1532, 1150] : wide(s) ? [-378, -363, 1332, 978] : [-36, -24, 648, 528]
+  isHike(s)
+    ? extent(s)
+    : isWild(s)
+      ? [-478, -396, 1532, 1150]
+      : wide(s)
+        ? [-378, -363, 1332, 978]
+        : [-36, -24, 648, 528]
 export function horizontal(s) {
+  if (isHike(s)) return s.zone === 'fern' ? [12, 12 + hikes.fern.length] : [0, 24]
   if (isWild(s)) return [-14, 38]
   if (s.zone === 'glade') return [-10, 34]
   const land = s.village?.land || 0
@@ -90,6 +116,9 @@ export const remaining = (s, id) => [0, 1, 2].filter((i) => !s.gates.includes(pi
 export const completeTrails = (s) => Object.keys(trips).every((id) => s.gates.includes(doneKey(id)))
 export function trailObjects(s, add) {
   if (!wide(s)) return
+  if (isHike(s)) return hikeObjects(s, add, roadNames)
+  if (hikeFrom(s))
+    add('hike', s.zone === 'woods' ? 8.1 : 16.2, 15.7, s.zone === 'woods' ? 'На тропу' : 'К ручью')
   const id = s.zone
   if (id === 'orchid') {
     add('glasshouse', 12, 6, 'Оранжерея')
@@ -120,6 +149,7 @@ export function trailObjects(s, add) {
   if (!s.gates.includes('cache:' + id)) add('cache', isWild(s) ? -9 : -4, isWild(s) ? -3 : 13, 'Тайник')
 }
 export function trailGoal(s, target) {
+  if (isHike(s)) return hikeGoal(s, target)
   const id = s.zone,
     q = trips[id]
   if (id === 'orchid')
@@ -147,6 +177,7 @@ export function trailAction(g, k, award) {
     s.gates.push(key)
     return true
   }
+  if (isHike(s) && k !== 'cache') return hikeAction(g, k, award)
   if (k === 'cache') {
     if (mark('cache:' + id)) {
       s.coins += 6

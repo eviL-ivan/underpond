@@ -4,7 +4,7 @@
 
 ## Play
 
-On first launch, choose a name, one of four appearances, a class and the story difficulty. The scout (Следопыт) can queue a second jump in the air. The maker (Мастер) mines faster and builds permanent bridges. The singer (Певчий) has a longer echo and a wider search radius. Try the shortcuts in Firefly Cove and the quarry.
+On first launch, choose a name, a colour and facial features, a class and the story difficulty. The scout (Следопыт) can queue a second jump in the air. The maker (Мастер) mines faster and builds permanent bridges. The singer (Певчий) has a longer echo and a wider search radius. Try the shortcuts in Firefly Cove and the quarry.
 
 Open the red book with J or use Рюкзак → Дневник. История contains illustrated scenes, your choices and a button to walk to the current objective. Просьбы tracks local errands and Атлас records places, catches, victories and accessories. The mark on the second pie changes the conversation at the bell and a later discovery in the archive.
 
@@ -23,6 +23,14 @@ Tap Pip's portrait to meet Бусинка, a pink axolotl. Share a berry, repeat
 After joining Гильдия рыбаков, catch a fish, repair the net and build a boat at the dock. Change lanes to pass the buoys on your way to Остров мальков. Follow Искорка's story and earn reputation to attract larger schools. To move a kiln, ferry, mailbox or stage for free, use Постройки in the backpack at the dock.
 
 After any ending, return to the bell or select Арена отражений in the dock backpack. Each scarf has a distinct ability and story. Fight four guardians with different puzzle mechanics, a changing tide, a choice of blessings and three difficulty settings. Progress between fights is saved.
+
+## Beyond the cove
+
+The side signs lead to Lantern Forest (Фонарный лес), the fishing village Тростинки and honey-coloured Медовка. Tap a sign to walk there, or walk through the corresponding gate. Help the three keepers to open a moon gate north of the forest. The pause menu can always take you back to your original shore.
+
+From the forest, follow Папоротниковая тропа east to Медовка. From Тростинки, head north along Серебряный ручей to the beach. The backpack includes a shortcut to each trailhead. Find the three letters or bottles on each winding trail and deliver them at the shell cottage. Both deliveries together earn a postal cap.
+
+Open your portrait to edit Мордочка, equip items in Гардероб or choose a battle companion in Питомцы. Bead heals, Sonya shields, and Plush, Zhuzha and Iskrik attack at different distances. Companions wait until a boss is vulnerable. Complete three rounds of Камень, ножницы, бумага with Шуршик for the pinecone hat and win five rounds for the bow. Three fish species unlock flower cheeks. Completing the three keepers' errands unlocks crescent eyes.
 
 ## Flower Hamlet
 
@@ -50,6 +58,6 @@ Read the [Russian design plan for the next chapter](docs/underpond-next.md) for 
 
 ## Project guide
 
-Character data and creation are in `hero.js` and `hero-ui.js`. Journal pages use `journal.js`, and `captions.js` handles landmark label anchoring and fading. The Russian dialogue and item tables live in `content.js`. The progression and trading rules are in `rules.js`. Room layouts and quest hints live in `world.js`. The game simulation and Canvas renderer are separate in `game.js` and `art.js`. The fishing state machine and view are in `fishing.js`. The fleet, guild and voyages are in `guild.js` and `water.js`. The arena is in `trials.js` and `after.js`. Hamlet rules and menus are in `village.js` and `district.js`. Optional shore routes and dialogue live in `shores.js`. Companion rules and the song are in `companion.js` and `friends.js`. Browser controls, menus and persistence are in `main.js` and `save.js`.
+Character data and creation are in `hero.js` and `hero-ui.js`. Journal pages use `journal.js`, and `captions.js` handles landmark label anchoring and fading. The Russian dialogue and item tables live in `content.js`. The progression and trading rules are in `rules.js`. Room layouts and quest hints live in `world.js`. The game simulation and Canvas renderer are separate in `game.js` and `art.js`. The fishing state machine and view are in `fishing.js`. The fleet, guild and voyages are in `guild.js` and `water.js`. The arena is in `trials.js` and `after.js`. Hamlet rules and menus are in `village.js` and `district.js`. Optional routes and dialogue live in `shores.js`, `trails.js` and `hikes.js`. The path geometry also drives the terrain in `scenery.js`. Companion rules, battle powers, the song and the sign game live in `companion.js`, `pets.js`, `friends.js` and `paws.js`. Browser controls, menus and persistence are in `main.js` and `save.js`.
 
 The game uses an original set of pixel sprites and locally bundled illustrations. The [art direction notes](docs/art-direction.txt) include the prompts for the generated backgrounds. Nunito is distributed with its [font license](assets/Nunito-LICENSE.txt).
