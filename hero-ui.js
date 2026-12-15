@@ -1,4 +1,15 @@
-import { skins, roles, difficulties, leads, playerName, cleanName, mode, keepsake } from './hero.js'
+import {
+  skins,
+  features,
+  defaultFace,
+  roles,
+  difficulties,
+  leads,
+  playerName,
+  cleanName,
+  mode,
+  keepsake,
+} from './hero.js'
 import { previewHero, portrait } from './art.js'
 import { blue } from './trials.js'
 import { title } from './world.js'
@@ -26,23 +37,96 @@ export function animateCard(canvas, hero, opts, s) {
   }
   frame(start)
 }
-export function chooseHero({ menu, scroll, full, opts, sound }, done, existing = null) {
-  const draft = { name: 'Пип', role: 'singer', skin: 0, mode: 1 }
+const palette = () =>
+  '<div class="paints" role="group" aria-label="Окрас">' +
+  skins
+    .map(
+      ([name, color]) => '<button aria-label="' + name + '" style="--paint:' + color + '"><i></i></button>',
+    )
+    .join('') +
+  '</div>'
+const preview =
+  '<div class="heroArt"><canvas width="112" height="80" aria-label="Герой на кувшинке"></canvas>'
+export function mirror(ui, hero, s, save, back) {
+  const { menu, scroll, full, btn, opts, sound } = ui
+  const draft = { ...hero, face: { ...defaultFace(), ...hero.face } }
+  const rows = Object.entries(features)
+  menu(
+    'Мордочка',
+    () =>
+      scroll(
+        preview +
+          '</div>' +
+          palette() +
+          rows
+            .map(
+              ([key, [name]]) =>
+                '<div class="trait"><strong>' +
+                name +
+                '</strong><div><button aria-label="' +
+                name +
+                ' назад">‹</button><span id="trait-' +
+                key +
+                '" aria-live="polite"></span><button aria-label="' +
+                name +
+                ' вперёд">›</button></div></div>',
+            )
+            .join(''),
+      ) +
+      '<div class="mirrorActions">' +
+      btn('Отмена', back) +
+      btn('Готово', () => save(draft), 'sun') +
+      '</div>',
+    { fixed: true },
+  )
+  const panel = document.querySelector('#layer .panel')
+  panel.classList.add('creator', 'mirror')
+  const canvas = panel.querySelector('canvas'),
+    dots = panel.querySelectorAll('.paints button')
+  function draw() {
+    dots.forEach((b, i) => b.setAttribute('aria-pressed', String(i === draft.skin)))
+    for (const [key, values] of rows)
+      panel.querySelector('#trait-' + key).textContent = values[1 + draft.face[key]]
+    if (opts.calm) previewHero(canvas, draft, 0, s?.hat, !!s && blue(s))
+  }
+  dots.forEach(
+    (b, i) =>
+      (b.onclick = () => {
+        draft.skin = i
+        draw()
+        sound('hop')
+      }),
+  )
+  panel.querySelectorAll('.trait button').forEach(
+    (b, i) =>
+      (b.onclick = () => {
+        const [key, values] = rows[Math.floor(i / 2)]
+        const n = values.length - 1
+        draft.face[key] = (draft.face[key] + (i % 2 ? 1 : -1) + n) % n
+        draw()
+        sound('lily' + (i % 3))
+      }),
+  )
+  draw()
+  animateCard(canvas, draft, opts, s)
+}
+export function chooseHero(
+  ui,
+  done,
+  existing = null,
+  draft = { name: 'Пип', role: 'singer', skin: 0, mode: 1, face: defaultFace() },
+) {
+  const { menu, scroll, full, opts, sound } = ui
   const classes = Object.keys(roles)
   menu(
     existing ? 'Твой герой' : 'Новый герой',
     () =>
       scroll(
-        '<div class="heroArt"><canvas width="112" height="80" aria-label="Герой на кувшинке"></canvas></div>' +
+        preview +
+          '<button id="mirror">Мордочка</button></div>' +
           '<div class="identity"><label>Имя<input id="heroName" value="Пип" maxlength="24" autocomplete="off" placeholder="Пип" spellcheck="false"></label>' +
-          '<div class="paints" role="group" aria-label="Окрас">' +
-          skins
-            .map(
-              ([name, color]) =>
-                '<button aria-label="' + name + '" style="--paint:' + color + '"><i></i></button>',
-            )
-            .join('') +
-          '</div></div>' +
+          palette() +
+          '</div>' +
           '<div class="roleGrid" role="group" aria-label="Класс">' +
           classes.map((k) => '<button>' + roles[k].name + '</button>').join('') +
           '</div>' +
@@ -71,6 +155,13 @@ export function chooseHero({ menu, scroll, full, opts, sound }, done, existing =
   panel.classList.add('creator')
   const input = panel.querySelector('#heroName'),
     select = panel.querySelector('select')
+  input.value = draft.name
+  select.value = String(draft.mode)
+  panel.querySelector('#mirror').onclick = () => {
+    draft.name = cleanName(input.value)
+    const resume = (next) => chooseHero(ui, done, existing, next)
+    mirror(ui, draft, existing, resume, () => resume(draft))
+  }
   const cards = panel.querySelectorAll('.roleGrid button'),
     dots = panel.querySelectorAll('.paints button')
   const canvas = panel.querySelector('canvas')

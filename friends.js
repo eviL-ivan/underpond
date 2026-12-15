@@ -1,4 +1,5 @@
-import { playerName } from './hero.js'
+import { mirror } from './hero-ui.js'
+import { playerName, restyle } from './hero.js'
 import { blue } from './trials.js'
 import { hearts, outfits, bond, newSong, sing, positionBuddy } from './companion.js'
 import { objects } from './world.js'
@@ -18,6 +19,21 @@ export function openFriends(g, { menu, scroll, full, btn, close, icon, sound, op
     sound('loot')
     g.save()
     profile()
+  }
+  function customize() {
+    mirror(
+      { menu, scroll, full, btn, opts, sound },
+      s.hero,
+      s,
+      (draft) => {
+        if (restyle(s, draft)) {
+          sound('chirp')
+          g.save()
+        }
+        profile()
+      },
+      profile,
+    )
   }
   function dress() {
     menu(
@@ -58,7 +74,7 @@ export function openFriends(g, { menu, scroll, full, btn, close, icon, sound, op
   function profile() {
     const b = s.bead
     menu(playerName(s) + ' и Бусинка', () => {
-      let html = picture
+      let html = (s.hero ? full('Мордочка · изменить внешность', customize) : '') + picture
       if (!b) {
         const here = ['home', 'festival'].includes(s.zone)
         html +=

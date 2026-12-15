@@ -6,6 +6,24 @@ export const skins = [
   ['Персиковый с веснушками', '#ffb181', '#fc95b5'],
   ['Сиреневый в полоску', '#d4afff', '#aba4fa'],
 ]
+export const features = {
+  head: ['Голова', 'Круглая', 'Широкая', 'Листик', 'Пухлые щёки'],
+  blush: ['Румянец', 'Персик', 'Сердечки', 'Полоски', 'Без румян'],
+  smile: ['Улыбка', 'Тихая', 'Хохот', 'Котёнок', 'Удивление'],
+  eyes: ['Глаза', 'Орех', 'Лагуна', 'Слива', 'Звёзды'],
+}
+export const defaultFace = () => ({ head: 0, blush: 0, smile: 0, eyes: 0 })
+const validFace = (face) =>
+  face &&
+  Object.keys(features).every(
+    (k) => Number.isInteger(face[k]) && face[k] >= 0 && face[k] < features[k].length - 1,
+  )
+export function restyle(s, { skin, face }) {
+  if (!s.hero || !validFace(face) || ![0, 1, 2, 3].includes(skin)) return false
+  s.hero.skin = skin
+  s.hero.face = { ...face }
+  return true
+}
 export const roles = {
   scout: {
     name: 'Следопыт',
@@ -152,6 +170,7 @@ export function validHero(s) {
     typeof h.role === 'string' &&
     Object.hasOwn(roles, h.role) &&
     [0, 1, 2, 3].includes(h.skin) &&
+    (h.face === undefined || validFace(h.face)) &&
     hasMode(h.mode) &&
     ['', 'sun', 'name'].includes(h.mark) &&
     (h.lead === null || hasMode(h.lead)) &&
@@ -182,12 +201,16 @@ export function explored(s) {
   })
   return Object.keys(locations).filter((k) => ids.has(k))
 }
-export function createHero(s, { name = 'Пип', role = 'singer', skin = 0, mode = 1 } = {}) {
+export function createHero(
+  s,
+  { name = 'Пип', role = 'singer', skin = 0, mode = 1, face = defaultFace() } = {},
+) {
   if (s.hero) return false
   const hero = {
     name: cleanName(name),
     role,
     skin,
+    face: { ...face },
     mode,
     lead: s.kills ? mode : null,
     mark: '',

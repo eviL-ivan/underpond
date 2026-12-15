@@ -104,27 +104,72 @@ function frog(kind, phase, dir = 1, coat = '', weapon = '', hat = '', profile) {
   box(-9, -12, 18, 6, ink)
   box(-8, -11, 16, 4, scarf)
   box(-5, -8, 11, 1, '#ffeb99')
-  oval(0, -16, 11, 7, ink)
-  oval(0, -16, 10, 6, skin)
-  for (let x of [-6, 6]) {
+  const face = hero && profile?.face
+  const { head = 0, blush = 0, smile = 0, eyes = 0 } = face || {}
+  const width = [11, 14, 10, 13][head],
+    eyeGap = [6, 8, 5, 7][head]
+  if (head === 2) {
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 8; i++) {
+        const x = (10 - i * 0.65) * side
+        box(x - 1 - i * 0.52, -28 + i, 2 + i, 1, ink)
+        if (i > 1) box(x - i * 0.52, -28 + i, i, 1, skin)
+      }
+    }
+  }
+  oval(0, -16, width, head === 3 ? 8 : 7, ink)
+  oval(0, -16, width - 1, head === 3 ? 7 : 6, skin)
+  if (head === 3) {
+    for (const side of [-1, 1]) {
+      oval(10 * side, -14, 5, 4, ink)
+      oval(10 * side, -14, 4, 3, skin)
+      oval(8 * side, -15, 3, 4, skin)
+    }
+  }
+  for (const x of [-eyeGap, eyeGap]) {
     oval(x, -20, 5, 6, ink)
     oval(x, -20, 4, 5, skin)
     oval(x - 1, -23, 2, 1, '#eafa92')
   }
-  oval(1, -14, 8, 3, '#fff2b7')
-  box(-1, -14, 4, 1, ink)
-  box(-2, -15, 1, 1, ink)
-  box(3, -15, 1, 1, ink)
-  for (let x of [-6, 6]) {
+  oval(0, -14, width - 3, 3, '#fff2b7')
+  if (smile === 1) {
+    oval(0, -14, 4, 2, ink)
+    box(-4, -16, 9, 2, ink)
+    box(-2, -13, 5, 1, '#ff7789')
+  } else if (smile === 2) {
+    for (const x of [-2, 2]) box(x - 1, -14, 3, 1, ink)
+    for (const x of [-4, 0, 4]) box(x, -15, 1, 1, ink)
+  } else if (smile === 3) {
+    oval(0, -14, 2, 2, ink)
+    box(0, -13, 1, 1, '#ff9094')
+  } else {
+    box(-1, -14, 4, 1, ink)
+    box(-2, -15, 1, 1, ink)
+    box(3, -15, 1, 1, ink)
+  }
+  for (const x of [-eyeGap, eyeGap]) {
     if (phase % 12 < 0.22 && phase > 0) {
       box(x - 2, -19, 5, 1, ink)
     } else {
       oval(x, -20, 3.55, 3.95, '#fffde8')
-      oval(x + 1, -20, 2.4, 3.3, '#30211f')
-      box(x, -19, 2, 2, '#954523')
-      box(x, -22, 2, 2, '#ffffff')
+      oval(x + 1, -20, 2.4, 3.3, ['#30211f', '#18465a', '#572d73', '#342251'][eyes])
+      box(x, -19, 2, 2, ['#954523', '#54cdd7', '#e684db', gold][eyes])
+      if (eyes === 3) {
+        box(x, -23, 1, 5, white)
+        box(x - 2, -21, 5, 1, white)
+      } else box(x, -22, 2, 2, '#ffffff')
     }
-    box(x - 1, -16, 3, 2, '#ff9381')
+    const cheek = x + Math.sign(x) * (head === 3 ? 3 : 1)
+    if (blush === 1) {
+      for (const i of [-2, 1]) box(cheek + i, -16, 2, 2, '#ee546f')
+      box(cheek - 1, -15, 3, 2, '#ee546f')
+      box(cheek, -13, 1, 1, '#ee546f')
+    } else if (blush === 2) {
+      for (const i of [-2, 0, 2]) {
+        box(cheek + i, -16, 1, 2, '#d74868')
+        box(cheek + i - 1, -14, 1, 1, '#d74868')
+      }
+    } else if (!blush) box(cheek - 1, -16, 3, 2, '#ff9381')
     if (hero && profile) {
       const side = Math.sign(x)
       if (profile.skin === 1) {

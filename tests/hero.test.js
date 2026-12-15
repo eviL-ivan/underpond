@@ -5,6 +5,7 @@ import { Game } from '../game.js'
 import { sameProgress, valid } from '../save.js'
 import {
   createHero,
+  restyle,
   mode,
   roles,
   cleanName,
@@ -237,4 +238,20 @@ test('Reading a page or pausing does not replace the recovery snapshot', () => {
   copy.hero.mode = 1
   copy.coins += 9
   assert.equal(sameProgress(copy, s), false)
+})
+
+test('The mirror keeps class, mode and story choices and accepts unstyled older profiles', () => {
+  const s = game('maker', 2).s
+  delete s.hero.face
+  assert.ok(valid(s))
+  const before = structuredClone(s.hero)
+  for (let i = 0; i < 4; i++) {
+    const face = { head: i, smile: (i + 2) % 4, blush: i, eyes: 3 - i }
+    assert.ok(restyle(s, { skin: i, face, role: 'scout', name: 'Кто-то', mode: 1 }))
+    assert.deepEqual(s.hero, { ...before, skin: i, face })
+    assert.ok(valid(JSON.parse(JSON.stringify(s))))
+  }
+  assert.ok(!restyle(s, { skin: 3, face: { ...s.hero.face, eyes: 4 } }))
+  s.hero.face.head = -1
+  assert.ok(!valid(s))
 })

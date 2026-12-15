@@ -1374,7 +1374,14 @@ function refresh() {
   }
   $('fishButton').hidden = placing !== null || !byWater(s) || !canCast(g)
   $('journal').hidden = placing !== null || !$('fishButton').hidden
-  const id = (s.hat || 'plain') + s.end + blue(s) + s.hero?.skin + s.hero?.role + playerName(s)
+  const id =
+    (s.hat || 'plain') +
+    s.end +
+    blue(s) +
+    s.hero?.skin +
+    s.hero?.role +
+    JSON.stringify(s.hero?.face) +
+    playerName(s)
   if (lastFace !== id) {
     lastFace = id
     $('face').src = portrait(blue(s) ? 'twin' : 'pip', s.hat, s.hero)
@@ -1600,7 +1607,7 @@ function legacyIntro() {
 function adopt() {
   if (s.hero) return
   chooseHero(
-    { menu, scroll, full, opts, sound },
+    { menu, scroll, full, btn, opts, sound },
     (draft) => {
       const original = structuredClone(s)
       if (!createHero(s, draft)) return
@@ -1617,7 +1624,7 @@ function adopt() {
   )
 }
 function newHero(index) {
-  chooseHero({ menu, scroll, full, opts, sound }, (draft) => {
+  chooseHero({ menu, scroll, full, btn, opts, sound }, (draft) => {
     const state = fresh()
     if (!createHero(state, draft)) return
     const play = () => begin(state, index)
