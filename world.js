@@ -26,6 +26,8 @@ export function objects(s) {
   if (s.zone === 'festival') {
     if (!s.bead?.follow) add('bead', 14.7, 12)
     add('berry', 8.4, 12.7)
+    add('glade', 7.85, 15.45, shores.glade)
+    add('beach', 16, 15.45, shores.beach)
     if (!s.step) add('pie', 10, 10)
     add('granny', 14, 8)
     add('dot', 8, 6)
@@ -40,8 +42,10 @@ export function objects(s) {
       if (s.built.kiln || s.bead?.nest) add('bead', s.bead?.nest ? 6.6 : 8.5, 16.6)
       else add('bead', 14.7, 10)
     }
+    add('glade', 3.3, 10, shores.glade)
+    add('beach', 20, 15, shores.beach)
     add('quarry', 6, 7)
-    add('bridge', 12, 4, 'Подземелья')
+    add('bridge', 12, 5, 'Подземелья')
     add('tad', 6, 11)
     add('granny', 18, 9, 'Труба бабушки')
     if (s.kills) add('smith', 18, 6)
@@ -58,7 +62,7 @@ export function objects(s) {
         add(id, x + 0.5, y + (id === 'kiln' ? 0.5 : 0))
       }
   } else if (s.zone === 'quarry') {
-    add('back', 12, 15)
+    add('back', 12, 16.7)
     add('copper', 9, 9)
     add('copper', 15, 8)
     add('stone', 13, 5)
@@ -69,8 +73,8 @@ export function objects(s) {
   } else if (s.zone === 'dungeon') {
     const d = s.d,
       r = s.room
-    add('back', 12, 16)
-    if (r < 4) add('exit', 12, 4, r === 3 ? 'К боссу' : 'Дальше')
+    add('back', 12, 16.7)
+    if (r < 4) add('exit', 12, 5, rooms[d][r + 1])
     if (!r) {
       add(metals[d], 8, 10)
       add(metals[d], 16, 8)

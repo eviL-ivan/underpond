@@ -1,5 +1,6 @@
 // Pixel art drawn at a constant virtual resolution, independently of display density.
-import { objective, clamp, dist, roomId } from './world.js'
+import { entrance, entranceSize, drawEntrance } from './passages.js'
+import { lockExit, objective, clamp, dist, roomId } from './world.js'
 import { labels, metals, relics, npcs, buildings } from './content.js'
 import { validPlot, sites } from './rules.js'
 let c
@@ -532,6 +533,14 @@ function sceneFor(s) {
   return scenes[name]
 }
 sceneFor({ zone: 'festival' })
+// Start the next map loading while the route is being selected.
+export function warmMaps(s) {
+  if (['home', 'festival'].includes(s.zone)) {
+    for (const zone of ['gate', 'glade', 'beach', 'quarry']) sceneFor({ zone })
+  }
+  if (s.zone === 'home') for (const d of [0, 1, 2]) sceneFor({ zone: 'dungeon', d })
+  if (s.zone === 'gate' || s.zone === 'quarry') sceneFor({ zone: 'home' })
+}
 function thing(k, t, s) {
   shadow(10)
   if (k === 'exit') return wingDoor(s, t)
@@ -895,19 +904,27 @@ export class Painter {
       if (o.hidden) continue
       stand(o.x * U, o.y * U, 1.21, () => {
         const sel = tracked === o
-        if (o === near || sel) ring(0, 0, 15, sel ? gold : white, 1.5)
-        thing(o.type, opts.calm ? 1 : t, s)
+        if (entrance(s, o.type) < 0 && (o === near || sel)) ring(0, 0, 15, sel ? gold : white, 1.5)
+        const route = entrance(s, o.type) >= 0
+        const locked = o.type === 'exit' && !!lockExit(g)
+        const clock = opts.calm ? 1 : t
+        if (!route || !drawEntrance(c, s, o.type, clock, o === near, locked, opts.calm))
+          thing(o.type, clock, s)
+        if (route && (sel || o === near)) ring(0, 4, 14, sel ? gold : white, 1.3)
         if (s.built[o.type]) {
           let a = (s.built[o.type].rotation * Math.PI) / 2
           flower(Math.sin(a) * 14, Math.cos(a) * -11 - 3, gold)
         }
         let y = -(o.type === 'pad' ? 14 : ['angler', 'exit', 'nest'].includes(o.type) ? 41 : 33)
+        if (route) y = -(entranceSize(s, o.type) + 3)
+        if (route && (o.y * U + y * 1.21 + cy) * factor < 125) y = 16
         // Put a caption below an object when Pip would otherwise cover it.
         const delta = (p.y - o.y) * U - y * 1.21
         if (Math.abs(o.x - p.x) < 1.9 && delta >= -7 && delta <= 49) y = 15
         if (
           !place &&
           (sel ||
+            (route && o.type !== 'door') ||
             o === near ||
             [
               'bead',

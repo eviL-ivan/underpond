@@ -3,6 +3,7 @@ import { dist, clamp, roomId, objects, lockExit, objective } from './world.js'
 import { home, award, hp, count, guard, collect, pick, unlock } from './rules.js'
 import { onShore, shores, shoreAction, shakeRushes } from './shores.js'
 import { positionBuddy, follow, hearts } from './companion.js'
+import { onEntrance } from './passages.js'
 export class Game {
   constructor(s, ui) {
     this.s = s
@@ -123,7 +124,7 @@ export class Game {
   }
   tap(x, y) {
     const obj = this.objs
-      .filter((o) => !o.hidden && Math.hypot(o.x - x, o.y - y) < 1.07)
+      .filter((o) => !o.hidden && (Math.hypot(o.x - x, o.y - y) < 1.07 || onEntrance(this.s, o, x, y)))
       .sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0]
     const enemy = this.enemies.find((e) => Math.hypot(e.x - x, e.y - y) < 1.3)
     if (enemy && dist(enemy, this.p) < 5.5) {
@@ -277,7 +278,7 @@ export class Game {
     else if (onShore(s) && k !== 'fishing') {
       shoreAction(this, k)
       this.objs = objects(s)
-    } else if (k === 'quarry') this.go('quarry')
+    } else if (k === 'quarry' || k === 'glade' || k === 'beach') this.go(k)
     else if (k === 'bridge') this.ui.map()
     else if (k === 'exit') {
       if (lockExit(this)) return this.ui.toast(lockExit(this))

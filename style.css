@@ -1205,3 +1205,36 @@ body:not(.calm) .note.lit {
     display: none;
   }
 }
+
+.destination {
+  background-position: center 35%;
+  background-size: cover;
+  border: 2px solid #163b3e;
+  border-radius: 14px;
+  overflow: hidden;
+  padding-top: 51px;
+  margin-bottom: 10px;
+}
+.wing0 {
+  background-image: url(assets/mill.webp);
+}
+.wing1 {
+  background-image: url(assets/archive.webp);
+}
+.wing2 {
+  background-image: url(assets/tower.webp);
+}
+.destination .row {
+  padding: 9px 10px;
+  background: #133436ec;
+  color: #fff4ce;
+  border: 0;
+}
+.destination small {
+  color: #d9f6ec;
+}
+.destination .row button:disabled {
+  opacity: 1;
+  background: #375959;
+  color: #deeadb;
+}

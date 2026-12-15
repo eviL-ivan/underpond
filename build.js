@@ -9,6 +9,7 @@ const files = [
   'icons.js',
   'audio.js',
   'art.js',
+  'passages.js',
   'game.js',
   'shores.js',
   'companion.js',

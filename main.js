@@ -45,7 +45,7 @@ import {
   validPlot,
 } from './rules.js'
 import { Game } from './game.js'
-import { Painter, portrait } from './art.js'
+import { Painter, portrait, warmMaps } from './art.js'
 import { title, objective, objects, clamp, dist, roomId } from './world.js'
 import { openDB, save, valid } from './save.js'
 import { icon, logo } from './icons.js'
@@ -300,6 +300,7 @@ function guide() {
   else g.towards(o)
 }
 function enter() {
+  warmMaps(s)
   close()
   placing = null
   hud.classList.remove('placing')
@@ -399,16 +400,22 @@ function map() {
       areas
         .map((a, i) => {
           let ready = s.hand && i <= s.kills
-          return row(
-            a,
-            !s.hand
-              ? 'Создай жезл пузырей'
-              : i > s.kills
-                ? 'Пройди предыдущее подземелье'
-                : (s.kills > i ? 'Пройдено • ' : '') +
-                  labels[metals[i]] +
-                  (pick(s) < i ? ' • нужна ' + labels['pick' + i] : ''),
-            btn('Войти', ready ? () => g.go('dungeon', i) : null, 'sun'),
+          return (
+            '<div class="destination wing' +
+            i +
+            '">' +
+            row(
+              a,
+              !s.hand
+                ? 'Создай жезл пузырей'
+                : i > s.kills
+                  ? 'Пройди предыдущее подземелье'
+                  : (s.kills > i ? 'Пройдено • ' : '') +
+                    labels[metals[i]] +
+                    (pick(s) < i ? ' • нужна ' + labels['pick' + i] : ''),
+              btn('Войти', ready ? () => g.go('dungeon', i) : null, 'sun'),
+            ) +
+            '</div>'
           )
         })
         .join('') +
@@ -974,6 +981,7 @@ function begin(data) {
   hud.hidden = false
   audio(opts)
   g = new Game(s, ui)
+  warmMaps(s)
   g.save()
   $('placeName').textContent = title(s)
   if (g.boss) enter()
@@ -1095,6 +1103,8 @@ function actionLabel(k) {
   if (metals.includes(k) || k === 'stone') return 'Добыть'
   if (k === 'fishing') return canFish(s) ? 'Ловить' : 'Удочка'
   if (k === 'kiln') return 'Крафт'
+  if (['exit', 'bridge', 'quarry'].includes(k)) return 'Войти'
+  if (k === 'beach' || k === 'glade') return 'Идти'
   if (k === 'back') return onShore(s) ? 'Назад' : 'Домой'
   return 'Открыть'
 }
