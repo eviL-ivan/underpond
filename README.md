@@ -40,6 +40,8 @@ Use Node.js 20 or newer. The game has no external runtime dependencies.
 
 Vercel builds the default branch using the settings in `vercel.json`. Keep the generated directory out of commits.
 
+Read the [Russian design plan for the next chapter](docs/underpond-next.md) for proposed features and story spoilers.
+
 ## Project guide
 
 The Russian dialogue and item tables live in `content.js`. The progression and trading rules are in `rules.js`. Room layouts and quest hints live in `world.js`. The game simulation and Canvas renderer are separate in `game.js` and `art.js`. The fishing state machine and view are in `fishing.js`. The fleet, guild and voyages are in `guild.js` and `water.js`. The arena is in `trials.js` and `after.js`. Hamlet rules and menus are in `village.js` and `district.js`. Optional shore routes and dialogue live in `shores.js`. Companion rules and the song are in `companion.js` and `friends.js`. Browser controls, menus and persistence are in `main.js` and `save.js`.
