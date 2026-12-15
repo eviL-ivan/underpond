@@ -266,15 +266,16 @@ test('The original shore gains walkable boardwalks with persistent, replenishabl
   const g = new Game(s, mock)
   g.go('home')
   const walk = (x) => {
-    for (let i = 0; i < 350; i++) g.tick(1 / 60, { x, y: 0, fire: false })
+    if (x) g.p.y = 6 // Walk along the bank, north of the exit.
+    for (let i = 0; i < 500; i++) g.tick(1 / 60, { x, y: 0, fire: false })
   }
   walk(-1)
-  assert.equal(g.p.x, 2)
+  assert.equal(g.p.x, -8)
   g.go('meadow')
   build(s, 'land')
   g.go('home')
   walk(-1)
-  assert.equal(g.p.x, 0.6)
+  assert.equal(g.p.x, -11)
   const west = g.objs.find((o) => o.type === 'reed' && o.x < 2)
   const reeds = s.items.reed
   g.towards(west)
@@ -285,12 +286,12 @@ test('The original shore gains walkable boardwalks with persistent, replenishabl
     false,
   )
   walk(1)
-  assert.equal(g.p.x, 22)
+  assert.equal(g.p.x, 32)
   g.go('meadow')
   build(s, 'land')
   g.go('home')
   walk(1)
-  assert.equal(g.p.x, 23.4)
+  assert.equal(g.p.x, 35)
   assert.ok(g.objs.some((o) => o.x > 22 && o.type === 'stone'))
   g.go('quarry')
   walk(1)

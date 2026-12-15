@@ -1,3 +1,4 @@
+import { trailObjects } from './trails.js'
 import { heroObjects } from './hero.js'
 import { banks, district, villageObjects } from './village.js'
 import { arenaObjects, tales } from './trials.js'
@@ -116,8 +117,9 @@ export function objects(s) {
   }
   if (s.zone === 'home' || s.zone === 'festival') {
     for (const bank of banks.slice(0, s.village?.land || 0))
-      bank.goods.forEach((id, i) => add(id, bank.x, i ? 12.3 : 7.6, labels[id] + ' · ' + bank.name))
+      bank.goods.forEach((id, i) => add(id, bank.x, i ? 14.2 : 5.2, labels[id] + ' · ' + bank.name))
   }
+  trailObjects(s, add)
   return a
 }
 export function lockExit(g) {

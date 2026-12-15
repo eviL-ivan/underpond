@@ -1,3 +1,4 @@
+import { wide, vertical, destination, trailAction, completeTrails } from './trails.js'
 import { placeId, pacing, keepsake, routes } from './hero.js'
 import { newVillage, nextDay, walkBounds } from './village.js'
 import { areas, labels, bosses, creatures, metals, relics, weapons, buildings, npcs } from './content.js'
@@ -99,6 +100,7 @@ export class Game {
   }
   go(zone, d = 0, room = 0) {
     const s = this.s
+    if (zone === 'orchid' && (!completeTrails(s) || s.zone !== 'woods')) return
     if (zone === 'nursery' && !afloat(s)) return
     if (zone === 'arena' && (!s.depths?.run || s.depths.run.pick || s.zone !== 'home')) return
     if (zone === 'meadow') {
@@ -164,7 +166,7 @@ export class Game {
       Math.hypot(x - this.buddy.x, y - this.buddy.y + 0.4) < 0.75
     )
       return this.ui.visit('bead')
-    this.towards(obj || { x: clamp(x, ...walkBounds(this.s)), y: clamp(y, 3, 17) })
+    this.towards(obj || { x: clamp(x, ...walkBounds(this.s)), y: clamp(y, ...vertical(this.s)) })
   }
   action() {
     if (this.crossing) return
@@ -180,7 +182,9 @@ export class Game {
     if (!bounce && (this.hopcd > 0 || this.jump > 0)) return
     const p = this.p
     const [left, right] = walkBounds(this.s)
-    if (p.x + p.dx * 2 < left || p.x + p.dx * 2 > right || p.y + p.dy * 2 < 3 || p.y + p.dy * 2 > 17) return
+    const [top, bottom] = vertical(this.s)
+    if (p.x + p.dx * 2 < left || p.x + p.dx * 2 > right || p.y + p.dy * 2 < top || p.y + p.dy * 2 > bottom)
+      return
     this.goal = null
     this.rebound = bounce
     if (bounce) {
@@ -287,6 +291,14 @@ export class Game {
   interact(o) {
     const s = this.s,
       k = o.type
+    const road = destination(s, k)
+    if (road) return this.go(road)
+    if (k === 'moonDoor') return this.go(s.zone === 'woods' ? 'orchid' : 'woods')
+    if (trailAction(this, k, award)) {
+      this.objs = objects(s)
+      this.save()
+      return
+    }
     if (k.startsWith('shortcut')) return this.cross(o)
     if (k === 'keepsake') {
       const clue = keepsake(s)
@@ -651,7 +663,7 @@ export class Game {
         y = (this.goal.y - p.y) / l
       }
     }
-    let speed = this.sticky > 0 ? 2.5 : 4.7 * (1 + 0.12 * buff(s, 2))
+    let speed = this.sticky > 0 ? 2.5 : (wide(s) ? 6.25 : 4.7) * (1 + 0.12 * buff(s, 2))
     if (this.jump > 0) {
       x = this.flight.x
       y = this.flight.y
@@ -679,8 +691,12 @@ export class Game {
       this.mining = null
       const nx = p.x + (dt * x * speed) / Math.max(1, l)
       p.x = clamp(nx, ...walkBounds(s))
-      if (nx !== p.x) this.goal = null
-      p.y = clamp(p.y + (dt * y * speed) / Math.max(1, l), 3, 17)
+      if (nx !== p.x) {
+        this.goal = null
+        const road = destination(s, x < 0 ? 'trailWest' : 'trailEast')
+        if (road && Math.abs(p.y - 9) < 1.9) return this.go(road)
+      }
+      p.y = clamp(p.y + (dt * y * speed) / Math.max(1, l), ...vertical(s))
     }
     follow(this, dt)
     if (this.mining) {

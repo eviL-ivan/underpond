@@ -1,3 +1,4 @@
+import { destination, roadNames, trips } from './trails.js'
 import {
   createHero,
   playerName,
@@ -264,7 +265,7 @@ function dialog(lines, done = close) {
               'sun next',
             ),
         ),
-      { story: who || 'pip', fixed: true },
+      { story: (trips[s.zone]?.keeper === name ? s.zone : who) || 'pip', fixed: true },
     )
   }
   show()
@@ -677,7 +678,7 @@ function requests() {
   if (s.village?.land && ['home', 'festival'].includes(s.zone)) {
     main += '<h3>Новые тропинки</h3>'
     for (const bank of banks.slice(0, s.village.land)) {
-      const stash = g.objs.filter((o) => o.x === bank.x)
+      const stash = g.objs.filter((o) => o.x === bank.x && bank.goods.includes(o.type))
       main += row(
         bank.name,
         stash.map((o) => labels[o.type]).join(' · ') || 'Припасы собраны',
@@ -1215,6 +1216,10 @@ function begin(data, selected = slot) {
 }
 $('play').onclick = () => (stored ? begin(stored) : newHero(slot))
 $('saves').onclick = selectSlot
+for (const key of ['trailWest', 'trailEast'])
+  $(key).onclick = () => {
+    if (playable()) walkTo(key)
+  }
 $('journal').onclick = () => {
   if (playable()) diary()
 }
@@ -1348,12 +1353,25 @@ function actionLabel(k) {
   if (k === 'sparkfish') return 'Слушать'
   if (k === 'kiln') return 'Крафт'
   if (['exit', 'bridge', 'quarry'].includes(k)) return 'Войти'
-  if (k === 'beach' || k === 'glade') return 'Идти'
+  if (k === 'beach' || k === 'glade' || destination(s, k) || k === 'moonDoor') return 'Идти'
+  if (k === 'keeper') return 'Говорить'
+  if (k?.startsWith('lost')) return 'Собрать'
   if (k === 'back') return onShore(s) ? 'Назад' : 'Домой'
   return 'Открыть'
 }
 let lastFace
 function refresh() {
+  for (const key of ['trailWest', 'trailEast']) {
+    const road = destination(s, key),
+      el = $(key)
+    el.hidden = !road || !!placing
+    if (road) {
+      const name = roadNames[road]
+      const label = key === 'trailWest' ? '‹ ' + name : name + ' ›'
+      if (el.textContent !== label) el.textContent = label
+      el.classList.toggle('walking', g.goal?.object?.type === key)
+    }
+  }
   $('fishButton').hidden = placing !== null || !byWater(s) || !canCast(g)
   $('journal').hidden = placing !== null || !$('fishButton').hidden
   const id = (s.hat || 'plain') + s.end + blue(s) + s.hero?.skin + s.hero?.role + playerName(s)

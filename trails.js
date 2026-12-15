@@ -1,0 +1,197 @@
+// Coordinates are in tiles, backdrops in virtual pixels. The old centre and plot
+// grid stay put, including every building in existing saves.
+export const wildNames = { woods: 'Фонарный лес', reeds: 'Тростинки', honey: 'Медовка', orchid: 'Лунный сад' }
+export const isWild = (s) => Object.hasOwn(wildNames, s.zone)
+const hubs = ['woods', 'reeds']
+const paths = {
+  home: hubs,
+  festival: hubs,
+  glade: hubs,
+  woods: ['honey', 'glade'],
+  reeds: ['glade', 'honey'],
+  honey: ['reeds', 'woods'],
+}
+export const roadNames = { ...wildNames, woods: 'Лес', glade: 'Заводь' }
+export function destination(s, key) {
+  const index = key === 'trailWest' ? 0 : key === 'trailEast' ? 1 : -1
+  return paths[s.zone]?.[index]
+}
+export const wide = (s) => !!paths[s.zone] || s.zone === 'orchid'
+export const vertical = (s) => (isWild(s) ? [-7, 22] : wide(s) ? [-5, 17] : [3, 17])
+export const scenery = (s) =>
+  isWild(s) ? [-478, -396, 1532, 1150] : wide(s) ? [-378, -363, 1332, 978] : [-36, -24, 648, 528]
+export function horizontal(s) {
+  if (isWild(s)) return [-14, 38]
+  if (s.zone === 'glade') return [-10, 34]
+  const land = s.village?.land || 0
+  return [land ? -11 : -8, land === 2 ? 35 : 32]
+}
+export function cameraFrame(s, w, h, x, y, last, dt) {
+  const [left, top, width, height] = scenery(s)
+  const aim = (offset, min, max, prev) => {
+    const target = Math.max(min, Math.min(offset, max))
+    return prev === undefined ? target : prev + (target - prev) * -Math.expm1(-11 * dt)
+  }
+  return {
+    x: aim(w / 2 - x * 24, w - left - width, -left, last?.x),
+    y: aim(h / 2 - y * 24, h - top - height, -top, last?.y),
+  }
+}
+export const trips = {
+  woods: {
+    name: 'Ночные фонарики',
+    avatar: ['moss', 'wizard'],
+    keeper: 'Лютик',
+    friend: 'мотылёк Соня',
+    item: 'Огонёк',
+    verb: 'Зажги огни',
+    text: 'Здесь спят три фонарика. Разбуди каждый прикосновением. Если лес снова засветится, Соня найдёт дорогу домой!',
+    after: 'Соня пряталась у меня под шляпой. Вот почему по ночам мне снились звёзды!',
+    points: [
+      [-7, 3],
+      [24, -3],
+      [31, 16],
+    ],
+  },
+  reeds: {
+    name: 'Утиная перепись',
+    avatar: ['tad', 'straw'],
+    keeper: 'Тина',
+    friend: 'утёнок Плюш',
+    item: 'Утёнок',
+    verb: 'Собери утят',
+    text: 'Я насчитала два клюва и шесть лапок. Кажется, кто-то спрятался под кувшинкой. Собери моих трёх утят!',
+    after: 'Все трое! А Плюш теперь ходит за тобой хвостиком. Он уже научился пускать пузыри.',
+    points: [
+      [28, 4],
+      [-6, 16],
+      [7, -3],
+    ],
+  },
+  honey: {
+    name: 'Мёд со звоном',
+    avatar: ['dot', 'berry'],
+    keeper: 'Ирис',
+    friend: 'шмель Жужа',
+    item: 'Янтарь',
+    verb: 'Найди янтарь',
+    text: 'Из трёх капелек янтаря сделаем колокольчик. Жужа узнает его звон даже в самом густом тумане.',
+    after: 'Дзинь! Гляди, уже прилетел. Хочешь знать секрет? Он жужжит в тон колокольчику.',
+    points: [
+      [31, 15],
+      [-7, -1],
+      [-3, 18],
+    ],
+  },
+}
+export const doneKey = (id) => 'trail:' + id
+const piece = (id, i) => id + ':' + i
+export const remaining = (s, id) => [0, 1, 2].filter((i) => !s.gates.includes(piece(id, i)))
+export const completeTrails = (s) => Object.keys(trips).every((id) => s.gates.includes(doneKey(id)))
+export function trailObjects(s, add) {
+  if (!wide(s)) return
+  const id = s.zone
+  if (id === 'orchid') {
+    add('glasshouse', 12, 6, 'Оранжерея')
+    add('moonDoor', 12, 18, 'В лес')
+    add('berry', 1, 4)
+    add('berry', 24, 15)
+  } else {
+    const [l, r] = horizontal(s)
+    add('trailWest', l + 1, 9, roadNames[destination(s, 'trailWest')])
+    add('trailEast', r - 1, 9, roadNames[destination(s, 'trailEast')])
+    if (id === 'woods' && completeTrails(s)) add('moonDoor', 12, -3, 'Лунный сад')
+    const q = trips[id]
+    if (q) {
+      add('keeper', 12, 10.3, q.keeper)
+      for (const i of remaining(s, id)) add('lost' + i, ...q.points[i], q.item)
+      add('back', 12, 20, s.shoreFrom === 'festival' ? 'На праздник' : 'На причал')
+      add('reed', 4, 15)
+      add('stone', 21, 4)
+      add('berry', -5, 10)
+    } else {
+      add('berry', -3, 4)
+      add('reed', 28, 14)
+      add('stone', 25, 2)
+    }
+  }
+  if (!s.gates.includes('cache:' + id)) add('cache', isWild(s) ? -9 : -4, isWild(s) ? -3 : 13, 'Тайник')
+}
+export function trailGoal(s, target) {
+  const id = s.zone,
+    q = trips[id]
+  if (id === 'orchid')
+    return s.gates.includes('starEgg')
+      ? target('Обратно в лес', 'moonDoor')
+      : target('Проверь оранжерею', 'glasshouse')
+  if (!s.gates.includes('met:' + id)) return target('Знакомство · ' + q.keeper, 'keeper')
+  const todo = remaining(s, id)
+  if (todo.length) return target(q.verb + ' · ' + (3 - todo.length) + '/3', 'lost' + todo[0])
+  if (!s.gates.includes(doneKey(id))) return target('Вернись к другу · ' + q.keeper, 'keeper')
+  if (completeTrails(s) && !s.gates.includes('starEgg'))
+    return id === 'woods'
+      ? target('Открылся Лунный сад', 'moonDoor')
+      : target('К порталу в лесу', id === 'honey' ? 'trailEast' : 'trailWest')
+  return target('Вернуться домой', 'back')
+}
+// Each find has its own persistent key, so leaving halfway or reloading never
+// duplicates a reward. The caller rebuilds objects and saves before the next tick.
+export function trailAction(g, k, award) {
+  const { s, ui } = g,
+    id = s.zone,
+    q = trips[id]
+  const mark = (key) => {
+    if (s.gates.includes(key)) return false
+    s.gates.push(key)
+    return true
+  }
+  if (k === 'cache') {
+    if (mark('cache:' + id)) {
+      s.coins += 6
+      g.ping('+6 ракушек')
+      ui.sound('loot')
+      g.fx('spark', g.p)
+    }
+  } else if (k === 'glasshouse' && id === 'orchid') {
+    const found = mark('starEgg')
+    if (found) {
+      ui.sound('loot')
+      g.fx('heart', g.p, 1.3)
+    }
+    ui.dialog([
+      [
+        'Пип',
+        found
+          ? 'Яйцо треснуло… У него два крыла и крошечный хвост! Назову тебя Искрик.'
+          : 'Здесь пахнет дождём. Искрик свил гнёздышко в самой большой лилии.',
+      ],
+    ])
+  } else if (k === 'keeper' && q) {
+    mark('met:' + id)
+    const ready = !remaining(s, id).length
+    const won = ready && mark(doneKey(id))
+    const lines = [[q.keeper, ready ? q.after : q.text]]
+    if (won) {
+      award(s, 18)
+      s.coins += 9
+      ui.sound('loot')
+      lines.push([q.keeper, 'С тобой подружился новый спутник — ' + q.friend + '! Лови ещё 9 ракушек.'])
+    }
+    if (ready)
+      lines.push([
+        q.keeper,
+        completeTrails(s)
+          ? 'Над северной опушкой Фонарного леса взошла луна. Дорога в тайный сад открыта!'
+          : 'Помоги жителям леса, Тростинок и Медовки. Тогда на севере леса откроется Лунный сад.',
+      ])
+    ui.dialog(lines)
+  } else if (q && /^lost[012]$/.test(k)) {
+    const i = Number(k.at(-1))
+    if (mark(piece(id, i))) {
+      ui.sound('lily' + i)
+      g.fx(id === 'reeds' ? 'heart' : 'spark', g.p)
+      g.ping(q.item + ' · ' + (3 - remaining(s, id).length) + '/3')
+    }
+  } else return false
+  return true
+}

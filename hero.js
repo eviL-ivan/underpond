@@ -1,3 +1,4 @@
+import { wildNames } from './trails.js'
 // Profile data stays optional so versions of the game before character creation still load.
 export const skins = [
   ['Лаймовый', '#acf240', '#65e5cd'],
@@ -102,6 +103,9 @@ export const locations = {
   home: ['Лягушачий причал', 'dock'],
   quarry: ['Каменоломня', 'quarry'],
   glade: ['Заводь светлячков', 'glade'],
+  ...Object.fromEntries(
+    Object.entries(wildNames).map(([id, name]) => [id, [name, id === 'orchid' ? 'meadow' : id]]),
+  ),
   beach: ['Ракушечный пляж', 'beach'],
   nursery: ['Остров мальков', 'nursery'],
   meadow: ['Цветочная слобода', 'meadow'],

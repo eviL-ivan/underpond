@@ -1,3 +1,4 @@
+import { destination, isWild } from './trails.js'
 // The same landmark represents a destination on the map, in the world and on arrival.
 const atlas = {
   quarry: 0,
@@ -24,6 +25,15 @@ const atlas = {
   meadow: 19,
   wagon: 20,
   board: 21,
+  nest: 22,
+  woods: 23,
+  reeds: 24,
+  honey: 25,
+  shelter: 26,
+  moonDoor: 27,
+  cache: 28,
+  sign: 29,
+  glasshouse: 30,
 }
 const colours = [
   '#ffaf58',
@@ -38,18 +48,26 @@ const colours = [
 ]
 const cache = []
 const sheet = typeof Image === 'undefined' ? null : new Image()
+const wild = typeof Image === 'undefined' ? null : new Image()
+if (wild) wild.src = './assets/wild.webp'
 const shops = typeof Image === 'undefined' ? null : new Image()
 if (shops) shops.src = './assets/town.webp'
 const houses = typeof Image === 'undefined' ? null : new Image()
 if (houses) houses.src = './assets/buildings.webp'
 if (sheet) sheet.src = './assets/entrances.webp'
 export function entrance(s, k) {
+  const road = destination(s, k)
+  if (road) return atlas[road]
   if (k === 'exit') return 3 + s.d
+  if (k === 'back' && isWild(s)) return atlas.sign
   if (k === 'back' && s.zone === 'meadow') return s.villageFrom === 'festival' ? 6 : 2
   if (k === 'back') return s.shoreFrom === 'festival' ? 6 : 2
   return Object.hasOwn(atlas, k) ? atlas[k] : -1
 }
 export function entranceSize(s, k) {
+  if (k === 'cache') return 34
+  if (k === 'glasshouse' || k === 'shelter') return 66
+  if (k === 'nest') return 49
   if (k === 'board') return 39
   if (k === 'wagon') return 49
   if (atlas[k] >= 13 && atlas[k] <= 18) return 64
@@ -67,11 +85,11 @@ export function onEntrance(s, o, x, y) {
   return Math.abs(x - o.x) < w * 0.5 && y >= o.y - w * 0.9 && y < o.y + 0.3
 }
 function sprite(i) {
-  const source = i >= 13 ? shops : i >= 9 ? houses : sheet
+  const source = i >= 22 ? wild : i >= 13 ? shops : i >= 9 ? houses : sheet
   if (!source?.naturalWidth) return null
   if (cache[i]) return cache[i]
   const columns = i >= 13 ? 3 : i >= 9 ? 2 : 3,
-    num = i >= 13 ? i - 13 : i >= 9 ? i - 9 : i,
+    num = i >= 22 ? i - 22 : i >= 13 ? i - 13 : i >= 9 ? i - 9 : i,
     n = source.naturalWidth / columns
   const tile = document.createElement('canvas')
   tile.width = tile.height = n
@@ -82,8 +100,8 @@ function sprite(i) {
       h = source.naturalHeight
     const row = Math.floor(num / 3),
       col = num % 3
-    const xs = row === 2 ? [0, 0.363, 0.667, 1] : [0, 0.334, 0.666, 1]
-    const ys = [0, 0.323, 0.654, 0.983]
+    const xs = i >= 22 ? [0, 0.343, 0.669, 1] : row === 2 ? [0, 0.363, 0.667, 1] : [0, 0.334, 0.666, 1]
+    const ys = i >= 22 ? [0, 0.324, 0.647, 1] : [0, 0.323, 0.654, 0.983]
     ctx.drawImage(
       source,
       xs[col] * w,
@@ -168,7 +186,7 @@ export function drawEntrance(c, s, k, t, near, locked, calm) {
     c.fillRect(6, -32, 9, 7)
     c.fillStyle = '#722e28'
     c.fillRect(9, -31, 2, 4)
-  } else if (k !== 'door' && (i < 9 || near || i === 12)) {
+  } else if (k !== 'door' && (i < 9 || i >= 22 || near || i === 12)) {
     const glow = c.createRadialGradient(0, -w * 0.31, 0, 0, -w * 0.31, w * 0.41)
     glow.addColorStop(0, col + (near ? '95' : '46'))
     glow.addColorStop(1, col + '00')

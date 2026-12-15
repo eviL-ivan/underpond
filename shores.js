@@ -1,13 +1,20 @@
+import { wildNames, isWild, trailGoal } from './trails.js'
 import { award, canFish } from './rules.js'
 import { afloat, chapter } from './guild.js'
-export const shores = { nursery: 'Остров мальков', glade: 'Заводь светлячков', beach: 'Ракушечный пляж' }
+export const shores = {
+  ...wildNames,
+  nursery: 'Остров мальков',
+  glade: 'Заводь светлячков',
+  beach: 'Ракушечный пляж',
+}
 export const onShore = (s) => Object.hasOwn(shores, s.zone)
-export const byWater = (s) => onShore(s) || ['home', 'festival'].includes(s.zone)
+export const byWater = (s) => (!isWild(s) && onShore(s)) || ['home', 'festival'].includes(s.zone)
 export const returnLabel = (s) => (s.shoreFrom === 'festival' ? 'На праздник' : 'На причал')
 const stars = ['starA', 'starB', 'starC']
 const foundStars = (s) => stars.filter((k) => s.gates.includes(k)).length
 
 export function shoreObjects(s, add) {
+  if (isWild(s)) return
   if (s.zone !== 'nursery') add('back', 8.5, 15.8, returnLabel(s))
   if (afloat(s)) add('boat', 16, 15.5)
   if (s.zone === 'nursery') {
@@ -40,6 +47,7 @@ export function shoreObjects(s, add) {
   }
 }
 export function shoreGoal(s, target) {
+  if (isWild(s)) return trailGoal(s, target)
   const has = (k) => s.gates.includes(k)
   if (s.zone === 'nursery') {
     if (chapter(s) === 3) return target('Поговори с Искоркой', 'sparkfish')
@@ -141,7 +149,7 @@ export function shoreMenu(g, { menu, scroll, full, btn, close }) {
     scroll(
       '<div class="trails">' +
         Object.entries(shores)
-          .filter(([id]) => id !== 'nursery')
+          .filter(([id]) => id === 'glade' || id === 'beach')
           .map(([id, title]) => {
             const glade = id === 'glade'
             const hint = glade

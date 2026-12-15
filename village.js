@@ -1,3 +1,4 @@
+import { wide, horizontal } from './trails.js'
 import { fishTypes, labels } from './content.js'
 import { canFish, count, resale } from './rules.js'
 export const district = 'Цветочная слобода'
@@ -103,12 +104,12 @@ export const visiting = (v) => [null, 'Слива', null, null, 'Звездоч�
 export function walkBounds(s) {
   const land = s.village?.land || 0
   if (s.zone === 'meadow') return [land ? 2 : 8.45, land === 2 ? 22 : 15.55]
-  if (s.zone === 'home' || s.zone === 'festival') return [land ? 0.6 : 2, land === 2 ? 23.4 : 22]
+  if (wide(s)) return horizontal(s)
   return [2, 22]
 }
 export const banks = [
-  { x: 0.85, name: 'Западные мостки', goods: ['berry', 'reed'] },
-  { x: 23.15, name: 'Восточные мостки', goods: ['stone', 'berry'] },
+  { x: -10.6, name: 'Западные мостки', goods: ['berry', 'reed'] },
+  { x: 34.6, name: 'Восточные мостки', goods: ['stone', 'berry'] },
 ]
 export function villageObjects(s, add) {
   const v = s.village

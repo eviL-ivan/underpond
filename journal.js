@@ -1,3 +1,4 @@
+import { trips, doneKey, wildNames, destination, remaining, completeTrails } from './trails.js'
 import {
   archiveMemory,
   difficulties,
@@ -286,6 +287,26 @@ export function showJournal(
           ? 'Построек · ' + Object.keys(s.village.houses).length + '/6 · Танец ' + s.village.best + '/8'
           : 'Построй болотце и собери хор',
         s.zone === 'meadow' ? btn('Открыть', () => visit('board')) : link('meadow'),
+      ) +
+      '<h3>Тропы за Заводью</h3>' +
+      Object.entries(trips)
+        .map(([id, q]) => {
+          const road = ['trailWest', 'trailEast'].find((k) => destination(s, k) === id)
+          return row(
+            q.name,
+            has(doneKey(id)) ? '✓ ' + q.friend : wildNames[id] + ' · ' + (3 - remaining(s, id).length) + '/3',
+            s.zone === id ? link('keeper') : road ? link(road) : '',
+          )
+        })
+        .join('') +
+      row(
+        'Лунный сад',
+        has('starEgg')
+          ? '✓ Искрик'
+          : completeTrails(s)
+            ? 'Открылся портал на севере леса'
+            : 'Выполни три просьбы на тропах',
+        s.zone === 'orchid' ? link('glasshouse') : link('moonDoor'),
       ) +
       requests()
     )
