@@ -131,6 +131,7 @@ export function villageMenu(
                   act(() => build(s, 'land'), board),
                 )
               : '') +
+            '<small>Каждое расширение добавляет ещё два участка и мостки для сбора припасов у края родного берега.</small>' +
             full('До утра', wait, true) +
             full('Купить золото · 20 ракушек', s.coins >= 20 ? act(() => service(s, 'mint'), board) : null) +
             balance() +

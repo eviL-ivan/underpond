@@ -20,7 +20,7 @@ After any ending, return to the bell or select Арена отражений in 
 
 ## Flower Hamlet
 
-Enter Цветочная слобода through the flower arch or the backpack at the festival or dock. Tap a plot to build or use the quest button to walk to the planning table. Two land purchases expand the playable space from two plots to six. Buildings can swap plots for free.
+Enter Цветочная слобода through the flower arch or the backpack at the festival or dock. Tap a plot to build or use the quest button to walk to the planning table. Two land purchases expand the playable space from two plots to six. Buildings can swap plots for free. Each purchase also opens a boardwalk with extra supplies along the edge of the original map. Use Дневник → Новые тропинки to walk to a supply.
 
 - Cook any fish in the tavern and serve visitors. A favourite order earns an extra three shells and one gold. Gold is also available for 20 shells at the planning table. The tavern and shop each have three levels.
 - Place goods in the shop window, choose decorations and collect the till the following morning. Choose До утра or return to the dock from the quarry or a dungeon. Prepared food keeps overnight. The shop sells goods at a premium over instant sales.

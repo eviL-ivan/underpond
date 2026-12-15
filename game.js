@@ -1,4 +1,4 @@
-import { newVillage, nextDay } from './village.js'
+import { newVillage, nextDay, walkBounds } from './village.js'
 import { areas, labels, bosses, creatures, metals, relics, weapons, buildings, npcs } from './content.js'
 import { dist, clamp, roomId, objects, lockExit, objective } from './world.js'
 import { canFish, home, award, hp, count, guard, collect, pick, unlock } from './rules.js'
@@ -158,7 +158,7 @@ export class Game {
       Math.hypot(x - this.buddy.x, y - this.buddy.y + 0.4) < 0.75
     )
       return this.ui.visit('bead')
-    this.towards(obj || { x: clamp(x, 2, 22), y: clamp(y, 3, 17) })
+    this.towards(obj || { x: clamp(x, ...walkBounds(this.s)), y: clamp(y, 3, 17) })
   }
   action() {
     if (this.mining) return
@@ -170,7 +170,8 @@ export class Game {
   hop() {
     if (this.hopcd > 0 || this.jump > 0) return
     const p = this.p
-    if (p.x + p.dx * 2 < 2 || p.x + p.dx * 2 > 22 || p.y + p.dy * 2 < 3 || p.y + p.dy * 2 > 17) return
+    const [left, right] = walkBounds(this.s)
+    if (p.x + p.dx * 2 < left || p.x + p.dx * 2 > right || p.y + p.dy * 2 < 3 || p.y + p.dy * 2 > 17) return
     this.goal = null
     this.jump = 0.32
     this.flight = { x: p.dx, y: p.dy }
@@ -581,15 +582,10 @@ export class Game {
       p.dx = x / l
       p.dy = y / l
       this.mining = null
-      p.x = clamp(p.x + (dt * x * speed) / Math.max(1, l), 2, 22)
+      const nx = p.x + (dt * x * speed) / Math.max(1, l)
+      p.x = clamp(nx, ...walkBounds(s))
+      if (nx !== p.x) this.goal = null
       p.y = clamp(p.y + (dt * y * speed) / Math.max(1, l), 3, 17)
-    }
-    if (s.zone === 'meadow') {
-      const x = clamp(p.x, s.village.land ? 2 : 8.45, s.village.land === 2 ? 22 : 15.55)
-      if (x !== p.x) {
-        p.x = x
-        this.goal = null
-      }
     }
     follow(this, dt)
     if (this.mining) {

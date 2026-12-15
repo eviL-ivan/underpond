@@ -100,6 +100,16 @@ export function validVillage(s) {
 export const tier = (v, id) => v.houses[id]?.level || 0
 export const plotId = (v, i) => townKeys.find((k) => v.houses[k]?.plot === i)
 export const visiting = (v) => [null, 'Слива', null, null, 'Звездочёт', null][(v.day - 1) % 6]
+export function walkBounds(s) {
+  const land = s.village?.land || 0
+  if (s.zone === 'meadow') return [land ? 2 : 8.45, land === 2 ? 22 : 15.55]
+  if (s.zone === 'home' || s.zone === 'festival') return [land ? 0.6 : 2, land === 2 ? 23.4 : 22]
+  return [2, 22]
+}
+export const banks = [
+  { x: 0.85, name: 'Западные мостки', goods: ['berry', 'reed'] },
+  { x: 23.15, name: 'Восточные мостки', goods: ['stone', 'berry'] },
+]
 export function villageObjects(s, add) {
   const v = s.village
   for (let i = 0; i < 2 + v.land * 2; i++) {

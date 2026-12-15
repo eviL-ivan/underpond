@@ -1,3 +1,4 @@
+import { banks } from './village.js'
 import { villageMenu } from './district.js'
 import { expedition, blue, guardian, guides, tides, wardens, talent, tales } from './trials.js'
 import { afterStory } from './after.js'
@@ -819,6 +820,25 @@ function bag(tab = 0, keep = false) {
                 ),
               )
               .join('')
+        }
+        if (s.village?.land && ['home', 'festival'].includes(s.zone)) {
+          main += '<h3>Новые тропинки</h3>'
+          for (const bank of banks.slice(0, s.village.land)) {
+            const stash = g.objs.filter((o) => o.x === bank.x)
+            main += row(
+              bank.name,
+              stash.map((o) => labels[o.type]).join(' · ') || 'Припасы собраны',
+              btn(
+                'Идти',
+                stash.length
+                  ? () => {
+                      close()
+                      g.towards(stash[0])
+                    }
+                  : null,
+              ),
+            )
+          }
         }
         main += '<h3>Проекты жителей</h3>'
         buildings

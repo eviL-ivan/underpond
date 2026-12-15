@@ -1,4 +1,4 @@
-import { district, villageObjects } from './village.js'
+import { banks, district, villageObjects } from './village.js'
 import { arenaObjects, tales } from './trials.js'
 import { labels, rooms, bosses, metals, relics, buildings, areas } from './content.js'
 import { shores, onShore, shoreGoal, shoreObjects } from './shores.js'
@@ -27,7 +27,13 @@ export function objects(s) {
   }
   if (s.zone === 'meadow') villageObjects(s, add)
   if (s.zone === 'festival') add('meadow', 17.2, 8.3, 'Слобода')
-  if (s.zone === 'home') add('meadow', 8.65, 4, 'Слобода')
+  if (s.zone === 'home') {
+    // Keep the new gate clear of structures placed before the hamlet existed.
+    const x = [3.35, 20.9, 8.65, 15].find(
+      (x) => !Object.values(s.built).some((h) => Math.abs(x - h.x - 0.5) < 2.5 && h.y < 7),
+    )
+    add('meadow', x ?? 3.35, 4.6, 'Слобода')
+  }
   if (s.zone === 'arena') arenaObjects(s, add)
   if (onShore(s)) shoreObjects(s, add)
   if (['home', 'festival'].includes(s.zone)) add('fishing', 11, 16.3, canFish(s) ? 'Рыбалка' : 'За удочкой')
@@ -105,6 +111,10 @@ export function objects(s) {
     if (r === 4 && d === 0) add('postBoss', 9, 8, 'Столб')
     if (r === 4 && d === 1)
       for (let k = 0; k < 3; k++) add('book', 7 + 5 * k, 8, ['Луна', 'Лист', 'Звезда'][k])
+  }
+  if (s.zone === 'home' || s.zone === 'festival') {
+    for (const bank of banks.slice(0, s.village?.land || 0))
+      bank.goods.forEach((id, i) => add(id, bank.x, i ? 12.3 : 7.6, labels[id] + ' · ' + bank.name))
   }
   return a
 }

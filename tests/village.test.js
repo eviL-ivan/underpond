@@ -25,7 +25,7 @@ import {
   service,
   finishParty,
 } from '../village.js'
-const mock = { persist() {}, enter() {} }
+const mock = { persist() {}, enter() {}, sound() {} }
 const town = () => ({
   ...fresh(),
   zone: 'meadow',
@@ -258,4 +258,44 @@ test('Reject damaged town data and unavailable plot numbers', () => {
     Object.assign(s.village, bad)
     assert.equal(valid(s), false)
   }
+})
+
+test('The original shore gains walkable boardwalks with persistent, replenishable supplies', () => {
+  const s = town()
+  s.village.gold = 2
+  const g = new Game(s, mock)
+  g.go('home')
+  const walk = (x) => {
+    for (let i = 0; i < 350; i++) g.tick(1 / 60, { x, y: 0, fire: false })
+  }
+  walk(-1)
+  assert.equal(g.p.x, 2)
+  g.go('meadow')
+  build(s, 'land')
+  g.go('home')
+  walk(-1)
+  assert.equal(g.p.x, 0.6)
+  const west = g.objs.find((o) => o.type === 'reed' && o.x < 2)
+  const reeds = s.items.reed
+  g.towards(west)
+  walk(0)
+  assert.equal(s.items.reed, reeds + 2)
+  assert.equal(
+    objects(s).some((o) => o.key === west.key),
+    false,
+  )
+  walk(1)
+  assert.equal(g.p.x, 22)
+  g.go('meadow')
+  build(s, 'land')
+  g.go('home')
+  walk(1)
+  assert.equal(g.p.x, 23.4)
+  assert.ok(g.objs.some((o) => o.x > 22 && o.type === 'stone'))
+  g.go('quarry')
+  walk(1)
+  assert.equal(g.p.x, 22)
+  g.go('home')
+  assert.ok(g.objs.some((o) => o.key === west.key))
+  assert.ok(valid(s))
 })

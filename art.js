@@ -1,4 +1,5 @@
 // Pixel art drawn at a constant virtual resolution, independently of display density.
+import { banks } from './village.js'
 import { blue, expedition } from './trials.js'
 import { entrance, entranceSize, drawEntrance } from './passages.js'
 import { lockExit, objective, clamp, dist, roomId } from './world.js'
@@ -989,6 +990,10 @@ export class Painter {
         })
       }
     }
+    if (s.zone === 'home' || s.zone === 'festival') {
+      for (const bank of banks.slice(0, s.village?.land || 0))
+        stand(bank.x * U, 0, 1, () => boardwalk(bank.x < 12 ? -1 : 1, opts.calm ? 0 : t))
+    }
     if (s.zone === 'meadow') borders(s.village, opts.calm ? 0 : t)
     atmosphere(s, opts.calm ? 1 : t)
     const tracked = g.focus && g.t < g.focusUntil && g.objs.includes(g.focus) ? g.focus : objective(g)[1]
@@ -1233,6 +1238,59 @@ export function portrait(who, hat = '') {
   return temp.toDataURL()
 }
 
+function boardwalk(side, t) {
+  box(-28, 53, 56, 385, '#10273372')
+  box(-25, 49, 50, 383, '#472938')
+  for (let i = 0; i < 38; i++) {
+    const y = 49 + i * 10
+    const x0 = -24 + (i % 2),
+      w = 47 - (i % 3)
+    box(x0, y, w, 9, ['#b8683f', '#c87c48', '#9e5341', '#d88446', '#bd6b40'][i % 5])
+    box(x0 + 1, y, w - 2, 1, '#ffb96a')
+    box(x0 + 1, y + 8, w - 2, 1, '#793e35')
+    for (let n = 0; n < 5; n++)
+      box(((i * 19 + n * 13) % 31) - 18, y + 2 + n, 3 + ((n + i) % 9), 1, n % 2 ? '#fda45677' : '#823e3577')
+    for (let d of [-22, 18]) box(d, y, 4, 9, '#43223851')
+    for (let d of [-19, 18]) box(d, y + 4, 2, 2, ink)
+    if (i % 5 !== 0) {
+      const x = side * 23
+      box(x - 3, y - 9, 6, 11, '#3f2a32')
+      box(x - 2, y - 9, 4, 10, '#b56332')
+      box(x - 1, y - 9, 1, 10, '#f5b858')
+      if (i % 4) {
+        for (const z of [-3, 2]) {
+          oval(x + z, y + z, 5, 4, '#164e46')
+          oval(x + z, y + z - 2, 4, 3, '#529541')
+          box(x + z - 2, y + z - 4, 3, 2, '#9bce51')
+        }
+        if (i % 3 === 0) flower(x + side * 2, y, i % 2 ? '#ff9aaa' : '#fff0c8')
+      }
+    }
+    if (i % 5 === 0) {
+      const x = side * 20
+      box(x - 4, y - 15, 9, 20, '#673c32')
+      box(x - 3, y - 14, 6, 16, '#a15e35')
+      oval(x, y - 15, 6, 3, '#ffcf89')
+      if (i % 2) flower(x, y - 19, i % 3 ? '#fb8fb6' : white)
+      else {
+        const y0 = y - 24 + Math.sin(t * 2 + i)
+        oval(x, y0, 11, 12, '#ffc75252')
+        oval(x, y0, 6, 9, ink)
+        oval(x, y0, 5, 7, '#ff963f')
+        box(x - 2, y0 - 4, 5, 8, white)
+      }
+    }
+  }
+  for (const y of [145, 310, 394]) {
+    for (let i = 0; i < 4; i++) {
+      const x = -side * (22 + i * 8)
+      box(x - 4, y, 9, 23, '#673c32')
+      box(x - 3, y + 1, 7, 19, '#efa95a')
+      box(x - 3, y + 1, 2, 18, '#ffcf87')
+    }
+    flower(-side * 13, y + 1)
+  }
+}
 function borders(v, t) {
   for (const [x, level] of [
     [8, 1],
