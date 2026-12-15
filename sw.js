@@ -1,7 +1,15 @@
 const version = 'underpond-development'
 const files = ['./', ...[/*assets*/]]
 if (files.length > 1) {
-  self.addEventListener('install', (e) => e.waitUntil(caches.open(version).then((c) => c.addAll(files))))
+  // Activate only after every file is available, even if an old tab stays open.
+  self.addEventListener('install', (event) => {
+    event.waitUntil(
+      caches
+        .open(version)
+        .then((cache) => cache.addAll(files))
+        .then(() => self.skipWaiting()),
+    )
+  })
   self.addEventListener('activate', (e) =>
     e.waitUntil(
       caches

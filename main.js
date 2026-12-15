@@ -814,7 +814,10 @@ function help() {
           'Коснись предмета или нажми жёлтую кнопку рядом. Добыча идёт сама. Во время боя удерживай для атаки.',
         ) +
         row('Прыжок · Пробел', 'Прыгай в направлении движения через опасные круги.') +
-        row('Рыбалка · F', 'Нажми на рыбку в деревне или на причале. Дождись поклёвки, подсеки и удерживай метку в зелёной зоне кнопкой или пробелом.') +
+        row(
+          'Рыбалка · F',
+          'Нажми на рыбку в деревне или на причале. Дождись поклёвки, подсеки и удерживай метку в зелёной зоне кнопкой или пробелом.',
+        ) +
         row('Ква · Q', 'Эхо останется на плите, отвлечёт босса или покажет скрытую руду.') +
         row(
           'Рюкзак · B',
@@ -1126,6 +1129,30 @@ async function init() {
     warning('Нет доступа к памяти. Скачай прогресс в настройках.')
   }
   showPlay()
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {})
+  if ('serviceWorker' in navigator) {
+    const workers = navigator.serviceWorker
+    let hasVersion = !!workers.controller
+    workers.addEventListener('controllerchange', () => {
+      if (!hasVersion) {
+        hasVersion = true
+        return
+      }
+      // Never interrupt a running game or discard a save import.
+      if (!active && layer.hidden) location.reload()
+      else toast('Обновление готово. Перезагрузи игру после сохранения.')
+    })
+    workers
+      .register('./sw.js', { updateViaCache: 'none' })
+      .then((registration) => {
+        let lastCheck = Date.now()
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden && Date.now() - lastCheck > 60000) {
+            lastCheck = Date.now()
+            registration.update().catch(() => {})
+          }
+        })
+      })
+      .catch(() => {})
+  }
 }
 init()
