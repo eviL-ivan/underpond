@@ -210,6 +210,7 @@ function friends(showPets = false) {
     walkTo,
     row,
     showPets: showPets === true,
+    showGame: showPets === 'paws',
   })
 }
 function water() {
@@ -534,6 +535,7 @@ function map() {
   )
 }
 function visit(k) {
+  if (k === 'shurik') return friends('paws')
   if (k === 'shelter') return friends(true)
   if (s.zone === 'meadow' && k !== 'bead')
     return villageMenu(g, k, { menu, btn, full, row, scroll, sound, opts, walkTo, close, confirmBox })
@@ -1353,6 +1355,7 @@ function actionLabel(k) {
   if (k === 'back' && s.zone === 'meadow') return 'Назад'
   if (k === 'wagon') return 'Торг'
   if (k === 'seal') return 'Ква'
+  if (k === 'shurik') return 'Играть'
   if (k === 'shelter') return 'Питомцы'
   if (k === 'bead') return s.bead ? 'Бусинка' : 'Дружить'
   if ([...npcs, 'granny', 'angler', 'crab'].includes(k)) return 'Говорить'

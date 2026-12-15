@@ -153,15 +153,26 @@ function frog(kind, phase, dir = 1, coat = '', weapon = '', hat = '', profile) {
       box(x - 2, -19, 5, 1, ink)
     } else {
       oval(x, -20, 3.55, 3.95, '#fffde8')
-      oval(x + 1, -20, 2.4, 3.3, ['#30211f', '#18465a', '#572d73', '#342251'][eyes])
-      box(x, -19, 2, 2, ['#954523', '#54cdd7', '#e684db', gold][eyes])
-      if (eyes === 3) {
+      oval(x + 1, -20, 2.4, 3.3, ['#30211f', '#18465a', '#572d73', '#342251', '#2e2859'][eyes])
+      box(x, -19, 2, 2, ['#954523', '#54cdd7', '#e684db', gold, '#9677d7'][eyes])
+      if (eyes === 4) {
+        oval(x, -21, 2, 2, gold)
+        oval(x + 1, -22, 2, 2, '#2e2859')
+        box(x + 1, -22, 1, 1, white)
+      } else if (eyes === 3) {
         box(x, -23, 1, 5, white)
         box(x - 2, -21, 5, 1, white)
       } else box(x, -22, 2, 2, '#ffffff')
     }
     const cheek = x + Math.sign(x) * (head === 3 ? 3 : 1)
-    if (blush === 1) {
+    if (blush === 4) {
+      for (const d of [-1, 1]) {
+        box(cheek + d * 2, -16, 1, 2, '#ff709f')
+        box(cheek - 1, -15 + d * 2, 3, 1, '#ff709f')
+      }
+      box(cheek - 1, -16, 3, 3, '#ff90b8')
+      box(cheek, -15, 1, 1, white)
+    } else if (blush === 1) {
       for (const i of [-2, 1]) box(cheek + i, -16, 2, 2, '#ee546f')
       box(cheek - 1, -15, 3, 2, '#ee546f')
       box(cheek, -13, 1, 1, '#ee546f')
@@ -261,7 +272,30 @@ function lily(x, y, r, bloom) {
 }
 
 function headwear(hat) {
-  if (hat === 'partyHat') {
+  if (hat === 'cone') {
+    oval(0, -25, 10, 3, ink)
+    for (const d of [-1, 1]) {
+      oval(d * 6, -26, 5, 2, '#468238')
+      box(d * 6 - 2, -27, 4, 1, '#c7e654')
+    }
+    oval(0, -31, 6, 8, '#492634')
+    for (let j = 0; j < 4; j++)
+      for (let i = 0; i < [2, 3, 3, 2][j]; i++) {
+        const x = (i - (j === 0 || j === 3 ? 0.5 : 1)) * 4 + (j === 2 ? 1 : 0)
+        oval(x, -36 + j * 3, 2, 2, '#884327')
+        box(x - 1, -37 + j * 3, 3, 2, '#e68c44')
+        box(x - 1, -37 + j * 3, 2, 1, '#ffcb71')
+      }
+  } else if (hat === 'ribbon') {
+    for (const d of [-1, 1]) {
+      oval(5 + d * 5, -28, 6, 5, ink)
+      oval(5 + d * 5, -28, 5, 4, '#ff5081')
+      box(4 + d * 6, -30, 3, 2, '#ffb8cb')
+    }
+    oval(5, -28, 4, 4, ink)
+    oval(5, -28, 3, 3, gold)
+    box(4, -30, 2, 2, white)
+  } else if (hat === 'partyHat') {
     for (let i = 0; i < 14; i++) {
       const w = Math.floor(i * 0.63)
       box(-w - 1, -38 + i, w * 2 + 3, 1, ink)
@@ -855,6 +889,7 @@ export function warmMaps(s) {
   if (s.zone === 'gate' || s.zone === 'quarry') sceneFor({ zone: 'home' })
 }
 function thing(k, t, s) {
+  if (k === 'shurik') return frog('tad', t * 3, 1, '', '', 'cone')
   if (k === 'keeper') {
     const [kind, hat] = trips[s.zone].avatar
     return frog(kind, t * 3, 1, '', '', hat)
@@ -1492,6 +1527,7 @@ export class Painter {
             (route && o.type !== 'door') ||
             o === near ||
             [
+              'shurik',
               'keeper',
               'seal',
               'yard',

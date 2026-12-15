@@ -1,6 +1,8 @@
 import {
   skins,
   features,
+  faceLocks,
+  choices,
   defaultFace,
   roles,
   difficulties,
@@ -51,6 +53,7 @@ export function mirror(ui, hero, s, save, back) {
   const { menu, scroll, full, btn, opts, sound } = ui
   const draft = { ...hero, face: { ...defaultFace(), ...hero.face } }
   const rows = Object.entries(features)
+  const locks = Object.values(faceLocks(s)).filter(Boolean)
   menu(
     'Мордочка',
     () =>
@@ -71,7 +74,10 @@ export function mirror(ui, hero, s, save, back) {
                 name +
                 ' вперёд">›</button></div></div>',
             )
-            .join(''),
+            .join('') +
+          (locks.length
+            ? '<small class="faceLocks">Ещё можно открыть<br>' + locks.join('<br>') + '</small>'
+            : ''),
       ) +
       '<div class="mirrorActions">' +
       btn('Отмена', back) +
@@ -100,8 +106,8 @@ export function mirror(ui, hero, s, save, back) {
   panel.querySelectorAll('.trait button').forEach(
     (b, i) =>
       (b.onclick = () => {
-        const [key, values] = rows[Math.floor(i / 2)]
-        const n = values.length - 1
+        const [key] = rows[Math.floor(i / 2)]
+        const n = choices(s, key)
         draft.face[key] = (draft.face[key] + (i % 2 ? 1 : -1) + n) % n
         draw()
         sound('lily' + (i % 3))

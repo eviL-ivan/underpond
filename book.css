@@ -870,3 +870,92 @@
     padding: 7px;
   }
 }
+
+.paws,
+.throws {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  text-align: center;
+}
+.paws {
+  border: 3px solid #265140;
+  padding: 11px 6px;
+  border-radius: 20px;
+  background: #1f5753 url(assets/woods.webp) center 12% / cover;
+  color: #fff4ba;
+}
+.paws b,
+.paws span {
+  background: #143932ed;
+  padding: 4px 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 14px;
+}
+.paws b {
+  border-radius: 11px 11px 0 0;
+}
+.paws img {
+  image-rendering: pixelated;
+  width: 65px;
+  border-radius: 50%;
+  border: 3px solid #ffd076;
+}
+.paws span {
+  border-radius: 0 0 11px 11px;
+  min-height: 44px;
+  color: white;
+}
+.paws svg,
+.throws svg {
+  display: block;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+}
+.throws {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-bottom: 6px;
+}
+.throws button {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  font-size: clamp(11px, 3.2vw, 14px);
+  padding: 7px 0;
+}
+.verdict,
+.score,
+.unlocked {
+  font-weight: 900;
+  text-align: center;
+  margin: 10px 0;
+}
+.unlocked {
+  padding: 10px;
+  background: #ffe087;
+  border-radius: 13px;
+}
+@keyframes revealSign {
+  from {
+    transform: translateY(-8px) rotate(25deg) scale(0.5);
+  }
+  to {
+    transform: none;
+  }
+}
+.throw svg {
+  animation: revealSign 0.24s ease-out;
+}
+
+.mirror .faceLocks {
+  display: block;
+  color: #805138;
+  padding-top: 6px;
+  grid-column: 1/-1;
+  font-size: 12px;
+  line-height: 1.35;
+}

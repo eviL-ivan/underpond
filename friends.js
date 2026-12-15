@@ -1,3 +1,4 @@
+import { table } from './paws.js'
 import { petPreview } from './art.js'
 import { pets, activePet, ownsPet, choosePet } from './pets.js'
 import { mirror } from './hero-ui.js'
@@ -9,7 +10,7 @@ import { count } from './rules.js'
 
 export function openFriends(
   g,
-  { menu, scroll, full, btn, close, icon, sound, opts, portrait, walkTo, row, showPets },
+  { menu, scroll, full, btn, close, icon, sound, opts, portrait, walkTo, row, showPets, showGame },
 ) {
   const s = g.s
   const picture =
@@ -99,12 +100,21 @@ export function openFriends(
       profile,
     )
   }
+  function playPaws() {
+    table(
+      g,
+      { menu, scroll, btn, full, sound, opts, portrait },
+      portrait(blue(s) ? 'twin' : 'pip', s.hat, s.hero),
+      dress,
+    )
+  }
   function dress() {
     menu(
       'Гардероб',
       () =>
         scroll(
-          '<div class="wardrobe">' +
+          full('Сыграть с Шуршиком', playPaws) +
+            '<div class="wardrobe">' +
             outfits
               .map(([id, name, hint, open]) => {
                 const ready = open(s),
@@ -115,7 +125,7 @@ export function openFriends(
                     '"><strong>' +
                     name +
                     '</strong><span>' +
-                    (wearing ? '✓ Надето' : ready ? 'Надеть' : hint) +
+                    (wearing ? '✓ Надето' : ready ? 'Надеть' : typeof hint === 'function' ? hint(s) : hint) +
                     '</span>',
                   ready
                     ? () => {
@@ -141,6 +151,8 @@ export function openFriends(
       let html =
         full('Питомцы' + (activePet(s) ? ' · ' + pets[activePet(s)].name : ''), petList, true) +
         (s.hero ? full('Мордочка · изменить внешность', customize) : '') +
+        full('Гардероб', dress) +
+        full('Камень, ножницы, бумага', playPaws) +
         picture
       if (!b) {
         const here = ['home', 'festival'].includes(s.zone)
@@ -206,7 +218,7 @@ export function openFriends(
             (s.zone === 'festival' ? 'на празднике.' : 'у воды на причале.') +
             '</small>'
       }
-      return scroll(html + full('Гардероб', dress))
+      return scroll(html)
     })
   }
   function play() {
@@ -303,6 +315,7 @@ export function openFriends(
     }
     repeat()
   }
-  if (showPets) petList()
+  if (showGame) playPaws()
+  else if (showPets) petList()
   else profile()
 }

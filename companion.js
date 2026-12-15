@@ -1,3 +1,4 @@
+import { validPaws } from './paws.js'
 import { activePet, ownsPet } from './pets.js'
 import { award, count } from './rules.js'
 
@@ -5,6 +6,8 @@ import { award, count } from './rules.js'
 export const hearts = (s) => (s.bead ? 1 + Number(s.bead.fed) + Number(s.bead.song) + Number(s.bead.nest) : 0)
 export const outfits = [
   ['plain', 'Без шапки', 'Тот самый шарф', () => true],
+  ['cone', 'Шишка', (s) => 'Раунды с Шуршиком · ' + (s.paws?.rounds || 0) + '/3', (s) => s.paws?.rounds >= 3],
+  ['ribbon', 'Бант', (s) => 'Победы над Шуршиком · ' + (s.paws?.wins || 0) + '/5', (s) => s.paws?.wins >= 5],
   ['daisy', 'Ромашка', 'Подружись с Бусинкой', (s) => !!s.bead],
   ['berry', 'Земляничка', 'Поделись ягодой', (s) => s.bead?.fed],
   ['straw', 'Панамка', 'Поймай первую рыбку', (s) => Object.keys(s.catchbook || {}).length > 0],
@@ -23,6 +26,7 @@ export function canWear(s, id) {
   return outfits.some(([key, , , open]) => key === id && open(s))
 }
 export function validCompanion(s) {
+  if (!validPaws(s.paws)) return false
   if (
     s.bead !== undefined &&
     (!s.bead || !['follow', 'fed', 'song', 'nest'].every((k) => typeof s.bead[k] === 'boolean'))

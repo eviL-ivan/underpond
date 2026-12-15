@@ -103,6 +103,7 @@ export function trailObjects(s, add) {
     if (id === 'woods' && completeTrails(s)) add('moonDoor', 12, -3, 'Лунный сад')
     const q = trips[id]
     if (['home', 'festival'].includes(id)) add('shelter', 12, -1, 'Дом друзей')
+    if (id === 'woods') add('shurik', 16, 16, 'Шуршик')
     if (q) {
       add('keeper', 12, 10.3, q.keeper)
       for (const i of remaining(s, id)) add('lost' + i, ...q.points[i], q.item)

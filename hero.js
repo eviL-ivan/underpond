@@ -1,4 +1,4 @@
-import { wildNames } from './trails.js'
+import { wildNames, trips, doneKey } from './trails.js'
 // Profile data stays optional so versions of the game before character creation still load.
 export const skins = [
   ['Лаймовый', '#acf240', '#65e5cd'],
@@ -8,18 +8,25 @@ export const skins = [
 ]
 export const features = {
   head: ['Голова', 'Круглая', 'Широкая', 'Листик', 'Пухлые щёки'],
-  blush: ['Румянец', 'Персик', 'Сердечки', 'Полоски', 'Без румян'],
+  blush: ['Румянец', 'Персик', 'Сердечки', 'Полоски', 'Без румян', 'Цветочки'],
   smile: ['Улыбка', 'Тихая', 'Хохот', 'Котёнок', 'Удивление'],
-  eyes: ['Глаза', 'Орех', 'Лагуна', 'Слива', 'Звёзды'],
+  eyes: ['Глаза', 'Орех', 'Лагуна', 'Слива', 'Звёзды', 'Полумесяц'],
 }
 export const defaultFace = () => ({ head: 0, blush: 0, smile: 0, eyes: 0 })
-const validFace = (face) =>
+export function faceLocks(s) {
+  const fish = Object.values(s?.catchbook || {}).filter((x) => x?.total > 0).length
+  const tasks = Object.keys(trips).filter((id) => s?.gates?.includes(doneKey(id))).length
+  return {
+    blush: fish < 3 ? 'Румянец «Цветочки» · виды рыб ' + fish + '/3' : '',
+    eyes: tasks < 3 ? 'Глаза «Полумесяц» · просьбы на тропах ' + tasks + '/3' : '',
+  }
+}
+export const choices = (s, k) => features[k].length - 1 - Number(!!faceLocks(s)[k])
+const validFace = (s, face) =>
   face &&
-  Object.keys(features).every(
-    (k) => Number.isInteger(face[k]) && face[k] >= 0 && face[k] < features[k].length - 1,
-  )
+  Object.keys(features).every((k) => Number.isInteger(face[k]) && face[k] >= 0 && face[k] < choices(s, k))
 export function restyle(s, { skin, face }) {
-  if (!s.hero || !validFace(face) || ![0, 1, 2, 3].includes(skin)) return false
+  if (!s.hero || !validFace(s, face) || ![0, 1, 2, 3].includes(skin)) return false
   s.hero.skin = skin
   s.hero.face = { ...face }
   return true
@@ -170,7 +177,7 @@ export function validHero(s) {
     typeof h.role === 'string' &&
     Object.hasOwn(roles, h.role) &&
     [0, 1, 2, 3].includes(h.skin) &&
-    (h.face === undefined || validFace(h.face)) &&
+    (h.face === undefined || validFace(s, h.face)) &&
     hasMode(h.mode) &&
     ['', 'sun', 'name'].includes(h.mark) &&
     (h.lead === null || hasMode(h.lead)) &&
@@ -218,7 +225,7 @@ export function createHero(
     places: explored(s),
     routes: [],
   }
-  if (!validHero({ hero })) return false
+  if (!validHero({ ...s, hero })) return false
   s.hero = hero
   return true
 }

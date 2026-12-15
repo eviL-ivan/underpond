@@ -87,6 +87,7 @@ export function shakeRushes(g) {
   return true
 }
 export function shoreAction(g, k) {
+  if (k === 'shurik') return g.ui.visit(k)
   const { s, ui } = g
   const has = (id) => s.gates.includes(id)
   const mark = (id) => {
