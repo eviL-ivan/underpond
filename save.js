@@ -1,16 +1,27 @@
 import { fresh, hp, need, points, validPlot, recipe } from './rules.js'
 import { fishTypes, labels, weapons, armor, buildings, relics } from './content.js'
+import { validCompanion } from './companion.js'
+import { shores, onShore } from './shores.js'
 let db,
   chain = Promise.resolve()
 export function valid(s) {
   const n = (x) => Number.isSafeInteger(x) && x >= 0
-  if (!s || s.version !== 1 || !['festival', 'gate', 'home', 'quarry', 'dungeon'].includes(s.zone))
+  if (
+    !s ||
+    s.version !== 1 ||
+    !['festival', 'gate', 'home', 'quarry', 'dungeon', ...Object.keys(shores)].includes(s.zone)
+  )
     return false
   for (const [k, v] of Object.entries(fresh())) {
     if (typeof s[k] !== typeof v || s[k] == null || Array.isArray(s[k]) !== Array.isArray(v)) return false
     if (typeof v === 'number' && k !== 'end' && !n(s[k])) return false
   }
-  if ((s.step > 2 && s.zone === 'festival') || (s.zone === 'dungeon' && s.d > s.kills)) return false
+  if (onShore(s) ? !['festival', 'home'].includes(s.shoreFrom) : s.shoreFrom !== undefined) return false
+  if (
+    (s.step > 2 && (s.zone === 'festival' || s.shoreFrom === 'festival')) ||
+    (s.zone === 'dungeon' && s.d > s.kills)
+  )
+    return false
   if (s.hp < 1 || s.hp > hp(s) || s.xp >= need(s) || points(s) < 0 || !Number.isInteger(s.end)) return false
   if (s.hand && (!weapons.includes(s.hand) || !s.items[s.hand])) return false
   if (s.wear && (!armor.includes(s.wear) || !s.items[s.wear])) return false
@@ -24,6 +35,7 @@ export function valid(s) {
       !Object.entries(s.catchbook).every(([k, r]) => fishTypes.includes(k) && r && n(r.best) && n(r.total)))
   )
     return false
+  if (!validCompanion(s)) return false
   if (!Object.keys(s.items).every((k) => Object.hasOwn(labels, k))) return false
   if (
     !Object.entries(s.built).every(

@@ -15,8 +15,16 @@ export const tasks = [
   'Последняя нота',
   'Кому пора домой',
 ]
-export const fishTypes = ['gudgeon', 'perch', 'koi', 'moonfish']
+export const fishTypes = ['gudgeon', 'perch', 'koi', 'moonfish', 'lantern', 'seahorse']
 export const labels = {
+  bead: 'Бусинка',
+  nest: 'Домик Бусинки',
+  angler: 'Дед Плюх',
+  crab: 'Крошка',
+  rushes: 'Звонкий камыш',
+  float: 'Поплавок',
+  lantern: 'Рыбка-фонарик',
+  seahorse: 'Коралловый конёк',
   fishing: 'Рыбалка',
   gudgeon: 'Медовый пескарь',
   perch: 'Огненный окунь',

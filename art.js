@@ -50,7 +50,7 @@ function print(txt, x, y, color = white, size = 8, bg = true) {
 function shadow(w) {
   oval(0, 0, w, Math.floor(w * 0.4), '#16213561')
 }
-function frog(kind, phase, dir = 1, coat = '', weapon = '') {
+function frog(kind, phase, dir = 1, coat = '', weapon = '', hat = '') {
   const hero = kind === 'pip' || kind === 'twin'
   const skin = hero
     ? '#acf240'
@@ -137,6 +137,11 @@ function frog(kind, phase, dir = 1, coat = '', weapon = '') {
     box(-13, -11, 6, 4, ink)
     box(-12, -11, 5, 3, scarf)
   }
+  headwear(kind === 'angler' ? 'straw' : hat)
+  if (kind === 'angler') {
+    oval(0, -9, 6, 2, white)
+    box(-2, -8, 5, 3, white)
+  }
   if (weapon) {
     box(10, -12, 2, 12, ink)
     box(11, -11, 1, 10, '#b3633a')
@@ -164,14 +169,220 @@ function lily(x, y, r, bloom) {
   }
 }
 
+function headwear(hat) {
+  if (hat === 'daisy') {
+    oval(-9, -25, 6, 2, '#35713e')
+    flower(-8, -26, '#fffbea')
+    box(-9, -27, 3, 3, '#ffb335')
+  } else if (hat === 'berry') {
+    oval(0, -26, 11, 6, ink)
+    oval(0, -26, 10, 5, '#ff5766')
+    box(-9, -24, 19, 3, '#b52f50')
+    for (let i = -1; i <= 1; i++) oval(i * 4, -31 - Math.abs(i), 3, 2, '#76bd3e')
+    for (const x of [-7, -2, 3, 7]) box(x, -28 + (Math.abs(x) % 2) * 2, 1, 2, white)
+  } else if (hat === 'straw') {
+    oval(0, -26, 9, 6, ink)
+    oval(0, -26, 8, 5, gold)
+    box(-8, -27, 17, 3, '#ed5f54')
+    oval(0, -24, 15, 2, ink)
+    oval(0, -25, 14, 2, '#ebac49')
+    box(-12, -26, 24, 1, white)
+    for (let i = -10; i < 12; i += 4) box(i, -24, 2, 1, '#975339')
+  } else if (hat === 'wizard') {
+    for (let j = 0; j < 12; j++) {
+      let x = Math.floor((j - 10) ** 2 / 17)
+      box(x - j, -36 + j, 2 * j + 1, 1, ink)
+      if (j > 1) box(x - j + 2, -36 + j, 2 * j - 3, 1, j < 9 ? '#7753a6' : '#b38de5')
+    }
+    oval(0, -24, 14, 2, ink)
+    oval(0, -25, 13, 1, '#67488e')
+    for (const x of [-3, 4, 7]) {
+      let y = x === 7 ? -35 : -29
+      box(x - 1, y, 3, 1, gold)
+      box(x, y - 2, 1, 5, white)
+    }
+  } else if (hat === 'pearl') {
+    for (let i = -1; i <= 1; i++) {
+      const x = i * 7,
+        y = i === 0 ? -33 : -30
+      box(x - 2, y, 5, -24 - y, ink)
+      box(x - 1, y, 3, -24 - y, gold)
+      oval(x, y, 3, 3, '#b7697f')
+      oval(x, y, 2, 2, '#ffa8b3')
+      box(x - 1, y - 1, 2, 2, white)
+    }
+    box(-10, -28, 21, 5, ink)
+    box(-9, -27, 19, 3, gold)
+    for (let i = -7; i < 8; i += 3) box(i, -27, 2, 2, white)
+  } else if (hat === 'wreath') {
+    oval(0, -26, 12, 3, '#31774a')
+    for (let i = -2; i <= 2; i++)
+      stand(i * 5, -28 + Math.abs(i) * 1.5, 0.8, () =>
+        flower(0, 0, ['#f585b5', white, '#ff665c', '#afacff', white][i + 2]),
+      )
+  }
+}
+function heart(x, y) {
+  for (const [j, row] of [
+    '01100110',
+    '12211221',
+    '13222221',
+    '12222221',
+    '01222210',
+    '00122100',
+    '00011000',
+  ].entries())
+    for (let i = 0; i < row.length; i++)
+      if (row[i] !== '0') box(x + i - 4, y + j - 4, 1, 1, ['', ink, '#ff608a', white][row[i]])
+}
+function axolotl(t, joy = false, dir = 1) {
+  c.save()
+  c.scale(dir, 1)
+  const outline = '#743d52',
+    skin = '#ffb9b3',
+    coral = '#ff727c'
+  for (let i = 0; i < 9; i++) {
+    const y = -4 - (i * i) / 13 + Math.sin(t * 5 + i * 0.2) * i * 0.25
+    oval(-7 - i, y, 2, 3, outline)
+    oval(-7 - i, y, 1, 2, coral)
+  }
+  oval(0, -5, 9, 5, outline)
+  oval(0, -5, 8, 4, skin)
+  oval(0, -4, 5, 3, '#ffebc1')
+  for (const d of [-1, 1]) {
+    oval(d * 6, -2, 3, 2, outline)
+    oval(d * 6, -2, 2, 1, '#ffdad0')
+    for (let i = -1; i < 2; i++) {
+      let y = -11 + i * 5 + Math.round(Math.sin(t * 4 + i))
+      oval(d * 11, y, 4, 2, outline)
+      oval(d * 11, y, 3, 1, coral)
+      box(d * 14, y - 3, 1, 3, '#ff9b95')
+    }
+  }
+  c.translate(0, Math.round(Math.sin(t * 3)))
+  oval(0, -11, 11, 8, outline)
+  oval(0, -11, 10, 7, skin)
+  oval(0, -10, 9, 5, '#ffcfc3')
+  oval(1, -16, 4, 1, '#ffe8da')
+  for (const d of [-1, 1]) {
+    let x = d * 5
+    if (joy || t % 4 < 0.16) {
+      box(x - 2, -11, 5, 1, outline)
+      if (joy) box(x - 1, -12, 3, 1, outline)
+    } else {
+      oval(x, -11, 2, 3, '#502933')
+      box(x - 1, -13, 2, 2, '#fff9e0')
+      box(x, -10, 1, 1, gold)
+    }
+    oval(d * 7, -8, 2, 1, '#ff8e9b')
+    box(d * 2 - 1, -8, 2, 1, outline)
+  }
+  box(0, -9, 1, 1, outline)
+  stand(-7, -17, 0.75, () => flower(0, 0, '#ffaf31'))
+  c.restore()
+}
+function cozyNest(t) {
+  lily(0, -3, 19, false)
+  oval(0, -11, 13, 12, ink)
+  oval(0, -11, 12, 11, '#ffce87')
+  oval(0, -9, 7, 8, ink)
+  oval(0, -9, 5, 7, '#ad5342')
+  oval(0, -10, 3, 3, gold)
+  box(-4, -10, 9, 1, '#934b42')
+  box(0, -13, 1, 8, '#934b42')
+  for (let i = -2; i <= 2; i++) {
+    oval(i * 6, -23 + Math.abs(i) * 2, 6, 6, ink)
+    oval(i * 6, -23 + Math.abs(i) * 2, 5, 5, i % 2 ? '#ff8c8d' : '#fa5f78')
+  }
+  oval(2, -28, 8, 3, '#57964c')
+  flower(-2, -30, gold)
+  oval(9 + Math.sin(t) * 2, -34 - ((t * 6) % 11), 2, 2, '#fff8dd99')
+}
+function crab(t, done = false) {
+  const red = '#fd7350'
+  for (const d of [-1, 1]) {
+    for (let i = 0; i < 3; i++) box(d * (8 + i) - 2, -2 - i * 2 + Math.sin(t * 7 + d), 5, 2, '#96383b')
+    const y = -13 + d * Math.sin(5 * t) * 2
+    box(d * 11 - 1, y, 2, 9, ink)
+    oval(d * 12, y, 5, 5, ink)
+    oval(d * 12, y, 4, 4, red)
+    box(d * 12 - 1, y - 5, 2, 4, ink)
+  }
+  oval(0, -7, 11, 7, ink)
+  oval(0, -7, 10, 6, red)
+  oval(0, -5, 7, 3, '#ffb374')
+  for (const x of [-5, 5]) {
+    oval(x, -13, 4, 5, ink)
+    oval(x, -13, 3, 4, white)
+    oval(x, -13, 2, 3, ink)
+    box(x - 1, -15, 2, 2, white)
+    box(x - 2, -8, 4, 2, '#ff9295')
+  }
+  box(-2, -6, 5, 1, ink)
+  if (done) for (let i = -1; i <= 1; i++) stand(i * 6, -20 + Math.abs(i) * 2, 0.36, () => starfish(t))
+}
+function starfish(t) {
+  c.save()
+  c.rotate(0.1 * Math.sin(t * 3))
+  for (let i = 0; i < 5; i++) {
+    for (let j = 0; j <= 9; j++) {
+      const w = 2 + Math.floor(j / 3)
+      box(-w, j - 11, 2 * w + 1, 2, '#973b57')
+      box(-w + 1, j - 10, 2 * w - 1, 2, '#ff7786')
+    }
+    box(-1, -9, 2, 2, white)
+    c.rotate((Math.PI * 2) / 5)
+  }
+  oval(0, 0, 6, 5, '#ff8992')
+  for (let x of [-3, 3]) box(x, -2, 2, 3, ink)
+  box(-1, 1, 3, 1, ink)
+  c.restore()
+}
+function atmosphere(s, t) {
+  const place = s.zone === 'dungeon' ? ['mill', 'archive', 'tower'][s.d] : s.zone
+  c.save()
+  for (let k = 0; k < 46; k++) {
+    let x = ((k * 139) % 600) + Math.sin(k + t) * 5,
+      y = ((k * 97) % 462) + Math.cos(k + t) * 8
+    c.globalAlpha = 0.54 + 0.42 * Math.sin(k + t * 2)
+    if (place === 'glade') {
+      oval(x, y, 6, 6, '#ffee7140')
+      oval(x, y, 2, 2, '#ffda56')
+      box(x - 1, y - 1, 2, 2, white)
+    } else if (place === 'tower') {
+      box(x, (y + 480 - ((t * 58) % 480)) % 480, 1, 8, '#d7eaff')
+    } else if (place === 'archive' || place === 'gate') {
+      ring(x, (y + 480 - ((t * 13) % 480)) % 480, 1 + (k % 4), '#a0f4ff')
+    } else if (place === 'beach') {
+      if (k % 2 === 0) ring(x, k % 3 ? 410 + y * 0.14 : y * 0.16, 4 + ((t * 8 + k) % 13), white)
+      else {
+        box(x - 2, y, 5, 1, white)
+        box(x, y - 2, 1, 5, white)
+      }
+    } else if (place === 'quarry' || place === 'mill') {
+      box(x, (y + 480 - ((t * 17) % 480)) % 480, (k % 2) + 1, 3, k % 3 ? '#ffee96' : '#ffb044')
+    } else {
+      if (k % 3) box(x, y, 2, 2, white)
+      else {
+        x += Math.sin(t + k) * 16
+        let w = 2 + Math.round(Math.sin(14 * t + k))
+        for (let i of [-1, 1]) oval(x + i * 2, y, w, 2, k % 2 ? '#ff9bb4' : '#ffdb65')
+        box(x, y - 1, 1, 4, ink)
+      }
+    }
+  }
+  c.restore()
+}
 const scenes = {}
 function sceneFor(s) {
   const name =
     {
       festival: 'village',
       home: 'dock',
-      gate: 'dock',
-      quarry: 'mill',
+      gate: 'mirror',
+      quarry: 'quarry',
+      glade: 'glade',
+      beach: 'beach',
       dungeon: ['mill', 'archive', 'tower'][s.d],
     }[s.zone] || 'dock'
   if (!scenes[name]) {
@@ -181,8 +392,28 @@ function sceneFor(s) {
   return scenes[name]
 }
 sceneFor({ zone: 'festival' })
-function thing(k, t) {
+function thing(k, t, s) {
   shadow(10)
+  if (k === 'bead') return axolotl(t)
+  if (k === 'nest') return cozyNest(t)
+  if (k === 'crab') return crab(t, s.gates.includes('crown'))
+  if (k.startsWith('star')) return stand(0, -9 + Math.sin(t * 4) * 2, 1, () => starfish(t))
+  if (k === 'angler') return frog('angler', t * 3)
+  if (k === 'rushes') {
+    oval(0, -10, 17, 17, '#ffee763d')
+    for (let i = -2; i <= 2; i++) stand(i * 6, Math.abs(i) * 2, 1, () => thing('reed', t))
+    for (let i = 0; i < 6; i++) oval(Math.sin(t + i) * 13, -20 + Math.cos(t * 2 + i) * 6, 2, 2, gold)
+    return
+  }
+  if (k === 'float') {
+    ring(0, 0, 11 + Math.sin(t * 4) * 2, '#99ffe6')
+    oval(0, -8, 6, 8, ink)
+    oval(0, -8, 5, 7, white)
+    box(-5, -11, 11, 6, '#ff6646')
+    box(-1, -22, 3, 12, '#dc553f')
+    box(-1, -22, 3, 3, white)
+    return
+  }
   if (k === 'fishing') {
     box(-10, -5, 18, 6, '#653a22')
     box(-9, -7, 16, 5, gold)
@@ -443,13 +674,7 @@ export class Painter {
       if (!s.gates.includes('rescue') && !(g.echo && dist(g.echo, g.objs[0]) < 1.6))
         for (let j = 0; j < 6; j++) box(319, 183 + j * 12, 12, 10, '#563c3c')
     }
-    for (let k = 0; k < 46; k++) {
-      let x = ((k * 139) % 600) + Math.sin(k + t) * 5,
-        y = ((k * 97) % 462) + Math.cos(k + t) * 8
-      c.globalAlpha = 0.5 + 0.4 * Math.sin(k + t * 2)
-      box(x, y, 2, 2, k % 3 ? white : '#94ffff')
-    }
-    c.globalAlpha = 1
+    atmosphere(s, opts.calm ? 1 : t)
     const [_, tracked] = objective(g)
     const near = g.nearest
     if (place) {
@@ -505,7 +730,7 @@ export class Painter {
       stand(o.x * U, o.y * U, 1.21, () => {
         const sel = tracked === o
         if (o === near || sel) ring(0, 0, 15, sel ? gold : white, 1.5)
-        thing(o.type, t)
+        thing(o.type, opts.calm ? 1 : t, s)
         if (s.built[o.type]) {
           let a = (s.built[o.type].rotation * Math.PI) / 2
           flower(Math.sin(a) * 14, Math.cos(a) * -11 - 3, gold)
@@ -515,9 +740,20 @@ export class Painter {
           !place &&
           (sel ||
             o === near ||
-            ['fishing', 'book', 'postBoss', 'back', 'quarry', 'bridge', 'exit', 'finish', ...npcs].includes(
-              o.type,
-            ))
+            [
+              'bead',
+              'angler',
+              'crab',
+              'fishing',
+              'book',
+              'postBoss',
+              'back',
+              'quarry',
+              'bridge',
+              'exit',
+              'finish',
+              ...npcs,
+            ].includes(o.type))
         ) {
           const lx = o.x * U,
             ly = o.y * U + y * 1.21
@@ -557,17 +793,29 @@ export class Painter {
         box(-11, 6, Math.ceil((22 * e.hp) / e.max), 1, '#ff7663')
       })
     }
+    const b = g.buddy
+    if (b && !place)
+      stand(b.x * U, b.y * U, 1.1, () => {
+        shadow(9)
+        if (!opts.calm)
+          c.translate(
+            0,
+            b.joy ? -6 * Math.abs(Math.sin(b.joy * 9)) : b.moving ? -4 * Math.abs(Math.sin(b.step)) : 0,
+          )
+        axolotl(opts.calm ? 1 : t, b.joy > 0, b.dir)
+      })
     stand(p.x * U, p.y * U, 1.31, () => {
       shadow(11)
       if (!opts.calm) c.translate(0, -Math.sin((g.jump / 0.32) * Math.PI) * 18)
       if (g.immune > 0 && Math.sin(t * 31) < 0) c.globalAlpha = 0.5
-      frog(s.end === 1 ? 'twin' : 'pip', p.walk ? t * 20 : t * 2, p.dx < 0 ? -1 : 1, s.wear, s.hand)
+      frog(s.end === 1 ? 'twin' : 'pip', p.walk ? t * 20 : t * 2, p.dx < 0 ? -1 : 1, s.wear, s.hand, s.hat)
     })
     for (let f of g.effects) {
       let a = 1 - f.life / f.max,
         x = f.x * U,
         y = f.y * U
       c.globalAlpha = Math.min(1, (1 - a) * 3)
+      if (f.type === 'heart') stand(x + Math.sin(a * 7) * 4, y - 27 - 20 * a, 1.6, () => heart(0, 0))
       if (f.type === 'pulse') ring(x, y, 2 + a * 55, f.color, 2)
       if (f.type === 'text') print(f.txt, x, y - 24 - a * 20, f.color, 9)
       if (f.type === 'spark')
@@ -608,14 +856,15 @@ export class Painter {
     }
   }
 }
-export function portrait(who) {
+export function portrait(who, hat = '') {
   const temp = document.createElement('canvas'),
     prior = c
   temp.width = temp.height = 64
   c = temp.getContext('2d')
   c.fillStyle = '#459c8b'
   c.fillRect(0, 0, 64, 64)
-  stand(32, 59, 2, () => frog(who, 0))
+  if (who === 'crab') stand(32, 52, 1.7, () => crab(1))
+  else stand(32, 59, hat || who === 'angler' ? 1.56 : 2, () => frog(who, 0.9, 1, '', '', hat))
   c = prior
   return temp.toDataURL()
 }

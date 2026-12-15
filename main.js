@@ -1,5 +1,8 @@
 import { fishing, fishIcon } from './fishing.js'
 import { fishTypes } from './content.js'
+import { shoreMenu, byWater, onShore, returnLabel } from './shores.js'
+import { canFish } from './rules.js'
+import { openFriends } from './friends.js'
 import {
   areas,
   bosses,
@@ -122,6 +125,7 @@ function clear() {
 function menu(title, draw, { story = '', fixed = false, keep = false } = {}) {
   const y = keep ? layer.querySelector('.scroll')?.scrollTop : 0
   actions = []
+  dismissNotice()
   clear()
   layer.hidden = false
   canClose = !fixed
@@ -161,16 +165,30 @@ layer.onclick = (e) => {
   sound('tap')
   actions[+b.dataset.go]?.()
 }
-let leaveLake
-function openLake() {
-  if (!playable() || !['home', 'festival'].includes(s.zone)) return
-  g.mining = null
+function dismissNotice() {
   clearTimeout(noticeTimer)
   $('notice').className = ''
-  leaveLake = fishing(s, { menu, btn, close, save: () => g.save(), sound, opts, icon, price: resale })
+}
+function trails() {
+  dismissNotice()
+  shoreMenu(g, { menu, scroll, full, btn, close })
+}
+function friends() {
+  if (!active || busy || placing) return
+  dismissNotice()
+  openFriends(g, { menu, scroll, full, btn, close, icon, sound, opts, portrait, walkTo, row })
+}
+let leaveLake
+function openLake() {
+  if (!playable() || !byWater(s)) return
+  g.mining = null
+  dismissNotice()
+  if (!canFish(s)) return trails()
+  leaveLake = fishing(s, { menu, btn, close, save: () => g.save(), sound, opts, icon, price: resale, trails })
 }
 $('fishButton').innerHTML = fishIcon('gudgeon') + '<span>Рыбалка</span>'
 $('fishButton').onclick = openLake
+let levelNotice = ''
 function close() {
   leaveLake?.()
   leaveLake = null
@@ -178,6 +196,10 @@ function close() {
   canClose = true
   layer.innerHTML = ''
   clear()
+  if (levelNotice) {
+    toast(levelNotice)
+    levelNotice = ''
+  }
 }
 function dialog(lines, done = close) {
   let i = 0
@@ -391,11 +413,13 @@ function map() {
         })
         .join('') +
         (s.built.ferry && s.seen.includes('0-4') ? full('Паром к Улитке', () => g.go('dungeon', 0, 4)) : '') +
-        full('Каменоломня', () => g.go('quarry')),
+        full('Каменоломня', () => g.go('quarry')) +
+        full('Прогулки у воды', trails),
     ),
   )
 }
 function visit(k) {
+  if (k === 'bead' || k === 'nest') return friends()
   if (k === 'fishing') return openLake()
   if (k === 'kiln') return bag(1)
   if (k === 'finish') return finale()
@@ -539,6 +563,8 @@ function bag(tab = 0, keep = false) {
           ' · ' +
           ['Ракушечная кирка', 'Медная кирка', 'Сумеречная кирка'][pick(s)] +
           '</small>'
+        main += full('Пип и Бусинка', friends)
+        if (byWater(s)) main += full('Прогулки у воды', trails)
         if (!Object.values(s.items).some(Boolean))
           main += '<p>Здесь появятся находки. Нажми на задание, и Пип пойдёт к цели.</p>'
         for (const [k, n] of Object.entries(s.items)) {
@@ -643,11 +669,35 @@ function bag(tab = 0, keep = false) {
         })
       } else {
         let current =
-          s.zone === 'festival' ? 0 : s.zone === 'gate' || !s.hand ? 1 : s.end >= 0 ? 6 : s.kills + 2
+          (s.shoreFrom || s.zone) === 'festival'
+            ? 0
+            : s.zone === 'gate' || !s.hand
+              ? 1
+              : s.end >= 0
+                ? 6
+                : s.kills + 2
         main =
           '<p>' +
           objective(g)[0] +
           '</p>' +
+          (byWater(s) ? full('Прогулки у воды', trails) : '') +
+          row(
+            'Потерянный поплавок',
+            canFish(s)
+              ? '✓ Рыбалка открыта'
+              : s.gates.includes('float')
+                ? 'Отнеси поплавок Плюху'
+                : 'Дед Плюх ждёт в Заводи светлячков',
+          ) +
+          row(
+            'Морские звёздочки',
+            s.gates.includes('crown')
+              ? '✓ Жемчужная корона'
+              : 'Ракушечный пляж · ' +
+                  ['starA', 'starB', 'starC'].filter((k) => s.gates.includes(k)).length +
+                  '/3',
+          ) +
+          '<h3>История Пипа</h3>' +
           tasks
             .map((v, i) =>
               row(
@@ -816,7 +866,11 @@ function help() {
         row('Прыжок · Пробел', 'Прыгай в направлении движения через опасные круги.') +
         row(
           'Рыбалка · F',
-          'Нажми на рыбку в деревне или на причале. Дождись поклёвки, подсеки и удерживай метку в зелёной зоне кнопкой или пробелом.',
+          'Нажми на рыбку и помоги деду Плюху в Заводи светлячков. После этого можно забрасывать удочку. Дождись поклёвки, подсеки и удерживай метку в зелёной зоне кнопкой или пробелом.',
+        ) +
+        row(
+          'Друзья · P',
+          'Нажми на портрет Пипа. Подружись с Бусинкой и пой с ней на кувшинках. В гардеробе можно примерить шапки.',
         ) +
         row('Ква · Q', 'Эхо останется на плите, отвлечёт босса или покажет скрытую руду.') +
         row(
@@ -835,6 +889,8 @@ function pause() {
         title(s) +
         '</p>' +
         full('Продолжить', close, true) +
+        (onShore(s) ? full(returnLabel(s), () => g.go(s.shoreFrom)) : '') +
+        (byWater(s) ? full('Прогулки у воды', trails) : '') +
         full('Как играть', help) +
         full('Настройки', settings) +
         (['quarry', 'dungeon'].includes(s.zone) ? full('Вернуться на причал', () => g.go('home')) : '') +
@@ -895,7 +951,9 @@ let latestLevel = 0
 function persist(state) {
   if (active && state.level > latestLevel && latestLevel > 0) {
     sound('loot')
-    toast('Уровень ' + state.level + '! Новое очко умений')
+    const message = 'Уровень ' + state.level + '! Новое очко умений'
+    if (layer.hidden) toast(message)
+    else levelNotice = message
   }
   latestLevel = state.level
   stored = state
@@ -930,6 +988,9 @@ $('audio').onclick = () => {
 }
 $('settings').onclick = settings
 $('help').onclick = help
+$('vitals').onclick = () => {
+  if (playable()) friends()
+}
 $('quest').onclick = guide
 $('pause').onclick = pause
 $('bag').onclick = () => bag()
@@ -1002,6 +1063,7 @@ window.addEventListener('keydown', (e) => {
   if (k === 'KeyQ') g.croak()
   if (k === 'KeyB') bag()
   if (k === 'KeyF') openLake()
+  if (k === 'KeyP') friends()
   if (playable()) held.add(k)
 })
 window.addEventListener('keyup', (e) => held.delete(e.code))
@@ -1022,12 +1084,19 @@ function hudText(id, html) {
     el.dataset.value = html
   }
 }
+let lastFace, face
 function refresh() {
-  $('fishButton').hidden = placing !== null || !['home', 'festival'].includes(s.zone)
+  $('fishButton').hidden = placing !== null || !byWater(s)
+  const id = (s.hat || 'plain') + s.end
+  if (lastFace !== id) {
+    lastFace = id
+    face = portrait(s.end === 1 ? 'twin' : 'pip', s.hat)
+    $('face').src = face
+  }
   let txt = objective(g)[0]
   hudText('quest', icon('star') + txt)
   hudText(
-    'vitals',
+    'numbers',
     '<b>Ур. ' +
       s.level +
       '</b>' +
@@ -1048,23 +1117,35 @@ function refresh() {
     : g.enemies.length
       ? 'Чары'
       : near
-        ? [...metals, 'stone'].includes(near)
-          ? 'Добыть'
-          : npcs.includes(near) || near === 'granny'
+        ? near === 'bead'
+          ? 'Дружить'
+          : near === 'angler' || near === 'crab'
             ? 'Говорить'
-            : near === 'pad'
+            : near === 'rushes'
               ? 'Ква'
-              : near === 'fishing'
-                ? 'Ловить'
-                : near === 'kiln'
-                  ? 'Крафт'
-                  : near === 'bell' || near === 'book'
-                    ? 'Ква'
-                    : near === 'reed' || near === 'berry' || relics.includes(near) || near === 'pie'
-                      ? 'Взять'
-                      : near === 'back'
-                        ? 'Домой'
-                        : 'Открыть'
+              : near === 'float' || near.startsWith('star')
+                ? 'Взять'
+                : [...metals, 'stone'].includes(near)
+                  ? 'Добыть'
+                  : npcs.includes(near) || near === 'granny'
+                    ? 'Говорить'
+                    : near === 'pad'
+                      ? 'Ква'
+                      : near === 'fishing'
+                        ? canFish(s)
+                          ? 'Ловить'
+                          : 'Удочка'
+                        : near === 'kiln'
+                          ? 'Крафт'
+                          : near === 'bell' || near === 'book'
+                            ? 'Ква'
+                            : near === 'reed' || near === 'berry' || relics.includes(near) || near === 'pie'
+                              ? 'Взять'
+                              : near === 'back'
+                                ? onShore(s)
+                                  ? 'Назад'
+                                  : 'Домой'
+                                : 'Открыть'
         : 'К цели'
   $('hop').classList.toggle('wait', g.hopcd > 0)
   $('croak').classList.toggle('wait', g.cd > 0)

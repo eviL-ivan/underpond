@@ -1,4 +1,5 @@
-import { award, count } from './rules.js'
+import { shores, onShore } from './shores.js'
+import { award, count, canFish } from './rules.js'
 import { labels, fishTypes } from './content.js'
 
 // Progress, tension and the moving target are normalized to the whole track.
@@ -14,7 +15,9 @@ export function castLine(s, rand = Math.random) {
         : roll < 0.63
           ? 1
           : 0
-  const id = fishTypes[rank],
+  const local = onShore(s) && s.catchbook?.gudgeon && roll >= 0.63
+  if (local) rank = 2
+  const id = local ? (s.zone === 'beach' ? 'seahorse' : 'lantern') : fishTypes[rank],
     grams = Math.floor([70, 220, 450, 900][rank] * (1 + rand() * 1.75))
   return {
     id,
@@ -71,18 +74,23 @@ export function land(s, f) {
   return true
 }
 export const fishIcon = (id) =>
-  '<svg class="fishIcon" aria-hidden="true" viewBox="0 0 32 22" fill="' +
-  ['#f5c769', '#f98558', '#6cdabc', '#cf98ff'][fishTypes.indexOf(id)] +
-  '"><path stroke="#173c39" stroke-width="2" d="M1 6h3l5 4 5-6h5V1h5v4l6 4v5l-6 4h-5v3h-5v-4l-5-4-5 4H1z"/><path fill="#fff3cd" d="M13 13h15v2H14zm3-7h4v2h-4z"/><path fill="#173c39" d="M24 8h3v3h-3zm-9 0h2v4h-2zm4-1h2v4h-2z"/></svg>'
+  id === 'seahorse'
+    ? '<svg class="fishIcon" aria-hidden="true" viewBox="0 0 32 22"><path fill="#ff9179" stroke="#173c39" stroke-width="1.6" d="M12 5V2l4 2Q23 3 22 7l5 2-1 3-7-2 2 6q-6 10-12 1l4-3q-1 5 4 2l-3-3-6 1 3-4-3-4z"/><path fill="#173c39" d="M17 5h3v3h-3z"/></svg>'
+    : '<svg class="fishIcon" aria-hidden="true" viewBox="0 0 32 22" fill="' +
+      ['#f5c769', '#f98558', '#6cdabc', '#cf98ff', '#ffdc5a'][fishTypes.indexOf(id)] +
+      '">' +
+      (id === 'lantern' ? '<path fill="#fffb9b" stroke="#173c39" d="M20 5V1h9v4h-4V3h-3v2z"/>' : '') +
+      '<path stroke="#173c39" stroke-width="2" d="M1 6h3l5 4 5-6h5V1h5v4l6 4v5l-6 4h-5v3h-5v-4l-5-4-5 4H1z"/><path fill="#fff3cd" d="M13 13h15v2H14zm3-7h4v2h-4z"/><path fill="#173c39" d="M24 8h3v3h-3zm-9 0h2v4h-2zm4-1h2v4h-2z"/></svg>'
 
-export function fishing(s, { menu, btn, close, save, sound, opts, icon, price }) {
+export function fishing(s, { menu, btn, close, save, sound, opts, icon, price, trails }) {
+  if (!canFish(s)) return
   let f,
     prev = 0,
     raf,
     phase = ''
   const el = (id) => document.getElementById(id)
   menu(
-    'Тихая заводь',
+    shores[s.zone] || 'Тихая заводь',
     () => `<div class="fishview">
  <div class="lake">
  <svg class="line" viewBox="0 0 600 400"><path id="string" fill="none" stroke="#fffacc" stroke-width="2"/><g id="float">
@@ -97,7 +105,7 @@ export function fishing(s, { menu, btn, close, save, sound, opts, icon, price })
  <button id="fishAct" class="sun full"></button>
  <div id="fishFooter"></div></div></div>`,
   )
-  el('layer').className = 'fishing'
+  el('layer').className = 'fishing ' + s.zone
   const button = el('fishAct'),
     footer = el('fishFooter')
   let albumReturn
@@ -165,7 +173,9 @@ export function fishing(s, { menu, btn, close, save, sound, opts, icon, price })
               '<div>' +
               labels[id] +
               '<small>' +
-              (entry ? 'Поймано ' + entry.total + ' • Рекорд ' + entry.best + ' г' : 'Пока не поймана') +
+              (entry
+                ? 'Поймано ' + entry.total + ' • Рекорд ' + entry.best + ' г'
+                : { lantern: shores.glade, seahorse: shores.beach }[id] || 'Пока не поймана') +
               '</small></div><b>' +
               price[id] +
               ' ' +
@@ -178,7 +188,7 @@ export function fishing(s, { menu, btn, close, save, sound, opts, icon, price })
         btn(
           'К воде',
           () => {
-            albumReturn = fishing(s, { menu, btn, close, save, sound, opts, icon, price })
+            albumReturn = fishing(s, { menu, btn, close, save, sound, opts, icon, price, trails })
           },
           'full sun',
         ) +
@@ -198,7 +208,9 @@ export function fishing(s, { menu, btn, close, save, sound, opts, icon, price })
       if (mode === 'bite') sound('loot')
       if (mode === 'gone') sound('hurt')
       const title = {
-        ready: 'На мостках у пруда',
+        ready:
+          { beach: 'Здесь водятся морские коньки', glade: 'Огоньки под водой' }[s.zone] ||
+          'На мостках у пруда',
         wait: 'Тише…',
         bite: 'Клюёт!',
         reel: 'Держи метку в зелёной зоне',
@@ -235,7 +247,15 @@ export function fishing(s, { menu, btn, close, save, sound, opts, icon, price })
       button.dataset.mode = mode
       footer.innerHTML = show
         ? '<small>' + (s.items.rod ? 'Медная удочка' : 'Удочка из камыша') + '</small>'
-        : btn('Альбом  ' + Object.keys(s.catchbook || {}).length + '/4', book, 'album')
+        : btn('Альбом  ' + Object.keys(s.catchbook || {}).length + '/' + fishTypes.length, book, 'album') +
+          btn(
+            'Карта',
+            () => {
+              cleanup()
+              trails()
+            },
+            'album',
+          )
     }
     if (!f) return
     if (phase === 'reel') {

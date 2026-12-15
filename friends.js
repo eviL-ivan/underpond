@@ -1,0 +1,221 @@
+import { hearts, outfits, bond, newSong, sing, positionBuddy } from './companion.js'
+import { objects } from './world.js'
+import { count } from './rules.js'
+
+export function openFriends(g, { menu, scroll, full, btn, close, icon, sound, opts, portrait, walkTo, row }) {
+  const s = g.s
+  const picture =
+    '<img class="beadArt" alt="Розовый аксолотль с цветочком на кувшинке" src="./assets/bead.webp">'
+  function act(action) {
+    if (!bond(s, action)) return
+    if (['invite', 'follow', 'nest'].includes(action)) {
+      // Preserve revealed ore in other locations.
+      if (['festival', 'home'].includes(s.zone)) g.objs = objects(s)
+      g.buddy = positionBuddy(g)
+    }
+    sound('loot')
+    g.save()
+    profile()
+  }
+  function dress() {
+    menu(
+      'Гардероб Пипа',
+      () =>
+        scroll(
+          '<div class="wardrobe">' +
+            outfits
+              .map(([id, name, hint, open]) => {
+                const ready = open(s),
+                  wearing = (s.hat || 'plain') === id
+                return btn(
+                  '<img alt="" src="' +
+                    portrait(s.end === 1 ? 'twin' : 'pip', id) +
+                    '"><strong>' +
+                    name +
+                    '</strong><span>' +
+                    (wearing ? '✓ Надето' : ready ? 'Надеть' : hint) +
+                    '</span>',
+                  ready
+                    ? () => {
+                        s.hat = id
+                        g.save()
+                        sound('chirp')
+                        dress()
+                      }
+                    : null,
+                  wearing ? 'sun' : '',
+                )
+              })
+              .join('') +
+            '</div>' +
+            full('К Бусинке', profile),
+        ),
+      { keep: true },
+    )
+  }
+  function profile() {
+    const b = s.bead
+    menu('Пип и Бусинка', () => {
+      let html = picture
+      if (!b) {
+        const here = ['home', 'festival'].includes(s.zone)
+        html +=
+          '<p>На кувшинке сидит крошечный аксолотль. На твоё «ква» она отвечает «плю!» и протягивает тебе ромашку.</p>'
+        html += here
+          ? full('Подружиться', () => act('invite'), true)
+          : '<small>Встреть Бусинку на празднике или на причале.</small>'
+      } else {
+        const n = hearts(s)
+        html +=
+          '<div class="friendship"><b>Дружба · ' +
+          n +
+          '/4</b>' +
+          [0, 1, 2, 3]
+            .map((i) => '<span class="' + (i < n ? 'filled' : '') + '">' + icon('heart') + '</span>')
+            .join('') +
+          '</div>'
+        html +=
+          '<small>' +
+          (n === 4
+            ? 'Вы лучшие друзья! Открыт венок. Вместе вы слышите руду на две клетки дальше.'
+            : 'Четыре сердечка откроют венок и усилят поиск руды, когда вы вместе.') +
+          '</small>'
+        html += full(b.song ? 'Спеть ещё раз' : 'Спеть вместе', play, true)
+        if (!b.fed) {
+          const berry = count(s, 'berry'),
+            bush = g.objs.some((o) => o.type === 'berry')
+          html += row(
+            'Угощение',
+            berry ? 'Ягода × 1 · есть ' + berry : 'Найди ягодный куст у воды',
+            btn(
+              berry ? 'Поделиться' : 'К кусту',
+              berry ? () => act('snack') : bush ? () => walkTo('berry') : null,
+            ),
+          )
+        }
+        if (!b.nest) {
+          const home = s.zone === 'home',
+            kiln = s.built.kiln,
+            reed = count(s, 'reed'),
+            stone = count(s, 'stone')
+          html += row(
+            'Домик у воды',
+            !home
+              ? 'Вернись на причал'
+              : !kiln
+                ? 'Сначала поставь печь'
+                : 'Камыш ' + reed + '/2 · Камень ' + stone + '/1',
+            btn('Построить', home && kiln && reed >= 2 && stone ? () => act('nest') : null),
+          )
+        }
+        if (b.follow)
+          html += full('Погладить', () => {
+            close()
+            g.pet()
+          })
+        html += full(b.follow ? 'Отпустить гулять' : 'Позвать с собой', () => act('follow'))
+        if (!b.follow)
+          html +=
+            '<small>Бусинка ждёт тебя ' +
+            (s.zone === 'festival' ? 'на празднике.' : 'у воды на причале.') +
+            '</small>'
+      }
+      return scroll(html + full('Гардероб Пипа', dress))
+    })
+  }
+  function play() {
+    const song = newSong()
+    const notes = ['Плю', 'Ква', 'Динь']
+    let playing = true,
+      elapsed = 0,
+      last = 0,
+      light = -1
+    menu('Песенка Бусинки', () =>
+      scroll(
+        picture +
+          '<div class="song"><b id="verse"></b><p id="cue" aria-live="polite"></p><div id="steps"></div><div class="lilies">' +
+          notes.map((v, i) => btn('<span>♪</span>' + v, () => answer(i), 'note', v)).join('') +
+          '</div></div>' +
+          full('Послушать снова', () => {
+            if (!playing) repeat()
+          }) +
+          full('К Бусинке', profile),
+      ),
+    )
+    const section = document.querySelector('.song'),
+      pads = [...section.querySelectorAll('.note')]
+    const cue = section.querySelector('#cue'),
+      steps = section.querySelector('#steps')
+    const pace = opts.slow ? 950 : 660
+    function render() {
+      section.querySelector('#verse').textContent = 'Куплет ' + (song.length - 2) + ' из 3'
+      steps.innerHTML = Array.from(
+        { length: song.length },
+        (_, i) => '<i class="' + (i < song.index ? 'hit' : '') + '"></i>',
+      ).join('')
+    }
+    function repeat(message = 'Смотри, как светятся кувшинки') {
+      song.index = 0
+      playing = true
+      elapsed = last = 0
+      light = -1
+      cue.textContent = message
+      pads.forEach((p) => {
+        p.disabled = true
+        p.classList.remove('lit')
+      })
+      render()
+      requestAnimationFrame(frame)
+    }
+    function frame(t) {
+      if (!section.isConnected) return
+      if (last && !document.hidden) elapsed += Math.min(100, t - last)
+      last = t
+      const time = elapsed - 750
+      const i = Math.floor(time / pace)
+      if (i >= song.length) {
+        playing = false
+        pads.forEach((p) => {
+          p.disabled = false
+          p.classList.remove('lit')
+        })
+        cue.textContent = 'Твой ход! Повтори мелодию'
+        return
+      }
+      if (i >= 0 && i !== light) {
+        light = i
+        const n = song.notes[i]
+        pads[n].classList.add('lit')
+        sound('lily' + n)
+        cue.textContent = notes[n] + '!'
+      } else if (i >= 0 && time % pace > pace * 0.69) pads[song.notes[i]].classList.remove('lit')
+      requestAnimationFrame(frame)
+    }
+    function answer(i) {
+      if (playing) return
+      const result = sing(song, i)
+      sound('lily' + i)
+      pads[i].classList.add('lit')
+      setTimeout(() => pads[i].classList.remove('lit'), 140)
+      render()
+      if (result === 'miss') repeat('Почти! Ещё раз вместе')
+      if (result === 'next') repeat('Верно! Добавим нотку')
+      if (result === 'won') {
+        const first = bond(s, 'song')
+        if (first) g.save()
+        sound('loot')
+        menu('Пруд поёт!', () =>
+          scroll(
+            picture +
+              '<p>Из камышей доносится тихое «динь». Даже светлячки выучили вашу песенку!</p>' +
+              (first ? '<b>+1 сердечко дружбы</b>' : '') +
+              full('К Бусинке', profile, true) +
+              full('Новая мелодия', play),
+          ),
+        )
+      }
+    }
+    repeat()
+  }
+  profile()
+}

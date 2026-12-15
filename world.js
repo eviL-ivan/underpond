@@ -1,10 +1,12 @@
 import { labels, rooms, bosses, metals, relics, buildings, areas } from './content.js'
-import { count, cost, owned, pick } from './rules.js'
+import { shores, onShore, shoreGoal, shoreObjects } from './shores.js'
+import { canFish, count, cost, owned, pick } from './rules.js'
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
 export const clamp = (v, l, h) => Math.max(l, Math.min(h, v))
 export const roomId = (s) => s.d + '-' + s.room
 export const title = (s) =>
   ({
+    ...shores,
     festival: 'Праздник первого дождя',
     gate: 'Обратная сторона',
     home: 'Лягушачий причал',
@@ -19,8 +21,11 @@ export function objects(s) {
     if (!s.taken.includes(key) && (!relics.includes(type) || !s.found.includes(type)))
       a.push({ type, x, y, key, name, hidden })
   }
-  if (['home', 'festival'].includes(s.zone)) add('fishing', 11, 16.3)
+  if (onShore(s)) shoreObjects(s, add)
+  if (['home', 'festival'].includes(s.zone)) add('fishing', 11, 16.3, canFish(s) ? 'Рыбалка' : 'За удочкой')
   if (s.zone === 'festival') {
+    if (!s.bead?.follow) add('bead', 14.7, 12)
+    add('berry', 8.4, 12.7)
     if (!s.step) add('pie', 10, 10)
     add('granny', 14, 8)
     add('dot', 8, 6)
@@ -30,6 +35,11 @@ export function objects(s) {
     add('door', 14, 9)
     add('tad', 16, 8)
   } else if (s.zone === 'home') {
+    if (s.bead?.nest) add('nest', 8.5, 16.5)
+    if (!s.bead?.follow) {
+      if (s.built.kiln || s.bead?.nest) add('bead', s.bead?.nest ? 6.6 : 8.5, 16.6)
+      else add('bead', 14.7, 10)
+    }
     add('quarry', 6, 7)
     add('bridge', 12, 4, 'Подземелья')
     add('tad', 6, 11)
@@ -101,6 +111,7 @@ export function objective(g) {
   const s = g.s,
     a = g.objs.filter((o) => !o.hidden)
   const target = (txt, t) => [txt, a.find((o) => o.type === t)]
+  if (onShore(s)) return shoreGoal(s, target)
   if (s.zone === 'festival')
     return [
       target('Забери два пирога', 'pie'),

@@ -56,7 +56,13 @@ export function cost(s, id) {
   if (id.endsWith('Bar') && s.skills[2] >= 3 && s.bonus) result[Object.keys(result)[0]] = 1
   return result
 }
+// Existing anglers keep their pole and album after upgrading.
+export const canFish = (s) =>
+  s.gates.includes('angler') ||
+  count(s, 'rod') > 0 ||
+  fishTypes.some((k) => s.catchbook?.[k]?.total > 0 || count(s, k) > 0)
 export function lock(s, id) {
+  if (id === 'rod' && !canFish(s)) return 'Получи удочку в Заводи светлячков'
   if (!['bun', 'soup'].includes(id) && !id.endsWith('Bar') && owned(s, id)) return 'Уже создано'
   if (['bun', 'soup'].includes(id) && count(s, id) >= 3) return 'Сумка полна'
   const idx = buildings.indexOf(id) - 1
@@ -78,7 +84,18 @@ export function craft(s, id) {
 }
 export const offers = (s, shop) =>
   shop === 'tad' ? { bun: [6, 1], reed: [4, 2] } : { copper: [5, 1], iron: [9, 1] }
-export const resale = { gudgeon: 4, perch: 7, koi: 13, moonfish: 24, berry: 1, copper: 2, iron: 4, moon: 6 }
+export const resale = {
+  gudgeon: 4,
+  perch: 7,
+  koi: 13,
+  moonfish: 24,
+  lantern: 16,
+  seahorse: 19,
+  berry: 1,
+  copper: 2,
+  iron: 4,
+  moon: 6,
+}
 export function trade(s, shop, id, qty, buy) {
   if (
     s.zone !== 'home' ||

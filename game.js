@@ -1,6 +1,8 @@
 import { areas, labels, bosses, creatures, metals, relics, weapons, buildings, npcs } from './content.js'
 import { dist, clamp, roomId, objects, lockExit, objective } from './world.js'
 import { home, award, hp, count, guard, collect, pick, unlock } from './rules.js'
+import { onShore, shores, shoreAction, shakeRushes } from './shores.js'
+import { positionBuddy, follow, hearts } from './companion.js'
 export class Game {
   constructor(s, ui) {
     this.s = s
@@ -30,6 +32,7 @@ export class Game {
       dy: -1,
     }
     this.objs = objects(s)
+    this.buddy = positionBuddy(this)
     this.bossHint = ''
     this.boss = null
     this.enemies = []
@@ -87,6 +90,15 @@ export class Game {
   }
   go(zone, d = 0, room = 0) {
     const s = this.s
+    if (Object.hasOwn(shores, zone)) {
+      if (!onShore(s)) {
+        if (!['home', 'festival'].includes(s.zone)) return
+        s.shoreFrom = s.zone
+      }
+    } else if (onShore(s)) {
+      zone = s.shoreFrom
+      delete s.shoreFrom
+    }
     if (zone === 'home') home(s)
     else {
       Object.assign(s, { zone, d, room })
@@ -123,6 +135,13 @@ export class Game {
       this.interact(obj)
       return
     }
+    if (
+      !obj &&
+      !this.enemies.length &&
+      this.buddy &&
+      Math.hypot(x - this.buddy.x, y - this.buddy.y + 0.4) < 0.75
+    )
+      return this.ui.visit('bead')
     this.towards(obj || { x: clamp(x, 2, 22), y: clamp(y, 3, 17) })
   }
   action() {
@@ -148,12 +167,17 @@ export class Game {
     if (this.cd > 0) return
     const s = this.s,
       p = this.p,
-      rad = s.skills[1] >= 2 ? 5 : 3
+      rad = (s.skills[1] >= 2 ? 5 : 3) + (this.buddy && hearts(s) === 4 ? 2 : 0)
     this.cd = 2
     this.echo = { x: p.x, y: p.y, left: 6 + (s.skills[1] ? 2 : 0) + (s.wear === 'stars' ? 1 : 0) }
     this.fx('pulse', p, 0.8, '#a4ffef')
     this.ui.sound('croak')
     this.scan = 5
+    if (this.buddy) this.pet()
+    for (const o of this.objs)
+      if ([...npcs, 'granny', 'dot', 'bead', 'angler', 'crab'].includes(o.type) && dist(p, o) < 3)
+        this.fx('heart', o, 1.3)
+    if (shakeRushes(this)) this.objs = objects(s)
     for (let o of this.objs) if (o.hidden && dist(p, o) <= rad) o.hidden = false
     if (
       s.zone === 'festival' &&
@@ -188,6 +212,12 @@ export class Game {
         this.ui.toast('Не та страница!')
       }
     }
+  }
+  pet() {
+    if (!this.buddy) return
+    this.buddy.joy = 1
+    this.fx('heart', this.buddy, 1.2)
+    this.ui.sound('chirp')
   }
   interact(o) {
     const s = this.s,
@@ -243,8 +273,11 @@ export class Game {
       this.fx('line', { ...this.p }, 0.2, '#ff9792')
       Object.assign(this.effects.at(-1), { tx: o.x, ty: o.y })
       this.gather(o)
-    } else if (k === 'back') this.go('home')
-    else if (k === 'quarry') this.go('quarry')
+    } else if (k === 'back') this.go(onShore(s) ? s.shoreFrom : 'home')
+    else if (onShore(s) && k !== 'fishing') {
+      shoreAction(this, k)
+      this.objs = objects(s)
+    } else if (k === 'quarry') this.go('quarry')
     else if (k === 'bridge') this.ui.map()
     else if (k === 'exit') {
       if (lockExit(this)) return this.ui.toast(lockExit(this))
@@ -497,6 +530,7 @@ export class Game {
       p.x = clamp(p.x + (dt * x * speed) / Math.max(1, l), 2, 22)
       p.y = clamp(p.y + (dt * y * speed) / Math.max(1, l), 3, 17)
     }
+    follow(this, dt)
     if (this.mining) {
       const m = this.mining
       m.t += dt * (s.skills[2] >= 1 ? 1.333 : 1)

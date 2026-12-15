@@ -39,7 +39,14 @@ export function audio(opt) {
 }
 export function sound(k) {
   if (!options || options.mute || document.hidden) return
-  if (k === 'croak') {
+  if (k === 'chirp') {
+    tone(580, 0.19, 0.16, 925)
+    tone(861, 0.28, 0.29, 1210)
+  } else if (['lily0', 'lily1', 'lily2'].includes(k)) {
+    const hz = [392, 523.25, 659.25][+k.at(-1)]
+    tone(hz, 0.54, 0, hz, 'sine', 0.17)
+    tone(hz * 2, 0.24, 0, hz * 2, 'sine', 0.044)
+  } else if (k === 'croak') {
     tone(420, 0.24, 0, 124, 'triangle', 0.17)
     tone(300, 0.32, 0.11, 112, 'triangle', 0.13)
   } else if (k === 'loot') {
