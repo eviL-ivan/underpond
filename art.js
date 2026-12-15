@@ -1,4 +1,6 @@
 // Pixel art drawn at a constant virtual resolution, independently of display density.
+import { labelOffset, visibility, approach } from './captions.js'
+import { skins, routes } from './hero.js'
 import { banks } from './village.js'
 import { blue, expedition } from './trials.js'
 import { entrance, entranceSize, drawEntrance } from './passages.js'
@@ -53,26 +55,30 @@ function print(txt, x, y, color = white, size = 8, bg = true) {
 function shadow(w) {
   oval(0, 0, w, Math.floor(w * 0.4), '#16213561')
 }
-function frog(kind, phase, dir = 1, coat = '', weapon = '', hat = '') {
+function frog(kind, phase, dir = 1, coat = '', weapon = '', hat = '', profile) {
   const hero = kind === 'pip' || kind === 'twin'
-  const skin = hero
-    ? kind === 'twin'
-      ? '#65e5cd'
-      : '#acf240'
-    : kind === 'dot'
-      ? '#ffba87'
-      : kind === 'tad'
-        ? '#73ded5'
-        : kind === 'smith'
-          ? '#ffab60'
-          : kind === 'moss'
-            ? '#9ae172'
-            : '#b7d2ab'
+  const skin =
+    hero && profile
+      ? skins[profile.skin][kind === 'twin' ? 2 : 1]
+      : hero
+        ? kind === 'twin'
+          ? '#65e5cd'
+          : '#acf240'
+        : kind === 'dot'
+          ? '#ffba87'
+          : kind === 'tad'
+            ? '#73ded5'
+            : kind === 'smith'
+              ? '#ffab60'
+              : kind === 'moss'
+                ? '#9ae172'
+                : '#b7d2ab'
   const scarf =
     kind === 'twin' ? '#69bfff' : kind === 'granny' ? '#bb8bd8' : kind === 'tad' ? '#f77751' : '#ffb52e'
   c.save()
   c.scale(dir, 1)
   let bob = Math.round(Math.sin(phase) * 0.8)
+  if (hero && profile) pack(profile.role, bob)
   // Flippers and belly.
   for (let x of [-7, 7]) {
     oval(x, -4, 5, 4, ink)
@@ -118,6 +124,22 @@ function frog(kind, phase, dir = 1, coat = '', weapon = '', hat = '') {
       box(x, -22, 2, 2, '#ffffff')
     }
     box(x - 1, -16, 3, 2, '#ff9381')
+    if (hero && profile) {
+      const side = Math.sign(x)
+      if (profile.skin === 1) {
+        box(x + side * 3, -17, 2, 2, '#299071')
+        box(x - side * 3, -18, 1, 1, '#299071')
+      }
+      if (profile.skin === 2) {
+        box(x - 1, -16, 1, 1, '#994634')
+        box(x + 1, -15, 1, 1, '#994634')
+        box(x - 3, -16, 1, 1, '#994634')
+      }
+      if (profile.skin === 3) {
+        box(x + side * 3, -18, 1, 4, '#9253b3')
+        box(x + side * 2, -17, 1, 3, '#9253b3')
+      }
+    }
     if (kind === 'granny') ring(x, -20, 4, '#743e45')
   }
   if (kind === 'granny') {
@@ -141,6 +163,23 @@ function frog(kind, phase, dir = 1, coat = '', weapon = '', hat = '') {
     box(-7, -10, 10, 1, '#ffef9b')
     box(-13, -11, 6, 4, ink)
     box(-12, -11, 5, 3, scarf)
+  }
+  if (hero && profile) {
+    box(4, -11, 5, 5, ink)
+    box(5, -10, 3, 3, kind === 'twin' ? '#9ae8ff' : gold)
+    if (kind === 'twin') box(6, -10, 2, 2, ink)
+    if (!hat) {
+      if (profile.role === 'scout') {
+        oval(-5, -26, 5, 2, '#215943')
+        oval(-6, -27, 4, 1, '#8bd948')
+        box(-6, -27, 4, 1, '#c7ff77')
+      }
+      if (profile.role === 'maker') {
+        box(10, -25, 2, 8, gold)
+        box(10, -26, 2, 2, '#ff8480')
+      }
+      if (profile.role === 'singer') flower(-6, -25, '#ffc4e1')
+    }
   }
   headwear(kind === 'angler' ? 'straw' : hat)
   if (kind === 'angler') {
@@ -588,6 +627,47 @@ export function warmMaps(s) {
   if (s.zone === 'gate' || s.zone === 'quarry') sceneFor({ zone: 'home' })
 }
 function thing(k, t, s) {
+  if (k.startsWith('shortcut')) {
+    shadow(11)
+    const role = s.hero.role
+    if (role === 'scout') lily(0, -2, 13, true)
+    if (role === 'singer') {
+      oval(0, -6, 9, 7, ink)
+      oval(0, -7, 8, 6, '#588194')
+      drawNote(1, -12 + Math.sin(t * 4) * 2)
+    }
+    if (role === 'maker') {
+      for (let j = 0; j < 3; j++) {
+        box(-11, -j * 4, 22, 4, ink)
+        box(-10, -j * 4, 20, 3, '#e59851')
+      }
+      if (!s.hero.routes.includes(s.zone)) print('+', 0, -15, gold, 14, false)
+    }
+    return
+  }
+  if (k === 'keepsake') {
+    shadow(12)
+    c.translate(0, -8 + 2 * Math.sin(t * 3))
+    ring(0, 0, 13, gold, 1.8)
+    if (s.hero.lead === 0)
+      for (let i of [-1, 1]) {
+        oval(i * 5, i * 3, 3, 3, ink)
+        for (let z = -1; z <= 1; z++) oval(i * 5 + z * 2, i * 3 - 4, 1, 1, ink)
+      }
+    if (s.hero.lead === 1) {
+      box(-10, -7, 21, 15, ink)
+      box(-9, -6, 19, 13, white)
+      for (let i = -8; i <= 8; i++) box(i, 2 - Math.abs(i), 1, 1, '#ce7052')
+      oval(0, 2, 2, 2, '#c94d44')
+    }
+    if (s.hero.lead === 2) {
+      oval(-5, 0, 5, 5, gold)
+      oval(-5, 0, 3, 3, ink)
+      box(0, -1, 12, 3, gold)
+      box(7, 2, 3, 4, gold)
+    }
+    return
+  }
   if (k === 'seal') {
     if (s.depths.run.order[s.depths.run.index] === 2) {
       lily(0, -2, 15, true)
@@ -866,6 +946,7 @@ function foe(e, t) {
 }
 export class Painter {
   constructor(canvas) {
+    this.labels = new Map()
     this.canvas = canvas
     this.ctx = canvas.getContext('2d', { alpha: false })
   }
@@ -1054,8 +1135,37 @@ export class Painter {
       c.stroke()
       c.setLineDash([])
     }
+    if (
+      routes[s.zone] &&
+      s.hero &&
+      (g.crossing || (s.hero.role === 'maker' && s.hero.routes.includes(s.zone)))
+    ) {
+      const [[x, y], [x2, y2]] = routes[s.zone]
+      for (let j = 1; j < 12; j++) {
+        const fraction = j / 12,
+          xx = (x + (x2 - x) * fraction) * U,
+          yy = (y + (y2 - y) * fraction) * U
+        if (s.hero.role === 'maker')
+          stand(xx, yy, 1, () => {
+            c.rotate(Math.atan2(y2 - y, x2 - x) + Math.PI / 2)
+            box(-14, -8, 28, 17, ink)
+            box(-13, -7, 26, 15, '#cb7643')
+            box(-13, -6, 26, 2, gold)
+            box(-10, 1, 2, 2, ink)
+            box(9, 1, 2, 2, ink)
+          })
+        else if (j % 2) lily(xx, yy + (opts.calm ? 0 : Math.sin(t * 4 + j) * 2), 12, j % 3 === 0)
+      }
+    }
     if (g.goal) ring(g.goal.x * U, g.goal.y * U, 8 + Math.sin(t * 6) * 2, white)
     const labelsToDraw = []
+    const dt = this.frameTime === undefined ? 0 : Math.max(0, t - this.frameTime)
+    this.frameTime = t
+    if (this.map !== s.zone || this.state !== s) {
+      this.labels.clear()
+      this.state = s
+      this.map = s.zone
+    }
     for (let o of g.objs) {
       if (o.hidden || place?.id === o.type) continue
       stand(o.x * U, o.y * U, 1.21, () => {
@@ -1083,16 +1193,14 @@ export class Painter {
         if (o.type === 'finish' && s.end >= 0) y = -43
         if (route) y = -(entranceSize(s, o.type) + 3)
         const quieter = tracked && tracked === g.focus && tracked !== o && dist(o, tracked) < 3.3
-        if ((route || o.type.startsWith('lot')) && (o.y * U + y * 1.21 + cy) * factor < 125) y = 16
-        if (s.zone === 'meadow' && o.y >= 11 && o.y < 14 && p.y > 9.6) y = 15
-        // Put a caption below an object when Pip would otherwise cover it.
-        const delta = (p.y - o.y) * U - y * 1.21
-        if (Math.abs(o.x - p.x) < 1.9 && delta >= -7 && delta <= 49) y = 15
-        if (
+        y = labelOffset(s.zone, o, y, route)
+        const shown =
           !place &&
           !quieter &&
           (sel ||
             o.type.startsWith('lot') ||
+            o.type.startsWith('shortcut') ||
+            o.type === 'keepsake' ||
             (route && o.type !== 'door') ||
             o === near ||
             [
@@ -1112,22 +1220,38 @@ export class Painter {
               'finish',
               ...npcs,
             ].includes(o.type))
-        ) {
-          const lx = o.x * U,
-            ly = o.y * U + y * 1.21
-          if (lx + cx > 18 && lx + cx < W - 18 && ly + cy > 18) labelsToDraw.push({ o, lx, ly, sel })
-        }
-        if (sel && !place && y < 0) print('▼', 0, y - 11 + Math.sin(t * 4) * 2, '#ffe06e', 10, false)
+        const lx = o.x * U,
+          ly = o.y * U + y * 1.21,
+          sz = Math.max(8, 13 / factor)
+        c.font = '900 ' + sz + 'px Nunito, sans-serif'
+        const half = Math.ceil(c.measureText(o.name).width / 2) + 5
+        const tx = clamp(lx + cx, half, W - half) - cx
+        const target = visibility({
+          x: lx + cx,
+          y: ly + cy,
+          width: W,
+          height: H,
+          hud: (innerHeight < 500 ? 80 : 112) / factor,
+          dx: p.x * U - tx,
+          dy: p.y * U - ly,
+          half,
+          shown,
+        })
+        const alpha = approach(this.labels.get(o.key), target, dt)
+        this.labels.set(o.key, alpha)
+        if (alpha > 0.025) labelsToDraw.push({ o, tx, ly, sel, sz, alpha, above: y < 0 })
         if (g.mining?.o === o) {
           box(-13, 6, 26, 4, ink)
           box(-12, 7, Math.floor((g.mining.n + g.mining.t / 0.52) * 8), 2, gold)
         }
       })
     }
-    for (let { o, lx, ly, sel } of labelsToDraw.sort((a, b) => a.sel - b.sel)) {
-      const sz = Math.max(8, 13 / factor),
-        w = (o.name.length * 0.32 + 1) * sz
-      print(o.name, clamp(lx + cx, w, W - w) - cx, ly, sel ? gold : white, sz)
+    for (let { o, tx, ly, sel, sz, alpha, above } of labelsToDraw.sort((a, b) => a.sel - b.sel)) {
+      c.globalAlpha = alpha
+      print(o.name, tx, ly, sel ? gold : white, sz)
+      if (sel && above)
+        print('▼', tx, ly - 14 + (opts.calm ? 0 : Math.sin(t * 4) * 1.5), '#ffe06e', 10, false)
+      c.globalAlpha = 1
     }
     if (place) {
       const { x, y, id, rotation } = place
@@ -1141,7 +1265,7 @@ export class Painter {
     if (g.echo)
       stand(g.echo.x * U, g.echo.y * U, 1.27, () => {
         c.globalAlpha = g.echo.twin ? 1 : 0.6
-        frog('twin', t * 3, -1)
+        frog('twin', t * 3, -1, '', '', g.echo.twin ? '' : s.hat, s.hero)
         c.globalAlpha = 1
         ring(0, 0, 15, '#a6fff7', 2)
         if (!g.echo.twin) print(Math.ceil(g.echo.left), 0, -32, '#a6fff7')
@@ -1177,13 +1301,28 @@ export class Painter {
       if (!opts.calm) c.translate(0, -Math.sin((g.jump / 0.32) * Math.PI) * 18)
       if (g.immune > 0 && Math.sin(t * 31) < 0) c.globalAlpha = 0.5
       if (blue(s) && g.bonus) ring(0, -2, 17, '#7bdcff', 2)
-      frog(blue(s) ? 'twin' : 'pip', p.walk ? t * 20 : t * 2, p.dx < 0 ? -1 : 1, s.wear, s.hand, s.hat)
+      if (!opts.calm && g.crossing && g.crossing.role !== 'maker')
+        c.translate(
+          0,
+          -Math.abs(Math.sin(g.crossing.t * Math.PI * (g.crossing.role === 'scout' ? 2 : 5))) * 12,
+        )
+      frog(
+        blue(s) ? 'twin' : 'pip',
+        opts.calm ? 1 : p.walk ? t * 20 : t * 2,
+        p.dx < 0 ? -1 : 1,
+        s.wear,
+        s.hand,
+        s.hat,
+        s.hero,
+      )
     })
     for (let f of g.effects) {
       let a = 1 - f.life / f.max,
         x = f.x * U,
         y = f.y * U
       c.globalAlpha = Math.min(1, (1 - a) * 3)
+      if (f.type === 'music') drawNote(x + 10 + Math.sin(a * 6) * 4, y - 15 - a * 25)
+      if (f.type === 'spring') lily(x, y, 10, true)
       if (f.type === 'heart') stand(x + Math.sin(a * 7) * 4, y - 27 - 20 * a, 1.6, () => heart(0, 0))
       if (f.type === 'pulse') ring(x, y, 2 + a * 55, f.color, 2)
       if (f.type === 'text') print(f.txt, x, y - 24 - a * 20, f.color, 9)
@@ -1225,7 +1364,7 @@ export class Painter {
     }
   }
 }
-export function portrait(who, hat = '') {
+export function portrait(who, hat = '', profile) {
   const temp = document.createElement('canvas'),
     prior = c
   temp.width = temp.height = 64
@@ -1233,7 +1372,7 @@ export function portrait(who, hat = '') {
   c.fillStyle = '#459c8b'
   c.fillRect(0, 0, 64, 64)
   if (who === 'crab') stand(32, 52, 1.7, () => crab(1))
-  else stand(32, 59, hat || who === 'angler' ? 1.56 : 2, () => frog(who, 0.9, 1, '', '', hat))
+  else stand(32, 59, hat || who === 'angler' ? 1.56 : 2, () => frog(who, 0.9, 1, '', '', hat, profile))
   c = prior
   return temp.toDataURL()
 }
@@ -1399,6 +1538,7 @@ export function festivalFrame(canvas, s, t, phase, calm) {
           '',
           '',
           kind === 'plum' ? 'beret' : kind === 'astronomer' ? 'dusk' : kind === 'pip' ? s.hat : '',
+          s.hero,
         )
       if (jump > 9) print(i % 2 ? '♪' : 'Ква', 0, -37, white, 8)
     })
@@ -1418,5 +1558,65 @@ export function festivalFrame(canvas, s, t, phase, calm) {
   }
   for (let i = 0; i < 50; i++)
     box(((i * 47) % 336) + Math.sin(clock * 3 + i) * 8, (i * 61 + clock * 33) % 250, 3, 5, colours[i % 5])
+  c = previous
+}
+
+function drawNote(x, y) {
+  oval(x - 2, y, 3, 2, white)
+  box(x, y - 9, 2, 10, white)
+  box(x, y - 9, 6, 3, gold)
+}
+function pack(role, bob) {
+  c.save()
+  c.translate(-13, -7 + bob)
+  if (role === 'scout') {
+    box(-3, -14, 7, 13, ink)
+    box(-2, -13, 5, 10, '#ffc374')
+    box(-5, -14, 11, 4, ink)
+    box(-4, -13, 9, 2, white)
+    box(-2, -12, 5, 1, '#a85e3d')
+  } else if (role === 'maker') {
+    box(-1, -14, 4, 12, ink)
+    box(0, -14, 2, 11, '#d7a348')
+    box(-4, -15, 9, 5, ink)
+    box(-3, -14, 7, 3, '#afd6dc')
+  } else {
+    box(-3, -16, 5, 15, ink)
+    box(-2, -15, 3, 13, gold)
+    for (let j = 0; j < 3; j++) box(-1, -13 + j * 3, 1, 2, ink)
+  }
+  box(-5, -6, 11, 12, ink)
+  box(-4, -5, 9, 10, { singer: '#b685c9', scout: '#ca793f', maker: '#886044' }[role])
+  box(-4, -5, 9, 4, { singer: '#e2b9ee', scout: '#f1ba68', maker: '#ce8954' }[role])
+  box(-2, -2, 4, 4, ink)
+  box(-1, -1, 2, 2, gold)
+  c.restore()
+}
+// Character creation and the diary share the actual animated player sprite.
+export function previewHero(canvas, profile, t, hat = '', twin = false) {
+  const previous = c
+  c = canvas.getContext('2d')
+  c.imageSmoothingEnabled = false
+  c.clearRect(0, 0, canvas.width, canvas.height)
+  const x = canvas.width / 2,
+    y = canvas.height - 12
+  stand(x, y, 1, () => {
+    ring(0, 4, 40 + Math.sin(t * 2) * 2, '#b4ffed', 1)
+    lily(0, 2, 26, false)
+    flower(19, 3, '#ffa6cb')
+    flower(24, 0, '#ffdfa1')
+    shadow(16)
+    const bounce = profile.role === 'scout' ? Math.max(0, Math.sin(t * 3)) * 5 : 0
+    stand(0, -3 - bounce, 1.55, () => frog(twin ? 'twin' : 'pip', 1 + t * 3, 1, '', '', hat, profile))
+    if (profile.role === 'singer')
+      for (let j of [0, 1])
+        drawNote(26 + Math.sin(t * 3 + j) * 3 + j * 10, -24 - j * 10 - Math.sin(t * 3) * 2)
+    if (profile.role === 'maker')
+      for (let j = 0; j < 3; j++) {
+        const y = -29 + ((t * 7 + j * 6) % 15)
+        box(24 + j * 3, y, 4, 1, gold)
+        box(25 + j * 3, y - 1, 1, 4, white)
+      }
+  })
   c = previous
 }

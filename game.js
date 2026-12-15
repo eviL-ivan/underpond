@@ -1,3 +1,4 @@
+import { placeId, pacing, keepsake, routes } from './hero.js'
 import { newVillage, nextDay, walkBounds } from './village.js'
 import { areas, labels, bosses, creatures, metals, relics, weapons, buildings, npcs } from './content.js'
 import { dist, clamp, roomId, objects, lockExit, objective } from './world.js'
@@ -35,6 +36,9 @@ export class Game {
       dx: 0,
       dy: -1,
     }
+    if (s.hero && !s.hero.places.includes(placeId(s))) s.hero.places.push(placeId(s))
+    this.crossing = null
+    this.rebound = false
     this.objs = objects(s)
     this.buddy = positionBuddy(this)
     this.bossHint = ''
@@ -119,6 +123,7 @@ export class Game {
     else {
       Object.assign(s, { zone, d, room })
       if (room === 4 || zone === 'arena') s.hp = hp(s)
+      else if (zone === 'dungeon' && s.hero?.mode === 0) s.hp = Math.min(hp(s), s.hp + 6)
     }
     if (zone === 'dungeon' && !s.seen.includes(roomId(s))) s.seen.push(roomId(s))
     this.load()
@@ -138,6 +143,7 @@ export class Game {
     if (o) this.goal = { x: o.x, y: o.y, object: o.type ? o : null }
   }
   tap(x, y) {
+    if (this.crossing) return
     const obj = this.objs
       .filter((o) => !o.hidden && (Math.hypot(o.x - x, o.y - y) < 1.07 || onEntrance(this.s, o, x, y)))
       .sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0]
@@ -161,6 +167,7 @@ export class Game {
     this.towards(obj || { x: clamp(x, ...walkBounds(this.s)), y: clamp(y, 3, 17) })
   }
   action() {
+    if (this.crossing) return
     if (this.mining) return
     if (this.target) this.cast(this.target)
     else if (this.nearest) this.interact(this.nearest)
@@ -168,11 +175,18 @@ export class Game {
     else this.ui.guide()
   }
   hop() {
-    if (this.hopcd > 0 || this.jump > 0) return
+    if (this.crossing) return
+    const bounce = this.s.hero?.role === 'scout' && this.jump > 0 && this.jump < 0.27 && !this.rebound
+    if (!bounce && (this.hopcd > 0 || this.jump > 0)) return
     const p = this.p
     const [left, right] = walkBounds(this.s)
     if (p.x + p.dx * 2 < left || p.x + p.dx * 2 > right || p.y + p.dy * 2 < 3 || p.y + p.dy * 2 > 17) return
     this.goal = null
+    this.rebound = bounce
+    if (bounce) {
+      this.flight.queued = true
+      return
+    }
     this.jump = 0.32
     this.flight = { x: p.dx, y: p.dy }
     this.hopcd = this.s.skills[0] ? 0.65 : 0.8
@@ -185,12 +199,13 @@ export class Game {
     if (this.s.skills[0] >= 3) this.bonus = true
   }
   croak() {
-    if (this.cd > 0) return
+    if (this.cd > 0 || this.crossing) return
     const s = this.s,
+      song = s.hero?.role === 'singer' ? 2 : 0,
       p = this.p,
-      rad = (s.skills[1] >= 2 ? 5 : 3) + (this.buddy && hearts(s) === 4 ? 2 : 0)
+      rad = song + (s.skills[1] >= 2 ? 5 : 3) + (this.buddy && hearts(s) === 4 ? 2 : 0)
     this.cd = 2
-    this.echo = { x: p.x, y: p.y, left: 6 + (s.skills[1] ? 2 : 0) + (s.wear === 'stars' ? 1 : 0) }
+    this.echo = { x: p.x, y: p.y, left: 6 + song + (s.skills[1] ? 2 : 0) + (s.wear === 'stars' ? 1 : 0) }
     this.fx('pulse', p, 0.8, '#a4ffef')
     this.ui.sound('croak')
     this.scan = 5
@@ -198,6 +213,10 @@ export class Game {
     for (const o of this.objs)
       if ([...npcs, 'granny', 'dot', 'bead', 'angler', 'crab'].includes(o.type) && dist(p, o) < 3)
         this.fx('heart', o, 1.3)
+    if (song) {
+      this.fx('music', p, 1.3)
+      if (this.nearest?.type.startsWith('shortcut')) this.cross(this.nearest)
+    }
     if (shakeRushes(this)) this.objs = objects(s)
     for (let o of this.objs) if (o.hidden && dist(p, o) <= rad) o.hidden = false
     if (
@@ -241,9 +260,47 @@ export class Game {
     this.fx('heart', this.buddy, 1.2)
     this.ui.sound('chirp')
   }
+  cross(o) {
+    const s = this.s,
+      trail = routes[s.zone]
+    if (!s.hero || !trail || this.crossing || dist(this.p, o) > 1.8) return
+    const [x, y] = trail[o.type === 'shortcut0' ? 1 : 0]
+    this.goal = null
+    this.jump = 0
+    this.mining = null
+    this.crossing = { from: { ...this.p }, x, y, t: 0, role: s.hero.role }
+    if (!s.hero.routes.includes(s.zone)) {
+      s.hero.routes.push(s.zone)
+      this.ui.toast(
+        {
+          scout: 'Лист подбросил тебя!',
+          maker: 'Построен постоянный мост',
+          singer: 'Кувшинки услышали тебя!',
+        }[s.hero.role],
+      )
+      if (s.hero.role === 'maker')
+        for (const pt of this.objs) if (pt.type.startsWith('shortcut')) pt.name = 'Настил'
+      this.save()
+    }
+    this.ui.sound(s.hero.role === 'maker' ? 'mine' : s.hero.role === 'singer' ? 'lily0' : 'hop')
+  }
   interact(o) {
     const s = this.s,
       k = o.type
+    if (k.startsWith('shortcut')) return this.cross(o)
+    if (k === 'keepsake') {
+      const clue = keepsake(s)
+      if (!clue || s.gates.includes('keepsake')) return
+      s.gates.push('keepsake')
+      this.objs = this.objs.filter((v) => v !== o)
+      this.ui.sound('loot')
+      this.save()
+      this.ui.dialog([
+        ['Пип', clue.story],
+        ['Пип', 'Надо вклеить это в дневник. Потом покажу Капле.'],
+      ])
+      return
+    }
     if (k === 'seal') {
       this.croak()
       return
@@ -251,6 +308,10 @@ export class Game {
     if (k === 'pie') {
       s.step = 1
       this.objs = objects(s)
+      if (s.hero && this.ui.choosePie) {
+        this.save()
+        return this.ui.choosePie()
+      }
       this.ui.dialog([
         [
           'Пип',
@@ -383,6 +444,7 @@ export class Game {
         return
       }
       const first = unlock(s, s.d)
+      if (first && s.hero && s.hero.lead === null) s.hero.lead = s.hero.mode
       this.boss = null
       this.hazards = []
       s.hp = hp(s)
@@ -397,7 +459,7 @@ export class Game {
   }
   damage(n) {
     if (this.jump > 0 || this.immune > 0) return
-    const loss = Math.max(1, n - guard(this.s) - buff(this.s, 1) * 2)
+    const loss = Math.max(1, Math.round(n * pacing(this.s).damage) - guard(this.s) - buff(this.s, 1) * 2)
     this.s.hp -= loss
     this.immune = 0.85
     this.ping('−' + loss, this.p, '#ffa6a1')
@@ -413,6 +475,7 @@ export class Game {
     } else this.save()
   }
   strike(at, r, delay, kind = 0) {
+    delay *= pacing(this.s).time
     this.hazards.push({
       x: at.x,
       y: at.y,
@@ -425,6 +488,7 @@ export class Game {
   expose(t) {
     const b = this.boss
     if (this.s.end >= 0 && !blue(this.s)) this.s.hp = Math.min(hp(this.s), this.s.hp + 3)
+    t *= pacing(this.s).open
     b.open = t
     b.stage = 'open'
     b.round++
@@ -457,8 +521,10 @@ export class Game {
       let l = dist(e, target)
       if (e.wait <= 0 && l < (e.kind % 2 ? 5 : 1.75)) {
         this.strike(target, e.kind % 2 ? 1.45 : 1.1, 0.95, e.kind)
+        if (s.hero?.mode === 2)
+          this.strike({ x: target.x + (target.x > 12 ? -1.65 : 1.65), y: target.y }, 1.45, 1.62, e.kind)
         if (e.kind === 5) this.strike(target, 2, 1.9, e.kind)
-        e.wait = 2.7
+        e.wait = 2.7 * pacing(s).time
       } else if (l > 1.3 && e.wait < 1.6) {
         e.x += ((target.x - e.x) / l) * dt * 1.5
         e.y += ((target.y - e.y) / l) * dt * 1.5
@@ -471,7 +537,7 @@ export class Game {
       return
     }
     const hard = b.hp <= b.max / 2,
-      t = this.ui.opts.slow ? 2 : 1
+      t = (this.ui.opts.slow ? 2 : 1) * pacing(s).time
     if (hard && !b.enraged) {
       b.enraged = true
       this.ui.toast(
@@ -480,6 +546,7 @@ export class Game {
       this.fx('pulse', b, 0.8, '#ffb979')
     }
     if (b.wait > 0) return
+    if (s.hero?.mode === 2) this.strike({ x: p.x + (p.x > 12 ? -1.7 : 1.7), y: p.y }, 1.5, 1.9)
     if (!s.d) {
       const post = this.objs.find((o) => o.type === 'postBoss')
       if (b.stage === 'charge') {
@@ -546,6 +613,28 @@ export class Game {
       if (s.skills[1] >= 3) for (let en of this.enemies) if (!en.boss && dist(this.echo, en) < 3) en.wait += 1
       this.echo = null
     }
+    if (this.crossing) {
+      const trip = this.crossing,
+        last = trip.t
+      trip.t = Math.min(1, last + dt * (trip.role === 'scout' ? 1.5 : 1))
+      const q = trip.t * trip.t * (3 - 2 * trip.t)
+      p.x = trip.from.x + (trip.x - trip.from.x) * q
+      p.y = trip.from.y + (trip.y - trip.from.y) * q
+      p.dx = Math.sign(trip.x - trip.from.x)
+      p.dy = Math.sign(trip.y - trip.from.y)
+      p.walk = true
+      if (Math.floor(last * 4) !== Math.floor(trip.t * 4)) {
+        this.fx(trip.role === 'singer' ? 'music' : 'pulse', p, 0.4, '#b3ffb2')
+        if (trip.role === 'singer') this.ui.sound('lily' + (Math.floor(trip.t * 4) % 3))
+      }
+      follow(this, dt)
+      if (q === 1) {
+        this.crossing = null
+        this.goal = null
+        p.walk = false
+      }
+      return
+    }
     let { x, y } = input
     if (x || y) this.goal = null
     if (this.goal) {
@@ -568,7 +657,13 @@ export class Game {
       y = this.flight.y
       speed = 6.25 * Math.min(1, this.jump / dt)
       this.jump = Math.max(0, this.jump - dt)
-      if (!this.jump) {
+      if (!this.jump && this.flight.queued) {
+        this.flight.queued = false
+        this.jump = 0.32
+        this.hopcd = this.s.skills[0] ? 0.65 : 0.8
+        this.fx('spring', p, 0.5)
+        this.ui.sound('hop')
+      } else if (!this.jump) {
         this.fx('pulse', p, 0.25, '#dbffd4')
         if (s.skills[0] >= 2 && !this.healed && p.y >= 15) {
           s.hp = Math.min(hp(s), s.hp + 2)
@@ -590,7 +685,7 @@ export class Game {
     follow(this, dt)
     if (this.mining) {
       const m = this.mining
-      m.t += dt * (s.skills[2] >= 1 ? 1.333 : 1)
+      m.t += dt * (s.hero?.role === 'maker' ? 4 / 3 : 1) * (s.skills[2] >= 1 ? 1.333 : 1)
       if (m.t > 0.52) {
         m.t = 0
         m.n++

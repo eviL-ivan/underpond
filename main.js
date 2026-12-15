@@ -1,9 +1,23 @@
+import {
+  createHero,
+  playerName,
+  personal,
+  markPie,
+  profession,
+  keepsake,
+  mode,
+  difficulties,
+  setMode,
+} from './hero.js'
+import { chooseHero, difficultyMenu, idCard } from './hero-ui.js'
+import { showJournal, victoryScene, history } from './journal.js'
+import { startUpdates, checkUpdate, release } from './updates.js'
 import { banks } from './village.js'
 import { villageMenu } from './district.js'
 import { expedition, blue, guardian, guides, tides, wardens, talent, tales } from './trials.js'
 import { afterStory } from './after.js'
 import { waterMenus } from './water.js'
-import { atPier, canCast, biteWindow, chapter, points as fisherRep } from './guild.js'
+import { atPier, canCast, biteWindow, points as fisherRep } from './guild.js'
 import { fishing, fishIcon } from './fishing.js'
 import { fishTypes } from './content.js'
 import { shoreMenu, byWater, onShore, returnLabel } from './shores.js'
@@ -22,9 +36,7 @@ import {
   armor,
   skills,
   questLines,
-  reveals,
   endings,
-  tasks,
   metals,
 } from './content.js'
 import {
@@ -53,7 +65,7 @@ import {
 import { Game } from './game.js'
 import { Painter, portrait, warmMaps } from './art.js'
 import { title, objective, objects, clamp, dist, roomId } from './world.js'
-import { openDB, save, valid } from './save.js'
+import { openDB, save, valid, flushed, sameProgress } from './save.js'
 import { icon, logo } from './icons.js'
 import { audio, sound } from './audio.js'
 const $ = (id) => document.getElementById(id)
@@ -76,6 +88,8 @@ try {
 let g,
   s,
   previous,
+  slots = Array.from({ length: 3 }, () => ({})),
+  slot = 0,
   stored,
   readOnly = false,
   placing = null,
@@ -141,7 +155,7 @@ function menu(title, draw, { story = '', fixed = false, keep = false } = {}) {
     '<section role="dialog" aria-modal="true" aria-label="' +
     title +
     '" class="panel"><header>' +
-    (story ? '<img alt="" src="' + portrait(story) + '">' : '') +
+    (story ? '<img alt="" src="' + portrait(story, story === 'pip' ? s?.hat : '', s?.hero) + '">' : '') +
     '<h2>' +
     title +
     '</h2>' +
@@ -233,14 +247,14 @@ function dialog(lines, done = close) {
       who = Object.keys(labels).find((k) => labels[k] === name)
     sound(240 + (name.charCodeAt(0) % 9) * 36)
     menu(
-      name,
+      personal(s, name),
       () =>
         scroll(
           '<p>' +
-            text +
+            personal(s, text) +
             '</p>' +
             btn(
-              i === lines.length - 1 ? 'Хорошо' : 'Дальше  ›',
+              i === lines.length - 1 ? 'Хорошо' : 'Дальше  ›  ' + (i + 1) + '/' + lines.length,
               () => {
                 if (++i === lines.length) {
                   close()
@@ -270,6 +284,16 @@ function swap() {
     busy = false
     dialog(
       [
+        ...(s.hero?.mark
+          ? [
+              [
+                'Второй Пип',
+                s.hero.mark === 'sun'
+                  ? 'Семь лучей! Ты всё ещё оставляешь Капле последний?'
+                  : 'А зачем ты написал моё имя на втором пироге?',
+              ],
+            ]
+          : []),
         ['Второй Пип', 'Пф-ф! Восемь лет под водой. Дай хоть шарф поносить.'],
         ['Пип', 'Моё отражение вылезло из пруда! И… бабушка, почему ты его обнимаешь?'],
         ['Бабушка', 'Ты же обещал, что я сама ему расскажу.'],
@@ -370,10 +394,25 @@ function victory(first) {
   $('placeName').textContent = title(s)
   const d = s.d
   if (first)
-    dialog(reveals[d], () => {
-      toast('+20 ракушек • +65 опыта')
-      if (d === 2) finale()
-    })
+    dialog(
+      [
+        ...victoryScene(s, d),
+        ...(d === 0 && keepsake(s)
+          ? [
+              [
+                'Пип',
+                'Между шестерёнками записка. «' +
+                  keepsake(s).place +
+                  '». Поищу там. В дневнике появилась просьба.',
+              ],
+            ]
+          : []),
+      ],
+      () => {
+        toast('+20 ракушек • +65 опыта')
+        if (d === 2) finale()
+      },
+    )
   else toast('Победа! Возвращение на причал')
 }
 function defeat(n) {
@@ -412,14 +451,14 @@ function finale() {
         .map(([label, txt], i) =>
           row(
             label,
-            txt + (i === 2 && miss.length ? ' Ещё нужны ' + miss.join(', ') + '.' : ''),
+            personal(s, txt) + (i === 2 && miss.length ? ' Ещё нужны ' + miss.join(', ') + '.' : ''),
             btn(
               'Выбрать',
               canEnd(s, i)
                 ? () =>
                     confirmBox(
                       label,
-                      txt,
+                      personal(s, txt),
                       () => {
                         if (!canEnd(s, i)) return
                         s.end = i
@@ -614,7 +653,67 @@ function walkTo(id) {
   close()
   g.towards(to)
 }
+function requests() {
+  let main = ''
+  if (s.zone === 'home') {
+    main +=
+      '<h3>Сходить в гости</h3>' +
+      ['tad', 'granny', 'smith', 'moss']
+        .filter((k) => g.objs.some((o) => o.type === k))
+        .map((k) =>
+          row(
+            labels[k],
+            {
+              tad: 'Лавка Хвостика',
+              smith: 'Рудная лавка',
+              granny: 'Зеркальце умений',
+              moss: 'Эстрада',
+            }[k],
+            btn('Идти', () => walkTo(k)),
+          ),
+        )
+        .join('')
+  }
+  if (s.village?.land && ['home', 'festival'].includes(s.zone)) {
+    main += '<h3>Новые тропинки</h3>'
+    for (const bank of banks.slice(0, s.village.land)) {
+      const stash = g.objs.filter((o) => o.x === bank.x)
+      main += row(
+        bank.name,
+        stash.map((o) => labels[o.type]).join(' · ') || 'Припасы собраны',
+        btn(
+          'Идти',
+          stash.length
+            ? () => {
+                close()
+                g.towards(stash[0])
+              }
+            : null,
+        ),
+      )
+    }
+  }
+  main += '<h3>Проекты жителей</h3>'
+  buildings
+    .slice(1)
+    .forEach(
+      (id, i) =>
+        (main += row(
+          labels[id],
+          s.built[id]
+            ? 'Готово'
+            : s.plans.includes(id)
+              ? 'Создай на причале'
+              : s.found.includes(relics[i])
+                ? 'Отнеси находку • ' + labels[npcs[i]]
+                : labels[relics[i]] + ' • ' + rooms[i][0],
+        )),
+    )
+
+  return main
+}
 function bag(tab = 0, keep = false) {
+  if (tab === 3) return diary()
   const tabs = ['Вещи', 'Крафт', 'Умения', 'Дневник']
   function redraw() {
     g.save()
@@ -648,7 +747,7 @@ function bag(tab = 0, keep = false) {
             full('Управлять слободой', () => visit('board'), true) +
             full(s.villageFrom === 'home' ? 'На причал' : 'На праздник', () => g.go(s.villageFrom))
         if (s.zone === 'home') main += full('Постройки · найти или перенести', projects, true)
-        main += full('Пип и Бусинка', friends)
+        main += full(playerName(s) + ' и Бусинка', friends)
         if (byWater(s)) {
           main += full('Гильдия рыбаков · ' + fisherRep(s) + ' ★', guild)
           if (g.objs.some((o) => o.type === 'boat' || o.type === 'yard'))
@@ -656,7 +755,7 @@ function bag(tab = 0, keep = false) {
           main += full('К мосткам', () => walkTo('fishing')) + full('Прогулки у воды', trails)
         }
         if (!Object.values(s.items).some(Boolean))
-          main += '<p>Здесь появятся находки. Нажми на задание, и Пип пойдёт к цели.</p>'
+          main += '<p>Здесь появятся находки. Нажми на задание, и герой пойдёт к цели.</p>'
         for (const [k, n] of Object.entries(s.items)) {
           if (!n || !Object.hasOwn(labels, k)) continue
           const slot = weapons.includes(k) ? 'hand' : armor.includes(k) ? 'wear' : ''
@@ -756,106 +855,6 @@ function bag(tab = 0, keep = false) {
             ),
           )
         })
-      } else {
-        let current =
-          (s.shoreFrom || s.villageFrom || s.zone) === 'festival'
-            ? 0
-            : s.zone === 'gate' || !s.hand
-              ? 1
-              : s.end >= 0
-                ? 6
-                : s.kills + 2
-        main =
-          '<p>' +
-          objective(g)[0] +
-          '</p>' +
-          (byWater(s)
-            ? full('Гильдия рыбаков · ' + fisherRep(s) + ' ★', guild) + full('Прогулки у воды', trails)
-            : '') +
-          row(
-            'Потерянный поплавок',
-            canFish(s)
-              ? '✓ Рыбалка открыта'
-              : s.gates.includes('float')
-                ? 'Отнеси поплавок Плюху'
-                : 'Дед Плюх ждёт в Заводи светлячков',
-          ) +
-          row(
-            'Морские звёздочки',
-            s.gates.includes('crown')
-              ? '✓ Жемчужная корона'
-              : 'Ракушечный пляж · ' +
-                  ['starA', 'starB', 'starC'].filter((k) => s.gates.includes(k)).length +
-                  '/3',
-          ) +
-          '<h3>История Пипа</h3>' +
-          tasks
-            .map((v, i) =>
-              row(
-                (i < current ? '✓ ' : i === current ? '→ ' : '') + v,
-                [
-                  'Отнеси пироги и спой',
-                  'Спаси Хвостика и сделай жезл',
-                  ...areas,
-                  'Поговори у колокола на причале',
-                ][i],
-              ),
-            )
-            .join('')
-        if (s.zone === 'home') {
-          main +=
-            '<h3>Сходить в гости</h3>' +
-            ['tad', 'granny', 'smith', 'moss']
-              .filter((k) => g.objs.some((o) => o.type === k))
-              .map((k) =>
-                row(
-                  labels[k],
-                  {
-                    tad: 'Лавка Хвостика',
-                    smith: 'Рудная лавка',
-                    granny: 'Зеркальце умений',
-                    moss: 'Эстрада',
-                  }[k],
-                  btn('Идти', () => walkTo(k)),
-                ),
-              )
-              .join('')
-        }
-        if (s.village?.land && ['home', 'festival'].includes(s.zone)) {
-          main += '<h3>Новые тропинки</h3>'
-          for (const bank of banks.slice(0, s.village.land)) {
-            const stash = g.objs.filter((o) => o.x === bank.x)
-            main += row(
-              bank.name,
-              stash.map((o) => labels[o.type]).join(' · ') || 'Припасы собраны',
-              btn(
-                'Идти',
-                stash.length
-                  ? () => {
-                      close()
-                      g.towards(stash[0])
-                    }
-                  : null,
-              ),
-            )
-          }
-        }
-        main += '<h3>Проекты жителей</h3>'
-        buildings
-          .slice(1)
-          .forEach(
-            (id, i) =>
-              (main += row(
-                labels[id],
-                s.built[id]
-                  ? 'Готово'
-                  : s.plans.includes(id)
-                    ? 'Создай на причале'
-                    : s.found.includes(relics[i])
-                      ? 'Отнеси находку • ' + labels[npcs[i]]
-                      : labels[relics[i]] + ' • ' + rooms[i][0],
-              )),
-          )
       }
       return (
         '<div class="tabs">' +
@@ -906,7 +905,7 @@ function locate(id) {
   g.focusUntil = g.t + 9
   g.towards({ x: o.x + (o.x < 12 ? 1.35 : -1.35), y: o.y })
   g.fx('pulse', o, 1)
-  toast(labels[id] + ' · Пип идёт к постройке')
+  toast(labels[id] + ' · ' + playerName(s) + ' идёт к постройке')
 }
 function startBuild(id) {
   close()
@@ -994,7 +993,17 @@ function settings() {
           ),
         )
         .join('') +
+        (active ? heroActions() : '') +
         full('Установить на телефон', install) +
+        '<small class="version">Сборка · ' +
+        release.slice(0, 8) +
+        '</small>' +
+        full('Проверить обновления', () => checkUpdate(toast)) +
+        (slots[slot].legacy
+          ? full('Скачать копию до выбора героя', () =>
+              download(slots[slot].legacy, 'underpond-original.json'),
+            )
+          : '') +
         full('Загрузить сохранение из файла', importFile) +
         (active || stored ? full('Скачать сохранение', exportFile) : '') +
         (previous
@@ -1007,16 +1016,7 @@ function settings() {
               ),
             )
           : '') +
-        (active || stored
-          ? full('Новая игра', () =>
-              confirmBox(
-                'Начать заново',
-                'Текущее прохождение будет заменено.',
-                () => begin(fresh()),
-                settings,
-              ),
-            )
-          : '') +
+        (active || stored ? full('Герои · новая игра', selectSlot) : '') +
         full('Готово', close, true),
     ),
   )
@@ -1024,7 +1024,11 @@ function settings() {
 function help() {
   menu('Как играть', () =>
     scroll(
-      '<p>Ты — Пип, маленький лягушонок в жёлтом шарфе. Сегодня твой день рождения!</p>' +
+      '<p>Ты — лягушонок в жёлтом шарфе. Сегодня твой день рождения!</p>' +
+        row(
+          'Дневник · J',
+          'Книжка под кнопкой паузы открывает записи, просьбы и атлас. На мостках загляни в рюкзак. В меню привала можно сменить сложность истории.',
+        ) +
         row(
           'Движение',
           'Веди джойстик, коснись места или нажми на задание. На компьютере работают WASD и стрелки.',
@@ -1040,7 +1044,7 @@ function help() {
         ) +
         row(
           'Друзья · P',
-          'Нажми на портрет Пипа. Подружись с Бусинкой и пой с ней на кувшинках. В гардеробе можно примерить шапки.',
+          'Нажми на свой портрет. Подружись с Бусинкой и пой с ней на кувшинках. В гардеробе можно примерить шапки.',
         ) +
         row(
           'Лодка и гильдия',
@@ -1067,6 +1071,8 @@ function pause() {
         title(s) +
         '</p>' +
         full('Продолжить', close, true) +
+        full('Дневник', diary) +
+        heroActions() +
         (s.zone === 'meadow'
           ? full('Управлять слободой', () => visit('board')) +
             full(s.villageFrom === 'home' ? 'На причал' : 'На праздник', () => g.go(s.villageFrom))
@@ -1089,9 +1095,12 @@ function pause() {
   )
 }
 function exportFile() {
+  download(active ? s : stored, 'underpond.json')
+}
+function download(data, filename) {
   const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(active ? s : stored)], { type: 'application/json' }))
-  a.download = 'underpond.json'
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }))
+  a.download = filename
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
@@ -1131,7 +1140,8 @@ function warning(txt) {
   $('warning').textContent = txt
   $('warning').hidden = false
 }
-let latestLevel = 0
+let latestLevel = 0,
+  saveError = false
 function persist(state) {
   if (active && state.level > latestLevel && latestLevel > 0) {
     sound('loot')
@@ -1141,15 +1151,52 @@ function persist(state) {
   }
   latestLevel = state.level
   stored = state
-  if (!readOnly) save(state, () => warning('Не удалось сохранить. Скачай прогресс в настройках.'))
+  const record = slots[slot]
+  if (record.current && !sameProgress(record.current, state)) {
+    previous = record.previous = record.current
+    if (!record.current.hero && state.hero) record.legacy = record.current
+  }
+  record.current = structuredClone(state)
+  record.corrupt = false
+  $('journal').classList.toggle('unread', !!state.hero && history(state).length > (state.hero.read || 0))
+  if (!readOnly)
+    save(
+      state,
+      () => {
+        saveError = true
+        warning('Не удалось сохранить. Скачай прогресс в настройках.')
+      },
+      slot,
+    )
 }
-const ui = { after, dialog, toast, opts, sound, enter, guide, visit, map, swap, victory, defeat, persist }
+const ui = {
+  choosePie,
+  after,
+  dialog,
+  toast,
+  opts,
+  sound,
+  enter,
+  guide,
+  visit,
+  map,
+  swap,
+  victory,
+  defeat,
+  persist,
+}
 function showPlay() {
   $('play').disabled = false
+  $('saves').hidden = !stored
+  if (stored) $('saves').innerHTML = idCard(stored) + '<b>Герои ›</b>'
   $('play').innerHTML = icon('play') + (stored ? 'Продолжить' : 'Начать игру')
 }
-function begin(data) {
+function begin(data, selected = slot) {
   close()
+  slot = selected
+  lag = 0
+  previous = slots[slot].previous
+  levelNotice = ''
   cancelBuild()
   s = structuredClone(data)
   latestLevel = s.level
@@ -1162,9 +1209,15 @@ function begin(data) {
   g.save()
   $('placeName').textContent = title(s)
   if (g.boss) enter()
-  if (s.zone === 'festival' && !s.step) toast('Коснись пирогов или нажми на задание')
+  else if (!s.hero && !s.gates.includes('heroLater')) legacyIntro()
+  else if (s.zone === 'festival' && s.hero && s.step === 1 && !s.hero.mark) choosePie()
+  else if (s.zone === 'festival' && !s.step) toast(playerName(s) + ', забери два пирога у воды!')
 }
-$('play').onclick = () => begin(stored || fresh())
+$('play').onclick = () => (stored ? begin(stored) : newHero(slot))
+$('saves').onclick = selectSlot
+$('journal').onclick = () => {
+  if (playable()) diary()
+}
 $('audio').onclick = () => {
   opts.mute = !opts.mute
   apply()
@@ -1246,6 +1299,7 @@ window.addEventListener('keydown', (e) => {
   if (k === 'KeyE') g.action()
   if (k === 'KeyQ') g.croak()
   if (k === 'KeyB') bag()
+  if (k === 'KeyJ') diary()
   if (k === 'KeyF') openLake()
   if (k === 'KeyP') friends()
   if (playable()) held.add(k)
@@ -1272,6 +1326,9 @@ function actionLabel(k) {
   if (g.mining) return 'Добыча'
   if (g.enemies.length) return 'Чары'
   if (!k) return 'К цели'
+  if (k === 'keepsake') return 'Изучить'
+  if (k.startsWith('shortcut'))
+    return s.hero.role === 'maker' && s.hero.routes.includes(s.zone) ? 'Перейти' : profession(s).action
   if (k === 'meadow' || k === 'board') return 'Слобода'
   if (k.startsWith('lot')) return 'Строить'
   if (k === 'back' && s.zone === 'meadow') return 'Назад'
@@ -1298,10 +1355,12 @@ function actionLabel(k) {
 let lastFace
 function refresh() {
   $('fishButton').hidden = placing !== null || !byWater(s) || !canCast(g)
-  const id = (s.hat || 'plain') + s.end + blue(s)
+  $('journal').hidden = placing !== null || !$('fishButton').hidden
+  const id = (s.hat || 'plain') + s.end + blue(s) + s.hero?.skin + s.hero?.role + playerName(s)
   if (lastFace !== id) {
     lastFace = id
-    $('face').src = portrait(blue(s) ? 'twin' : 'pip', s.hat)
+    $('face').src = portrait(blue(s) ? 'twin' : 'pip', s.hat, s.hero)
+    $('vitals').setAttribute('aria-label', playerName(s) + ' и Бусинка')
   }
   let txt = objective(g)[0]
   hudText('quest', icon('star') + txt)
@@ -1331,7 +1390,7 @@ function refresh() {
     )
   }
   $('action').lastElementChild.textContent = actionLabel(g.nearest?.type)
-  $('hop').classList.toggle('wait', g.hopcd > 0)
+  $('hop').classList.toggle('wait', g.hopcd > 0 && !(s.hero?.role === 'scout' && g.jump > 0 && !g.rebound))
   $('croak').classList.toggle('wait', g.cd > 0)
 }
 let last = 0,
@@ -1378,6 +1437,8 @@ async function init() {
     )
   try {
     const data = await openDB()
+    slots = data.slots
+    slot = data.selected
     stored = data.current
     previous = data.previous
     if (data.corrupt)
@@ -1386,38 +1447,214 @@ async function init() {
         () =>
           scroll(
             (previous ? full('Открыть резервную копию', () => begin(previous), true) : '') +
-              full('Начать заново', () => begin(fresh())),
+              full('Начать заново', () => newHero(slot)),
           ),
         { fixed: true },
       )
   } catch {
+    saveError = true
     warning('Нет доступа к памяти. Скачай прогресс в настройках.')
   }
   showPlay()
-  if ('serviceWorker' in navigator) {
-    const workers = navigator.serviceWorker
-    let hasVersion = !!workers.controller
-    workers.addEventListener('controllerchange', () => {
-      if (!hasVersion) {
-        hasVersion = true
-        return
+  startUpdates({
+    atStart: () => !active && layer.hidden,
+    toast,
+    apply: async () => {
+      if (busy || !layer.hidden || placing) return toast('Закрой меню и закончи действие перед обновлением.')
+      if (active) {
+        if (readOnly || saveError) return toast('Скачай сохранение в настройках перед обновлением.')
+        g.save()
+        busy = true
+        await flushed()
+        if (saveError) {
+          busy = false
+          return
+        }
       }
-      // Never interrupt a running game or discard a save import.
-      if (!active && layer.hidden) location.reload()
-      else toast('Обновление готово. Перезагрузи игру после сохранения.')
-    })
-    workers
-      .register('./sw.js', { updateViaCache: 'none' })
-      .then((registration) => {
-        let lastCheck = Date.now()
-        document.addEventListener('visibilitychange', () => {
-          if (!document.hidden && Date.now() - lastCheck > 60000) {
-            lastCheck = Date.now()
-            registration.update().catch(() => {})
-          }
-        })
-      })
-      .catch(() => {})
-  }
+      location.reload()
+    },
+  })
 }
 init()
+
+function diary() {
+  dismissNotice()
+  if (s.hero) {
+    const read = history(s).length
+    if (s.hero.read !== read) {
+      s.hero.read = read
+      g.save()
+    }
+  }
+  showJournal(g, {
+    menu,
+    scroll,
+    full,
+    btn,
+    row,
+    close,
+    dialog,
+    guide,
+    walkTo,
+    bag,
+    friends,
+    trails,
+    guild,
+    adopt,
+    requests,
+    portrait,
+    visit,
+  })
+}
+function choosePie() {
+  const job = profession(s)
+  const pickMark = (mark) => {
+    if (!markPie(s, mark)) return
+    g.save()
+    sound('loot')
+    dialog(
+      [
+        ['Пип', job.clue],
+        [
+          'Капля',
+          mark === 'sun'
+            ? 'Ты рисуешь шесть лучиков, а я добавлю седьмой. Если пирог уплывёт, свой рисунок я узнаю!'
+            : 'Подписано! Только почему в воде уже видно твоё имя? Я ещё не опустила пирог.',
+        ],
+      ],
+      () => toast('Новая запись в дневнике'),
+    )
+  }
+  menu(
+    'Два пирога',
+    () =>
+      scroll(
+        '<p>«' +
+          playerName(s) +
+          ', давай пометим второй пирог! Каждый год он куда-то девается».</p>' +
+          full('Подписать · ' + playerName(s), () => pickMark('name'), true) +
+          full('Нарисовать солнце', () => pickMark('sun')),
+      ),
+    { story: 'dot', fixed: true },
+  )
+}
+function heroActions() {
+  if (!s.hero) return full('Выбрать героя', adopt, true)
+  return (
+    full(
+      'Сложность · ' + difficulties[mode(s)].name,
+      s.zone === 'arena'
+        ? null
+        : () => {
+            difficultyMenu(
+              s,
+              { menu, scroll, btn, row, full },
+              (value) => {
+                if (setMode(s, value)) {
+                  g.save()
+                  sound('loot')
+                }
+                pause()
+              },
+              pause,
+            )
+          },
+    ) + (s.zone === 'arena' ? '<small>На арене действует сложность круга.</small>' : '')
+  )
+}
+function legacyIntro() {
+  menu(
+    'Твоя история',
+    () =>
+      scroll(
+        '<p>На причале появились три новых класса. Можно выбрать имя и облик, сохранив все постройки, вещи и задания.</p>' +
+          full('Выбрать героя', adopt, true) +
+          full('Пока играть за Пипа', () => {
+            s.gates.push('heroLater')
+            g.save()
+            close()
+            toast('Выбор героя доступен в дневнике')
+          }),
+      ),
+    { fixed: true },
+  )
+}
+function adopt() {
+  if (s.hero) return
+  chooseHero(
+    { menu, scroll, full, opts, sound },
+    (draft) => {
+      const original = structuredClone(s)
+      if (!createHero(s, draft)) return
+      slots[slot].legacy = original
+      const discovered = g.objs.filter((o) => !o.hidden).map((o) => o.key)
+      g.objs = objects(s)
+      for (const o of g.objs) if (discovered.includes(o.key)) o.hidden = false
+      close()
+      g.save()
+      if (s.zone === 'festival' && s.step === 1 && !s.hero.mark) choosePie()
+      else toast(playerName(s) + ' · ' + profession(s).name)
+    },
+    s,
+  )
+}
+function newHero(index) {
+  chooseHero({ menu, scroll, full, opts, sound }, (draft) => {
+    const state = fresh()
+    if (!createHero(state, draft)) return
+    const play = () => begin(state, index)
+    if (slots[index].current || slots[index].corrupt)
+      confirmBox(
+        'Заменить историю?',
+        'Будет заменено прохождение № ' +
+          (index + 1) +
+          ' · ' +
+          playerName(slots[index].current) +
+          '. Остальные герои останутся.',
+        play,
+        selectSlot,
+      )
+    else play()
+  })
+}
+function selectSlot() {
+  menu('Мои герои', () =>
+    scroll(
+      slots
+        .map(({ current, corrupt }, i) => {
+          if (!current)
+            return full(
+              (corrupt ? 'Повреждённая история' : 'Новый герой') + ' · ' + (i + 1),
+              () => newHero(i),
+              !corrupt,
+            )
+          return (
+            '<div class="savedHero"><div>' +
+            idCard(current) +
+            '</div><small>' +
+            difficulties[mode(current)].name +
+            ' · ' +
+            objectiveSummary(current) +
+            '</small>' +
+            '<div class="turns">' +
+            btn('Новая игра', () => newHero(i)) +
+            btn(
+              i === slot ? 'Продолжить' : 'Играть',
+              () => {
+                if (active && i === slot) close()
+                else begin(current, i)
+              },
+              'sun',
+            ) +
+            '</div></div>'
+          )
+        })
+        .join('') +
+        '<small>Три независимых прохождения на этом устройстве. Копию выбранной истории можно скачать в настройках.</small>',
+    ),
+  )
+}
+function objectiveSummary(data) {
+  const pages = history(data)
+  return pages.at(-1).title
+}

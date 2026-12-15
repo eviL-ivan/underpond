@@ -4,6 +4,12 @@
 
 ## Play
 
+On first launch, choose a name, one of four appearances, a class and the story difficulty. The scout (Следопыт) can queue a second jump in the air. The maker (Мастер) mines faster and builds permanent bridges. The singer (Певчий) has a longer echo and a wider search radius. Try the shortcuts in Firefly Cove and the quarry.
+
+Open the red book with J or use Рюкзак → Дневник. История contains illustrated scenes, your choices and a button to walk to the current objective. Просьбы tracks local errands and Атлас records places, catches, victories and accessories. The mark on the second pie changes the conversation at the bell and a later discovery in the archive.
+
+Change story difficulty during a rest in Привал. The first mill victory fixes a clue to explore even if you later change difficulty. Arena settings are independent.
+
 Tap a destination or drag the stick. Tap the active quest to walk to a marked object. The gold button interacts with objects, starts mining, or casts a spell. Hold it in a fight. Hop to avoid a marked area and croak to leave an echo. The echo can hold plates, distract enemies and reveal hidden ore.
 
 On desktop use WASD or the arrow keys to walk, Space to hop, E to interact, Q to croak, B for the backpack, P for Pip's outfits and companion, F to fish and Escape to pause.
@@ -27,7 +33,7 @@ Enter Цветочная слобода through the flower arch or the backpack 
 - The observatory predicts travelling merchants and recalls dispersed schools. The bakery reduces berry costs and the greenhouse grows berries between outings.
 - Build Болотце with two reeds and six shells. Tap Ква! or press Space when the star lights up. Six beats in a single dance earn a hat and a one-time gold reward. No sound is required.
 
-Progress is local to the browser. Download a save from settings before moving to another device. The shipped build caches the complete game after the first successful online load. Settings include music, reduced movement, larger text, left-handed controls and extra reaction time.
+Progress is local to the browser. The hero card above Продолжить switches between three independent stories. Older saves can add a character once without losing progress. Settings also provide the original pre-selection save as a download. The version in settings identifies the loaded build. Use Проверить обновления to check for a new version. When the game is open, close any menu and tap Обновить игру to save and switch builds. Download a save from settings before moving to another device. The shipped build caches the complete game after the first successful online load. Settings include music, reduced movement, larger text, left-handed controls and extra reaction time.
 
 ## Run locally
 
@@ -44,6 +50,6 @@ Read the [Russian design plan for the next chapter](docs/underpond-next.md) for 
 
 ## Project guide
 
-The Russian dialogue and item tables live in `content.js`. The progression and trading rules are in `rules.js`. Room layouts and quest hints live in `world.js`. The game simulation and Canvas renderer are separate in `game.js` and `art.js`. The fishing state machine and view are in `fishing.js`. The fleet, guild and voyages are in `guild.js` and `water.js`. The arena is in `trials.js` and `after.js`. Hamlet rules and menus are in `village.js` and `district.js`. Optional shore routes and dialogue live in `shores.js`. Companion rules and the song are in `companion.js` and `friends.js`. Browser controls, menus and persistence are in `main.js` and `save.js`.
+Character data and creation are in `hero.js` and `hero-ui.js`. Journal pages use `journal.js`, and `captions.js` handles landmark label anchoring and fading. The Russian dialogue and item tables live in `content.js`. The progression and trading rules are in `rules.js`. Room layouts and quest hints live in `world.js`. The game simulation and Canvas renderer are separate in `game.js` and `art.js`. The fishing state machine and view are in `fishing.js`. The fleet, guild and voyages are in `guild.js` and `water.js`. The arena is in `trials.js` and `after.js`. Hamlet rules and menus are in `village.js` and `district.js`. Optional shore routes and dialogue live in `shores.js`. Companion rules and the song are in `companion.js` and `friends.js`. Browser controls, menus and persistence are in `main.js` and `save.js`.
 
 The game uses an original set of pixel sprites and locally bundled illustrations. The [art direction notes](docs/art-direction.txt) include the prompts for the generated backgrounds. Nunito is distributed with its [font license](assets/Nunito-LICENSE.txt).

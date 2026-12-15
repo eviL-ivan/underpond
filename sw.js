@@ -6,7 +6,7 @@ if (files.length > 1) {
     event.waitUntil(
       caches
         .open(version)
-        .then((cache) => cache.addAll(files))
+        .then((cache) => cache.addAll(files.map((file) => new Request(file, { cache: 'reload' }))))
         .then(() => self.skipWaiting()),
     )
   })

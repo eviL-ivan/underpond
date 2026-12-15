@@ -1,0 +1,385 @@
+import {
+  archiveMemory,
+  difficulties,
+  explored,
+  locations,
+  placeId as placeForGame,
+  mode,
+  keepsake,
+  profession,
+  playerName,
+  personal,
+  pieMemory,
+  routes,
+} from './hero.js'
+import { blue, tales, talent } from './trials.js'
+import { labels, reveals, endings, bosses, fishTypes } from './content.js'
+import { objective } from './world.js'
+import { canFish } from './rules.js'
+import { byWater } from './shores.js'
+import { points, chapter } from './guild.js'
+import { hearts, outfits } from './companion.js'
+import { fishIcon } from './fishing.js'
+
+export function victoryScene(s, i) {
+  const lines = [...reveals[i]]
+  const note = archiveMemory(s)
+  if (i === 1 && note) lines.splice(2, 0, note)
+  return lines
+}
+export function history(s) {
+  const role = profession(s),
+    past = explored(s)
+  const rows = [
+    {
+      title: 'Два пирога',
+      art: 'village',
+      text:
+        role?.clue || 'Бабушка каждый год печёт два пирога. День рождения только у меня. Для кого же второй?',
+    },
+  ]
+  if (s.step >= 1 || s.gates.includes('rescue') || s.kills) {
+    const signed = s.hero?.mark === 'name',
+      sun = s.hero?.mark === 'sun'
+    rows.push({
+      title: sun ? 'Седьмой лучик' : signed ? 'Две подписи' : 'Пирог у воды',
+      art: 'pond',
+      text:
+        s.step >= 3 || s.kills
+          ? pieMemory(s)
+          : sun
+            ? 'Мы с Каплей нарисовали солнце. Она дорисовала кривой седьмой лучик. Теперь свой пирог я узнаю где угодно.'
+            : signed
+              ? 'Я подписал второй пирог. Капля сказала, что теперь его не перепутаешь.'
+              : 'У меня в лапках два тёплых пирога. Один для меня, второй пока останется у воды.',
+    })
+  }
+  if (s.step === 3 || s.kills || s.gates.includes('rescue')) {
+    rows.push({
+      title: 'Голос из воды',
+      art: 'mirror',
+      text: 'Отражение вылезло из пруда и попросило мой шарф. Бабушка бросилась его обнимать. Откуда она его знает?',
+    })
+  }
+  if (past.includes('home'))
+    rows.push({
+      title: 'На другом берегу',
+      art: 'dock',
+      text: 'Здесь даже дождь звучит иначе. Хвостик показал мне, где найти камыш и камни. Из трубы на берегу слышен голос бабушки.',
+    })
+  if (s.hand)
+    rows.push({
+      title: 'Первые чары',
+      art: 'quarry',
+      text: 'В моих лапках теперь светится медь. У переправы ждёт дорога к мельнице.',
+    })
+  for (let i = 0; i < s.kills; i++) {
+    const answer = i === 1 ? archiveMemory(s)?.[1] : ''
+    rows.push({
+      title: ['Восемь свечей', 'Два письма', 'Последняя нота'][i],
+      art: ['mill', 'archive', 'tower'][i],
+      text: [
+        'На каждой свечке следы зубов. Я тоже всегда их грызу. Бабушка слышит меня через трубу, но про второй пирог снова молчит.',
+        'Восемь вёсен назад один из нас провалился под лёд, а на берег выбралось его отражение. Я. ' +
+          (answer || 'Бабушка всё это время любила нас обоих.'),
+        'Впервые за восемь лет под водой воцарилась тишина. ' +
+          (role?.answer || 'Мы с братом одновременно ответили Капле.'),
+      ][i],
+      lines: victoryScene(s, i),
+    })
+  }
+  if (s.end >= 0)
+    rows.push({
+      title: endings[s.end][0],
+      art: 'dock',
+      text: personal(s, endings[s.end][2]),
+      lines: [
+        ['Капля', endings[s.end][2]],
+        ['Пип', tales[s.end][1]],
+      ],
+    })
+  if (s.depths?.wins) rows.push({ title: tales[s.end][0], art: 'arena', text: tales[s.end][2] })
+  const lead = keepsake(s)
+  if (lead && s.gates.includes('keepsake'))
+    rows.push({ title: lead.name, art: locations[lead.zone][1], text: lead.story })
+  return rows
+}
+const sun =
+  '<svg aria-hidden="true" viewBox="0 0 42 39"><path d="M1 4L38 1l3 34-37 3z" fill="#fff5ce" stroke="#97512c"/><circle cx="21" cy="20" r="7" stroke="#b65626" fill="#ffbf3e" stroke-width="2"/><path d="M21 5v4m9 4 3-3m-1 12 4 1M26 30l1 3M15 30l-2 3M10 19l-4 1m8-8-4-1 1-3" stroke="#e97832" fill="none" stroke-width="2.5" stroke-linecap="round"/></svg>'
+
+export function showJournal(
+  g,
+  {
+    menu,
+    scroll,
+    full,
+    btn,
+    row,
+    close,
+    dialog,
+    guide,
+    walkTo,
+    bag,
+    friends,
+    trails,
+    guild,
+    adopt,
+    requests,
+    portrait,
+    visit,
+  },
+) {
+  const s = g.s,
+    job = profession(s),
+    lead = keepsake(s),
+    places = explored(s),
+    entries = history(s)
+  let tab = 0,
+    page = entries.length - 1
+  const has = (k) => s.gates.includes(k)
+  const go = (fn) => () => {
+    close()
+    fn()
+  }
+  const link = (id) => (g.objs.some((o) => o.type === id && !o.hidden) ? btn('Идти', () => walkTo(id)) : '')
+  function story() {
+    const item = entries[page],
+      mark = s.hero?.mark
+    const souvenir = mark === 'sun' ? sun : mark === 'name' ? '<em>' + playerName(s) + '</em>' : ''
+    const ribbon =
+      page === 1 && mark
+        ? '<div class="souvenir">' +
+          souvenir +
+          (mark === 'sun' ? 'Салфетка Капли' : 'Обёртка с моей подписью') +
+          '</div>'
+        : ''
+    const [goal] = objective(g)
+    const archived = entries
+      .map((it, i) =>
+        btn(
+          i + 1 + ' · ' + it.title,
+          () => {
+            page = i
+            open()
+          },
+          i === page ? 'chosen' : '',
+        ),
+      )
+      .reverse()
+      .join('')
+    return (
+      '<div class="chapterArt" style="background-image:url(assets/' +
+      item.art +
+      '.webp)"><span>' +
+      (page + 1) +
+      ' / ' +
+      entries.length +
+      '</span><h3>' +
+      item.title +
+      '</h3></div>' +
+      '<p class="inkEntry">' +
+      item.text +
+      '</p>' +
+      ribbon +
+      (item.lines ? full('Вспомнить разговор', () => dialog(item.lines, open)) : '') +
+      (entries.length > 1
+        ? '<div class="turns">' +
+          btn(
+            '‹ Раньше',
+            page
+              ? () => {
+                  page--
+                  open()
+                }
+              : null,
+          ) +
+          btn(
+            'Дальше ›',
+            page < entries.length - 1
+              ? () => {
+                  page++
+                  open()
+                }
+              : null,
+          ) +
+          '</div>'
+        : '') +
+      '<div class="nextStep"><small>Сейчас · ' +
+      locations[placeForGame(s)][0] +
+      '</small>' +
+      full(goal, go(guide), true) +
+      '</div>' +
+      (entries.length > 1
+        ? '<details><summary>Все записи · ' +
+          entries.length +
+          '</summary><div class="archiveList">' +
+          archived +
+          '</div></details>'
+        : '') +
+      (s.end >= 0 ? '<p>' + talent(s) + '</p>' : '') +
+      (lead ? row(lead.name, has('keepsake') ? '✓ В дневнике' : lead.place, link('keepsake')) : '') +
+      (job ? row(job.pack, job.bio) : full('Выбрать героя для этой истории', adopt, true))
+    )
+  }
+  function errands() {
+    const bank = byWater(s)
+    return (
+      (lead
+        ? row(
+            lead.name,
+            has('keepsake') ? '✓ Находка в дневнике' : 'Осмотри место · ' + lead.place,
+            link('keepsake'),
+          )
+        : '') +
+      (job
+        ? row(
+            job.trail,
+            'Заводь и каменоломня · ' + s.hero.routes.length + '/2',
+            routes[s.zone] ? link('shortcut0') : '',
+          )
+        : '') +
+      row(
+        'Бусинка',
+        hearts(s) === 4 ? '✓ Лучшие друзья' : 'Дружба · ' + hearts(s) + '/4',
+        btn('В гости', friends),
+      ) +
+      row(
+        'Потерянный поплавок',
+        canFish(s)
+          ? '✓ Рыбалка открыта'
+          : has('float')
+            ? 'Отнеси поплавок Плюху'
+            : has('ripple')
+              ? 'Подбери поплавок'
+              : has('plop')
+                ? 'Квакни у звонкого камыша'
+                : 'Найди Плюха в Заводи',
+        canFish(s)
+          ? ''
+          : s.zone === 'glade'
+            ? link(has('float') ? 'angler' : has('ripple') ? 'float' : has('plop') ? 'rushes' : 'angler')
+            : bank
+              ? btn('К воде', trails)
+              : '',
+      ) +
+      row(
+        'Гильдия рыбаков · ' + points(s) + ' ★',
+        [
+          'Найди Плюха',
+          'Поймай рыбу',
+          'Распутай сеть',
+          'Найди Искорку',
+          s.guild?.ending === 'garden' ? '✓ Водный сад' : '✓ Путь к маяку',
+        ][chapter(s)],
+        bank ? btn('Гильдия', guild) : '',
+      ) +
+      row(
+        'Морские звёздочки',
+        has('crown')
+          ? '✓ Жемчужная корона'
+          : 'Ракушечный пляж · ' + ['starA', 'starB', 'starC'].filter(has).length + '/3',
+        s.zone === 'beach' ? link('crab') : bank && !has('crown') ? btn('К воде', trails) : '',
+      ) +
+      row(
+        'Цветочная слобода',
+        s.village
+          ? 'Построек · ' + Object.keys(s.village.houses).length + '/6 · Танец ' + s.village.best + '/8'
+          : 'Построй болотце и собери хор',
+        s.zone === 'meadow' ? btn('Открыть', () => visit('board')) : link('meadow'),
+      ) +
+      requests()
+    )
+  }
+  function atlas() {
+    const fish = fishTypes.filter((id) => s.catchbook?.[id]?.total)
+    const owned = outfits.filter(([id, , , unlock]) => id !== 'plain' && unlock(s))
+    return (
+      '<h3>Открытые места · ' +
+      places.length +
+      '/' +
+      Object.keys(locations).length +
+      '</h3><div class="atlasGrid">' +
+      places
+        .map(
+          (id) =>
+            '<div style="background-image:url(assets/' +
+            locations[id][1] +
+            '.webp)"><span>' +
+            (placeForGame(s) === id ? '◆ ' : '') +
+            locations[id][0] +
+            '</span></div>',
+        )
+        .join('') +
+      '</div>' +
+      (byWater(s) ? full('Прогулки у воды', trails) : '') +
+      '<h3>Рыбы · ' +
+      fish.length +
+      '/' +
+      fishTypes.length +
+      '</h3>' +
+      (fish
+        .map((id) =>
+          row(
+            fishIcon(id) + ' ' + labels[id],
+            s.catchbook[id].total + ' шт. · Рекорд ' + s.catchbook[id].best + ' г',
+          ),
+        )
+        .join('') || '<small>Первая пойманная рыбка появится здесь.</small>') +
+      '<h3>Победы · ' +
+      s.kills +
+      '/3</h3>' +
+      bosses
+        .slice(0, s.kills)
+        .map((k) => row(k, '✓ Пройдено'))
+        .join('') +
+      (s.depths
+        ? row('Арена отражений', 'Кругов · ' + s.depths.wins + ' · Побед · ' + s.depths.cleared)
+        : '') +
+      '<h3>Гардероб · ' +
+      owned.length +
+      '/' +
+      (outfits.length - 1) +
+      '</h3><div class="trinkets">' +
+      owned
+        .map(
+          ([id, n]) =>
+            '<span><img src="' + portrait(blue(s) ? 'twin' : 'pip', id, s.hero) + '" alt="">' + n + '</span>',
+        )
+        .join('') +
+      '</div>' +
+      full('К Бусинке и в гардероб', friends)
+    )
+  }
+  function open() {
+    menu(
+      'Дневник',
+      () =>
+        '<div class="bookOwner"><img alt="" src="' +
+        portrait(blue(s) ? 'twin' : 'pip', s.hat, s.hero) +
+        '"><div><strong>' +
+        playerName(s) +
+        (job ? ' · ' + job.name : '') +
+        '</strong><small>' +
+        difficulties[mode(s)].name +
+        (s.end >= 0 ? (blue(s) ? ' · Синий шарф' : ' · Жёлтый шарф') : ' · Глава I') +
+        '</small></div></div>' +
+        '<div class="bookTabs">' +
+        ['История', 'Просьбы', 'Атлас']
+          .map((name, i) =>
+            btn(
+              name,
+              () => {
+                tab = i
+                open()
+              },
+              tab === i ? 'sun' : '',
+            ),
+          )
+          .join('') +
+        '</div>' +
+        scroll([story, errands, atlas][tab]() + full('В рюкзак', () => bag())),
+    )
+    document.querySelector('#layer .panel').classList.add('notebook')
+  }
+  open()
+}

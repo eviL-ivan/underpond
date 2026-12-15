@@ -10,6 +10,7 @@
     <link rel="icon" href="./assets/icon-192.png" />
     <link rel="apple-touch-icon" href="./assets/icon-192.png" />
     <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./book.css" />
     <link rel="preload" as="image" href="assets/pond.webp" />
   </head>
   <body>
@@ -26,8 +27,11 @@
         ><button id="settings" aria-label="Настройки" data-icon="gear"></button>
       </div>
       <div class="startActions">
-        <button id="play" class="sun" disabled>Загрузка…</button
-        ><button id="help"><i data-icon="book"></i>Как играть</button>
+        <button id="saves" hidden></button>
+        <div class="startButtons">
+          <button id="play" class="sun" disabled>Загрузка…</button
+          ><button id="help"><i data-icon="book"></i>Как играть</button>
+        </div>
       </div>
     </main>
     <section id="hud" hidden>
@@ -41,6 +45,7 @@
         <button id="bag" aria-label="Рюкзак" data-icon="bag"></button
         ><button id="pause" aria-label="Пауза" data-icon="pause"></button>
       </div>
+      <button id="journal" hidden aria-label="Дневник" data-icon="book"></button>
       <button id="fishButton" hidden aria-label="Рыбалка"></button>
       <div id="health"></div>
       <div id="placeName"></div>
@@ -54,6 +59,7 @@
     </section>
     <div id="layer" hidden></div>
     <div id="notice" role="status"></div>
+    <button id="updateReady" hidden>Обновить игру</button>
     <div id="warning" hidden></div>
     <script type="module" src="./main.js"></script>
   </body>

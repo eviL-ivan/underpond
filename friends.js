@@ -1,3 +1,4 @@
+import { playerName } from './hero.js'
 import { blue } from './trials.js'
 import { hearts, outfits, bond, newSong, sing, positionBuddy } from './companion.js'
 import { objects } from './world.js'
@@ -20,7 +21,7 @@ export function openFriends(g, { menu, scroll, full, btn, close, icon, sound, op
   }
   function dress() {
     menu(
-      'Гардероб Пипа',
+      'Гардероб',
       () =>
         scroll(
           '<div class="wardrobe">' +
@@ -30,7 +31,7 @@ export function openFriends(g, { menu, scroll, full, btn, close, icon, sound, op
                   wearing = (s.hat || 'plain') === id
                 return btn(
                   '<img alt="" src="' +
-                    portrait(blue(s) ? 'twin' : 'pip', id) +
+                    portrait(blue(s) ? 'twin' : 'pip', id, s.hero) +
                     '"><strong>' +
                     name +
                     '</strong><span>' +
@@ -56,7 +57,7 @@ export function openFriends(g, { menu, scroll, full, btn, close, icon, sound, op
   }
   function profile() {
     const b = s.bead
-    menu('Пип и Бусинка', () => {
+    menu(playerName(s) + ' и Бусинка', () => {
       let html = picture
       if (!b) {
         const here = ['home', 'festival'].includes(s.zone)
@@ -121,7 +122,7 @@ export function openFriends(g, { menu, scroll, full, btn, close, icon, sound, op
             (s.zone === 'festival' ? 'на празднике.' : 'у воды на причале.') +
             '</small>'
       }
-      return scroll(html + full('Гардероб Пипа', dress))
+      return scroll(html + full('Гардероб', dress))
     })
   }
   function play() {

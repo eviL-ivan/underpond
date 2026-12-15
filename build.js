@@ -6,11 +6,17 @@ const files = [
   'game.webmanifest',
   'style.css',
   'main.js',
+  'hero.js',
+  'hero-ui.js',
+  'journal.js',
+  'book.css',
+  'updates.js',
   'district.js',
   'village.js',
   'icons.js',
   'audio.js',
   'art.js',
+  'captions.js',
   'passages.js',
   'game.js',
   'trials.js',
@@ -25,7 +31,9 @@ const files = [
   'save.js',
   'content.js',
   'world.js',
-  ...readdirSync('assets').map((x) => 'assets/' + x),
+  ...readdirSync('assets')
+    .sort()
+    .map((x) => 'assets/' + x),
 ]
 const hash = createHash('sha256').update(readFileSync('sw.js'))
 mkdirSync('dist/assets', { recursive: true })
@@ -33,10 +41,12 @@ for (const file of files) {
   hash.update(readFileSync(file))
   cpSync(file, 'dist/' + file)
 }
+const version = hash.digest('hex').slice(0, 14)
+writeFileSync('dist/updates.js', readFileSync('updates.js', 'utf8').replace('development', version))
 writeFileSync(
   'dist/sw.js',
   readFileSync('sw.js', 'utf8')
-    .replace('development', hash.digest('hex').slice(0, 14))
+    .replace('development', version)
     .replace('/*assets*/', JSON.stringify(files.filter((name) => !name.endsWith('.txt'))).slice(1, -1)),
 )
 

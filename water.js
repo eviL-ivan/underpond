@@ -18,6 +18,7 @@ import {
   biteWindow,
   limit,
 } from './guild.js'
+import { personal } from './hero.js'
 import { canFish, craft, cost, count } from './rules.js'
 import { objects } from './world.js'
 import { labels } from './content.js'
@@ -63,7 +64,7 @@ export function waterMenus(g, { menu, scroll, full, btn, row, sound, opts, walkT
         '<h3>' +
         names[n] +
         '</h3><p>' +
-        (n === 4 ? endings[s.guild.ending] : words[n]) +
+        (n === 4 ? endings[s.guild.ending] : personal(s, words[n])) +
         '</p>'
       if (!canFish(s))
         html += full('За удочкой к Плюху', () => (s.zone === 'glade' ? walkTo('angler') : trails()), true)

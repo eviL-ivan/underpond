@@ -103,7 +103,7 @@ export function shoreAction(g, k) {
       ui.dialog([['Дед Плюх', line]])
     } else if (k === 'rushes') {
       if (!has('plop')) ui.toast('Плюх что-то ищет. Спроси его!')
-      else if (g.cd > 0) ui.toast('Дай Пипу перевести дух и нажми «Ква»')
+      else if (g.cd > 0) ui.toast('Переведи дух и нажми «Ква»')
       else g.croak()
     } else if (k === 'float' && has('ripple') && !has('float')) {
       mark('float')
@@ -119,7 +119,7 @@ export function shoreAction(g, k) {
         award(s, 15)
         s.coins += 18
         ui.sound('loot')
-        line = 'Все три на месте! Держи 18 ракушек и жемчужную корону. Примерь её в гардеробе Пипа!'
+        line = 'Все три на месте! Держи 18 ракушек и жемчужную корону. Примерь её в гардеробе!'
       } else {
         mark('sand')
         line =

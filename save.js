@@ -1,3 +1,4 @@
+import { validHero } from './hero.js'
 import { validVillage } from './village.js'
 import { fresh, hp, need, points, validPlot, recipe } from './rules.js'
 import { fishTypes, labels, weapons, armor, buildings, relics } from './content.js'
@@ -40,7 +41,8 @@ export function valid(s) {
       !Object.entries(s.catchbook).every(([k, r]) => fishTypes.includes(k) && r && n(r.best) && n(r.total)))
   )
     return false
-  if (!validVillage(s) || !validDepths(s) || !validGuild(s) || !validCompanion(s)) return false
+  if (!validHero(s) || !validVillage(s) || !validDepths(s) || !validGuild(s) || !validCompanion(s))
+    return false
   if (!Object.keys(s.items).every((k) => Object.hasOwn(labels, k))) return false
   if (
     !Object.entries(s.built).every(
@@ -72,23 +74,44 @@ export async function openDB() {
     req.onerror = () => fail(req.error)
     req.onsuccess = () => ok(req.result)
   })
-  let [current, previous] = await Promise.all(
-    ['current', 'previous'].map(
-      (key) =>
-        new Promise((yes, no) => {
-          let r = db.transaction('progress').objectStore('progress').get(key)
-          r.onsuccess = () => yes(r.result)
-          r.onerror = no
-        }),
-    ),
+  const tx = db.transaction('progress')
+  const read = (key) =>
+    new Promise((yes, no) => {
+      const req = tx.objectStore('progress').get(key)
+      req.onsuccess = () => yes(req.result)
+      req.onerror = () => no(req.error)
+    })
+  const slots = await Promise.all(
+    [0, 1, 2].map(async (slot) => {
+      const [current, previous, legacy] = await Promise.all(
+        ['current', 'previous', 'legacy'].map((k) => read(slotKey(slot, k))),
+      )
+      return {
+        current: valid(current) ? current : null,
+        previous: valid(previous) ? previous : null,
+        legacy: valid(legacy) ? legacy : null,
+        corrupt: !!current && !valid(current),
+      }
+    }),
   )
-  return {
-    current: valid(current) ? current : null,
-    previous: valid(previous) ? previous : null,
-    corrupt: !!current && !valid(current),
-  }
+  const last = await new Promise((yes, no) => {
+    const req = db.transaction('progress').objectStore('progress').get('lastSlot')
+    req.onsuccess = () => yes(req.result)
+    req.onerror = () => no(req.error)
+  })
+  const selected = [0, 1, 2].includes(last) ? last : 0
+  return { slots, selected, ...slots[selected] }
 }
-export function save(s, onError) {
+// The original keys stay in slot zero, including the backup for earlier installations.
+const slotKey = (slot, key) => (slot ? key + '-' + slot : key)
+// Opening a menu or reading the journal should not evict the previous gameplay step.
+export function sameProgress(a, b) {
+  const signature = ({ rev, hero, ...rest }) =>
+    JSON.stringify({ ...rest, hero: hero ? { ...hero, read: 0 } : undefined })
+  return !!a && !!b && signature(a) === signature(b)
+}
+export const flushed = () => chain
+export function save(s, onError, slot = 0) {
   if (!db) return
   const snapshot = structuredClone(s)
   chain = chain
@@ -97,10 +120,14 @@ export function save(s, onError) {
         new Promise((yes, no) => {
           const tx = db.transaction('progress', 'readwrite'),
             store = tx.objectStore('progress'),
-            req = store.get('current')
+            req = store.get(slotKey(slot, 'current'))
           req.onsuccess = () => {
-            if (valid(req.result)) store.put(req.result, 'previous')
-            store.put(snapshot, 'current')
+            if (valid(req.result) && !sameProgress(req.result, snapshot)) {
+              store.put(req.result, slotKey(slot, 'previous'))
+              if (!req.result.hero && snapshot.hero) store.put(req.result, slotKey(slot, 'legacy'))
+            }
+            store.put(snapshot, slotKey(slot, 'current'))
+            store.put(slot, 'lastSlot')
           }
           tx.oncomplete = yes
           tx.onabort = no

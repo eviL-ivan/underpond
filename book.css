@@ -1,0 +1,671 @@
+/* Character cards and illustrated field journal */
+.startButtons {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: inherit;
+}
+#saves,
+.savedHero > div:first-child,
+.bookOwner {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+#saves {
+  padding: 5px 11px;
+  background: #103935f2;
+  box-shadow:
+    0 3px #102f30,
+    inset 0 0 0 2px #a4d5888a;
+  max-width: min(90vw, 366px);
+}
+#saves strong,
+#saves small,
+.savedHero strong,
+.savedHero small {
+  display: block;
+  line-height: 1.2;
+}
+#saves small,
+#saves b {
+  font-size: 13px;
+  color: #ffdd85;
+}
+#saves b {
+  white-space: nowrap;
+  margin-left: 4px;
+}
+#saves img,
+.savedHero img,
+.bookOwner img {
+  width: 44px;
+  height: 44px;
+  image-rendering: pixelated;
+  border-radius: 11px;
+  border: 2px solid #163b36;
+}
+.startActions {
+  width: max-content;
+  max-width: 95vw;
+}
+.savedHero {
+  padding: 10px;
+  background: #fbe2a9;
+  border-radius: 14px;
+  margin-bottom: 12px;
+}
+#updateReady {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--b) + 145px);
+  min-height: 44px;
+  background: #fde384;
+  color: #243f2d;
+  white-space: nowrap;
+}
+#layer:not([hidden]) ~ #updateReady {
+  display: none;
+}
+#journal {
+  position: absolute;
+  top: calc(var(--t) + 56px);
+  right: var(--r);
+  width: 48px;
+  height: 46px;
+  min-height: 44px;
+  padding: 8px;
+  color: #ffe7a4;
+  background: #804038;
+  box-shadow:
+    inset 0 0 0 2px #cb7943,
+    0 2px #261d29;
+}
+#journal svg {
+  width: 25px;
+  height: 25px;
+}
+#journal:after {
+  content: '';
+  position: absolute;
+  bottom: 2px;
+  right: 13px;
+  background: #ee9f40;
+  width: 6px;
+  height: 9px;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 75%, 0 100%);
+}
+.version {
+  text-align: center;
+  padding: 8px 0 0;
+}
+.panel.creator,
+.panel.notebook {
+  width: min(100%, 416px);
+  gap: 10px;
+  padding: 16px;
+}
+.panel.creator > button.full {
+  margin: 0 3px;
+  width: calc(100% - 6px);
+  flex-shrink: 0;
+}
+.heroArt {
+  height: clamp(112px, 21vh, 168px);
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #25595c url(assets/glade.webp) center 84% / cover;
+  border: 2px solid #2a5342;
+}
+.heroArt:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 84%, #dfec7430, #163a4840);
+}
+.heroArt canvas {
+  position: absolute;
+  height: 100%;
+  width: auto;
+  image-rendering: pixelated;
+}
+.identity {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 6px 0 12px;
+}
+.identity label {
+  min-width: 0;
+  flex: 1;
+  font-size: 13px;
+}
+.identity input,
+.modeLine select {
+  display: block;
+  border: 2px solid #4d7856;
+  border-radius: 12px;
+  background: #fffcdf;
+  color: #193e37;
+  min-height: 44px;
+  font:
+    900 16px Nunito,
+    sans-serif;
+  max-width: 100%;
+  padding: 5px 10px;
+  user-select: text;
+  -webkit-user-select: text;
+  touch-action: manipulation;
+}
+.identity input {
+  width: 100%;
+}
+.paints {
+  display: flex;
+  gap: 0;
+}
+.panel .paints button:not(.sun) {
+  padding: 0;
+  min-height: 44px;
+  width: 44px;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+}
+.paints i {
+  width: 31px;
+  height: 31px;
+  border: 2px solid #193c32;
+  border-radius: 100%;
+  display: grid;
+  place-items: center;
+  background: var(--paint);
+  box-shadow: inset 0 -4px #16393120;
+}
+.paints [aria-pressed='true'] i {
+  outline: 2px solid #235547;
+  outline-offset: 2px;
+}
+.paints [aria-pressed='true'] i:after {
+  content: '✓';
+  font-size: 18px;
+  color: #16392d;
+}
+.roleGrid,
+.bookTabs {
+  display: grid;
+  grid-template-columns: 1.18fr 1fr 1fr;
+  gap: 6px;
+}
+.roleGrid button,
+.bookTabs button,
+.turns button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 3px;
+  border-radius: 12px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.panel .roleGrid button[aria-pressed='true'] {
+  background: #ffcf5d;
+  color: #423224;
+  box-shadow:
+    inset 0 -4px #ec9c32,
+    0 2px #442e1f;
+}
+.roleGrid button[aria-pressed='true']:before {
+  content: '◆';
+  font-size: 9px;
+  margin-right: -4px;
+}
+#origin {
+  font-size: 14px;
+  padding: 11px 1px 9px;
+  line-height: 1.3;
+}
+.modeLine {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  border-top: 1px dashed #c08f54;
+  padding-top: 9px;
+}
+.modeLine select {
+  min-width: 48%;
+}
+.panel #weather {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+.panel.notebook {
+  background: #ffefc8;
+  box-shadow:
+    inset 0 0 0 4px #b65c39,
+    inset 0 0 0 7px #f4ba67,
+    0 6px #4f342b;
+}
+.notebook h2:before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  height: 23px;
+  margin-right: 8px;
+  vertical-align: middle;
+  background: #bb4339;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
+}
+.bookOwner {
+  padding: 0 3px;
+}
+.bookOwner small {
+  margin: 0;
+  color: #606044;
+}
+.bookTabs {
+  padding: 0 3px 4px;
+}
+.chapterArt,
+.atlasGrid > div {
+  isolation: isolate;
+  position: relative;
+  background-size: cover;
+  background-position: center;
+  overflow: hidden;
+  border-radius: 13px;
+  color: #ffefbd;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.chapterArt {
+  height: clamp(105px, 19vh, 166px);
+  padding: 11px;
+}
+.chapterArt:before,
+.atlasGrid > div:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(transparent 25%, #13293dea);
+}
+.panel .chapterArt h3 {
+  margin: 0;
+  color: #fff4d2;
+  font-size: 21px;
+  text-shadow: 0 2px 2px #13211b;
+}
+.chapterArt span {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  font-size: 13px;
+  color: #ffdf86;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: #123734ea;
+}
+.panel .inkEntry {
+  background: repeating-linear-gradient(transparent 0 23px, #c59e6245 23px 24px);
+  font-size: 16px;
+  line-height: 24px;
+  padding: 0 3px;
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+.souvenir {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.souvenir svg,
+.souvenir em {
+  transform: rotate(-6deg);
+}
+.souvenir svg {
+  width: 52px;
+}
+.souvenir em {
+  background: #fffcdd;
+  border: 1px solid #d59a4a;
+  padding: 6px;
+  font-size: 16px;
+}
+.turns {
+  display: flex;
+  gap: 8px;
+  padding: 8px 0 4px;
+}
+.turns button {
+  flex: 1;
+}
+.nextStep {
+  padding: 7px 0 10px;
+}
+.nextStep .full {
+  margin-top: 3px;
+}
+.archiveList {
+  display: grid;
+  gap: 7px;
+  padding: 6px 1px;
+}
+.panel .archiveList .chosen {
+  color: #ffdc65;
+}
+.notebook summary {
+  cursor: pointer;
+  padding: 12px 0;
+  min-height: 44px;
+}
+.atlasGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+.atlasGrid > div {
+  min-height: 90px;
+  padding: 6px;
+  font-size: 14px;
+  text-shadow: 0 2px #173832;
+}
+.trinkets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.trinkets span {
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.trinkets img {
+  width: 54px;
+  border-radius: 13px;
+  image-rendering: pixelated;
+  display: block;
+  margin: 4px auto;
+}
+.panel .row {
+  overflow-wrap: anywhere;
+}
+.panel header h2,
+.panel .next,
+.panel p,
+.panel .full {
+  overflow-wrap: anywhere;
+}
+@media (max-height: 650px) {
+  .startActions {
+    flex-direction: column;
+  }
+  .startButtons {
+    flex-direction: row;
+  }
+  .creator .heroArt {
+    height: 110px;
+  }
+  .panel.creator,
+  .panel.notebook {
+    gap: 7px;
+    padding: 13px;
+  }
+}
+@media (max-width: 370px) {
+  .panel.creator,
+  .panel.notebook {
+    padding: 13px;
+  }
+  .roleGrid,
+  .bookTabs {
+    gap: 4px;
+  }
+  .roleGrid button,
+  .bookTabs button,
+  .turns button {
+    font-size: 12.5px;
+  }
+  .roleGrid button[aria-pressed='true']:before {
+    display: none;
+  }
+  .identity input {
+    padding: 4px 6px;
+  }
+  .panel .paints button:not(.sun) {
+    width: 42px;
+  }
+  .paints i {
+    width: 28px;
+    height: 28px;
+  }
+  #help {
+    padding: 4px 8px;
+  }
+  #play {
+    min-width: 155px;
+  }
+  .startButtons {
+    gap: 8px;
+  }
+  #numbers {
+    gap: 2px;
+  }
+}
+@media (max-width: 341px) {
+  .identity {
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .identity label {
+    flex: auto;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .identity .paints {
+    margin: auto;
+  }
+  .panel .paints button:not(.sun) {
+    width: 48px;
+  }
+  .identity {
+    margin: 7px 0;
+  }
+  .startButtons {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .panel .bookOwner {
+    font-size: 14px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .panel.creator,
+  .panel.notebook {
+    width: min(100%, 670px);
+  }
+  .creator .heroArt {
+    width: 35%;
+    height: 174px;
+    float: left;
+    margin-right: 13px;
+  }
+  .modeLine {
+    clear: both;
+  }
+  .bookOwner {
+    display: none;
+  }
+  .panel.creator,
+  .panel.notebook {
+    padding: 12px;
+  }
+  .creator #origin {
+    min-height: 67px;
+  }
+  #saves {
+    max-width: 360px;
+  }
+  .startActions {
+    gap: 8px;
+  }
+  .startButtons {
+    gap: 10px;
+  }
+}
+.big .panel #origin,
+.big .panel #weather,
+.big .panel .inkEntry {
+  font-size: 1rem;
+}
+
+#journal.unread:before {
+  content: '';
+  position: absolute;
+  right: -3px;
+  top: -3px;
+  border: 2px solid #633521;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffdf66;
+  box-shadow: 0 0 0 2px #fff3bd;
+}
+#saves span {
+  min-width: 0;
+}
+#saves strong,
+#saves small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#saves img {
+  flex: none;
+}
+.panel .paints button:not(.sun) {
+  width: 44px;
+}
+@media (max-width: 341px) and (orientation: portrait) {
+  .identity {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px;
+  }
+  .identity label {
+    display: block;
+    font-size: 12px;
+  }
+  .identity .paints {
+    margin: 0;
+    align-self: end;
+  }
+  .creator .heroArt {
+    height: 88px;
+  }
+  .panel.creator {
+    padding: 10px;
+    gap: 6px;
+  }
+  .creator #origin {
+    font-size: 13px;
+    padding: 8px 0;
+  }
+  .creator .modeLine {
+    font-size: 14px;
+    padding-top: 5px;
+  }
+  .creator .modeLine select {
+    font-size: 14px;
+  }
+  .creator .scroll {
+    padding-bottom: 0;
+  }
+  .startButtons {
+    flex-wrap: nowrap;
+  }
+  .startButtons #play {
+    min-width: 140px;
+    padding: 6px 9px;
+    gap: 5px;
+    font-size: 16px;
+  }
+  .startButtons #help {
+    padding: 4px 8px;
+    font-size: 14px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .creator .heroArt {
+    height: 123px;
+    width: 28%;
+  }
+  .creator .modeLine {
+    clear: none;
+    padding: 4px 0;
+  }
+  .creator #origin {
+    min-height: 0;
+    font-size: 13px;
+    padding: 8px 0;
+  }
+  .creator .identity {
+    margin: 0 0 5px;
+  }
+  .creator .identity label {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .creator #weather {
+    margin: 0;
+  }
+  .creator > button.full {
+    max-width: 52%;
+    align-self: center;
+  }
+  .notebook .chapterArt {
+    float: left;
+    width: 42%;
+    margin-right: 12px;
+  }
+  .notebook .inkEntry {
+    min-height: 100px;
+  }
+  .notebook .turns {
+    clear: both;
+  }
+}
+
+@media (max-height: 405px) and (orientation: landscape) and (min-width: 560px) {
+  .creator .modeLine {
+    float: left;
+    width: 48%;
+    min-width: 230px;
+    border: 0;
+    margin-right: 10px;
+  }
+  .creator .modeLine select {
+    min-width: 0;
+    width: 54%;
+    padding: 4px 5px;
+  }
+  .creator #weather {
+    padding-top: 4px;
+    font-size: 12px;
+  }
+  .creator .scroll {
+    padding-bottom: 0;
+  }
+}

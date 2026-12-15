@@ -1,3 +1,4 @@
+import { heroObjects } from './hero.js'
 import { banks, district, villageObjects } from './village.js'
 import { arenaObjects, tales } from './trials.js'
 import { labels, rooms, bosses, metals, relics, buildings, areas } from './content.js'
@@ -25,6 +26,7 @@ export function objects(s) {
     if (!s.taken.includes(key) && (!relics.includes(type) || !s.found.includes(type)))
       a.push({ type, x, y, key, name, hidden })
   }
+  heroObjects(s, add)
   if (s.zone === 'meadow') villageObjects(s, add)
   if (s.zone === 'festival') add('meadow', 17.2, 8.3, 'Слобода')
   if (s.zone === 'home') {
@@ -195,7 +197,7 @@ export function objective(g) {
               : 'bridge',
       )
     }
-    return s.kills === 3 ? target('Реши судьбу двух Пипов', 'finish') : target(areas[s.kills], 'bridge')
+    return s.kills === 3 ? target('Реши судьбу братьев', 'finish') : target(areas[s.kills], 'bridge')
   }
   if (s.zone === 'dungeon') {
     if (s.room === 4) return [g.bossHint || bosses[s.d], g.boss]
