@@ -84,7 +84,7 @@ export const fishIcon = (id) =>
   id === 'seahorse'
     ? '<svg class="fishIcon" aria-hidden="true" viewBox="0 0 32 22"><path fill="#ff9179" stroke="#173c39" stroke-width="1.6" d="M12 5V2l4 2Q23 3 22 7l5 2-1 3-7-2 2 6q-6 10-12 1l4-3q-1 5 4 2l-3-3-6 1 3-4-3-4z"/><path fill="#173c39" d="M17 5h3v3h-3z"/></svg>'
     : '<svg class="fishIcon" aria-hidden="true" viewBox="0 0 32 22" fill="' +
-      ['#f5c769', '#f98558', '#6cdabc', '#cf98ff', '#ffdc5a', '#a7b3ff'][fishTypes.indexOf(id)] +
+      ['#f5c769', '#f98558', '#6cdabc', '#cf98ff', '#ffdc5a', '#ff9179', '#a7b3ff'][fishTypes.indexOf(id)] +
       '">' +
       (id === 'lantern' ? '<path fill="#fffb9b" stroke="#173c39" d="M20 5V1h9v4h-4V3h-3v2z"/>' : '') +
       '<path stroke="#173c39" stroke-width="2" d="M1 6h3l5 4 5-6h5V1h5v4l6 4v5l-6 4h-5v3h-5v-4l-5-4-5 4H1z"/><path fill="#fff3cd" d="M13 13h15v2H14zm3-7h4v2h-4z"/><path fill="#173c39" d="M24 8h3v3h-3zm-9 0h2v4h-2zm4-1h2v4h-2z"/></svg>'

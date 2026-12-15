@@ -1,3 +1,4 @@
+import { district, villageObjects } from './village.js'
 import { arenaObjects, tales } from './trials.js'
 import { labels, rooms, bosses, metals, relics, buildings, areas } from './content.js'
 import { shores, onShore, shoreGoal, shoreObjects } from './shores.js'
@@ -8,6 +9,7 @@ export const roomId = (s) => s.d + '-' + s.room
 export const title = (s) =>
   ({
     ...shores,
+    meadow: district,
     arena: 'Арена отражений',
     festival: 'Праздник первого дождя',
     gate: 'Обратная сторона',
@@ -23,6 +25,9 @@ export function objects(s) {
     if (!s.taken.includes(key) && (!relics.includes(type) || !s.found.includes(type)))
       a.push({ type, x, y, key, name, hidden })
   }
+  if (s.zone === 'meadow') villageObjects(s, add)
+  if (s.zone === 'festival') add('meadow', 17.2, 8.3, 'Слобода')
+  if (s.zone === 'home') add('meadow', 8.65, 4, 'Слобода')
   if (s.zone === 'arena') arenaObjects(s, add)
   if (onShore(s)) shoreObjects(s, add)
   if (['home', 'festival'].includes(s.zone)) add('fishing', 11, 16.3, canFish(s) ? 'Рыбалка' : 'За удочкой')
@@ -119,6 +124,14 @@ export function objective(g) {
   const s = g.s,
     a = g.objs.filter((o) => !o.hidden)
   const target = (txt, t) => [txt, a.find((o) => o.type === t)]
+  if (s.zone === 'meadow')
+    return target(
+      (s.village.till ? 'Касса · ' + s.village.till : 'День ' + s.village.day) +
+        ' · ' +
+        s.village.gold +
+        ' зол. · Слобода',
+      'board',
+    )
   if (s.zone === 'arena') return [g.bossHint, g.boss]
   if (onShore(s)) return shoreGoal(s, target)
   if (s.zone === 'festival')

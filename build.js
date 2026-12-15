@@ -6,6 +6,8 @@ const files = [
   'game.webmanifest',
   'style.css',
   'main.js',
+  'district.js',
+  'village.js',
   'icons.js',
   'audio.js',
   'art.js',

@@ -174,7 +174,23 @@ function lily(x, y, r, bloom) {
 }
 
 function headwear(hat) {
-  if (hat === 'daisy') {
+  if (hat === 'partyHat') {
+    for (let i = 0; i < 14; i++) {
+      const w = Math.floor(i * 0.63)
+      box(-w - 1, -38 + i, w * 2 + 3, 1, ink)
+      box(-w, -38 + i, w * 2 + 1, 1, ['#ea567a', gold, '#4fc3be'][Math.floor(i / 4) % 3])
+    }
+    flower(0, -38, white)
+  } else if (hat === 'beret') {
+    oval(-3, -27, 13, 5, ink)
+    oval(-3, -28, 12, 4, '#47ba89')
+    box(-11, -25, 19, 3, '#12665f')
+    flower(-8, -30, '#ffb2cb')
+  } else if (hat === 'dusk') {
+    oval(0, -25, 12, 3, ink)
+    for (const i of [-9, -5, 0, 5, 9]) oval(i, -26, 3, i ? 3 : 6, i ? '#b798ec' : gold)
+    box(-1, -30, 3, 6, white)
+  } else if (hat === 'daisy') {
     oval(-9, -25, 6, 2, '#35713e')
     flower(-8, -26, '#fffbea')
     box(-9, -27, 3, 3, '#ffb335')
@@ -545,6 +561,7 @@ function sceneFor(s) {
   const name =
     {
       festival: 'village',
+      meadow: 'meadow',
       home: 'dock',
       gate: 'mirror',
       quarry: 'quarry',
@@ -564,7 +581,7 @@ sceneFor({ zone: 'festival' })
 // Start the next map loading while the route is being selected.
 export function warmMaps(s) {
   if (['home', 'festival'].includes(s.zone)) {
-    for (const zone of ['gate', 'glade', 'beach', 'quarry']) sceneFor({ zone })
+    for (const zone of ['gate', 'glade', 'beach', 'quarry', 'meadow']) sceneFor({ zone })
   }
   if (s.zone === 'home') for (const d of [0, 1, 2]) sceneFor({ zone: 'dungeon', d })
   if (s.zone === 'gate' || s.zone === 'quarry') sceneFor({ zone: 'home' })
@@ -584,6 +601,19 @@ function thing(k, t, s) {
     return
   }
   shadow(10)
+  if (k.startsWith('lot')) {
+    ring(0, 0, 16, '#fff2b1', 1.8)
+    box(-2, -24, 5, 25, ink)
+    box(-1, -24, 3, 23, '#d58b54')
+    box(-11, -24, 23, 17, ink)
+    box(-10, -23, 21, 15, '#edac69')
+    box(-9, -22, 19, 12, '#317a65')
+    box(-1, -21, 3, 10, white)
+    box(-5, -18, 11, 3, white)
+    flower(-10, -2)
+    flower(8, 1, white)
+    return
+  }
   if (k === 'sparkfish') {
     ring(0, -1, 15 + 2 * Math.sin(t * 4), '#ccfff9')
     c.translate(0, -10 + 2 * Math.sin(t * 3))
@@ -959,6 +989,7 @@ export class Painter {
         })
       }
     }
+    if (s.zone === 'meadow') borders(s.village, opts.calm ? 0 : t)
     atmosphere(s, opts.calm ? 1 : t)
     const tracked = g.focus && g.t < g.focusUntil && g.objs.includes(g.focus) ? g.focus : objective(g)[1]
     const near = g.nearest
@@ -1032,6 +1063,7 @@ export class Painter {
         const clock = opts.calm ? 1 : t
         if (!route || !drawEntrance(c, s, o.type, clock, o === near, locked, opts.calm))
           thing(o.type, clock, s)
+        if (route && s.village) trimmings(s.village, o.type, clock)
         if (route && (sel || o === near)) ring(0, 4, 14, sel ? gold : white, 1.3)
         if (s.built[o.type] && o === tracked) ring(0, -12, 23 + Math.sin(clock * 4), gold, 1.3)
         if (s.built[o.type]) {
@@ -1046,7 +1078,8 @@ export class Painter {
         if (o.type === 'finish' && s.end >= 0) y = -43
         if (route) y = -(entranceSize(s, o.type) + 3)
         const quieter = tracked && tracked === g.focus && tracked !== o && dist(o, tracked) < 3.3
-        if (route && (o.y * U + y * 1.21 + cy) * factor < 125) y = 16
+        if ((route || o.type.startsWith('lot')) && (o.y * U + y * 1.21 + cy) * factor < 125) y = 16
+        if (s.zone === 'meadow' && o.y >= 11 && o.y < 14 && p.y > 9.6) y = 15
         // Put a caption below an object when Pip would otherwise cover it.
         const delta = (p.y - o.y) * U - y * 1.21
         if (Math.abs(o.x - p.x) < 1.9 && delta >= -7 && delta <= 49) y = 15
@@ -1054,6 +1087,7 @@ export class Painter {
           !place &&
           !quieter &&
           (sel ||
+            o.type.startsWith('lot') ||
             (route && o.type !== 'door') ||
             o === near ||
             [
@@ -1197,4 +1231,134 @@ export function portrait(who, hat = '') {
   else stand(32, 59, hat || who === 'angler' ? 1.56 : 2, () => frog(who, 0.9, 1, '', '', hat))
   c = prior
   return temp.toDataURL()
+}
+
+function borders(v, t) {
+  for (const [x, level] of [
+    [8, 1],
+    [16, 2],
+  ]) {
+    if (v.land >= level) continue
+    const edge = x * U
+    box(x === 8 ? -36 : edge, -24, 228, 528, '#0c413ca0')
+    for (let i = 0; i < 26; i++) {
+      const y = i * 21 - 12,
+        dx = Math.sin(t * 0.8 + i * 7) * 2
+      oval(edge, y, 10, 14, '#174345')
+      oval(edge + dx, y - 3, 9, 13, '#42814b')
+      oval(edge + dx, y - 6, 7, 9, '#8dc451')
+      if (i % 3 === 0) flower(edge + dx, y - 6, i % 2 ? '#ff8b94' : white)
+    }
+    print(level === 1 ? 'Запад' : 'Восток', edge, 235, gold, 9)
+  }
+}
+function trimmings(v, k, t) {
+  const house = v.houses[k]
+  if (k === 'meadow') {
+    for (let i = 0; i < Object.keys(v.houses).length; i++)
+      flower(
+        (i % 2 ? -1 : 1) * (14 + Math.floor(i / 2) * 6),
+        4 - (i % 3) * 2,
+        [gold, white, '#ffa5ca'][i % 3],
+      )
+  }
+  if (!house) return
+  if (k === 'tavern' || k === 'boutique') {
+    for (let i = 0; i < house.level; i++) flower((i - (house.level - 1) * 0.5) * 7, -52, gold)
+  }
+  if (k === 'tavern') {
+    for (let i = 0; i < 3; i++)
+      oval(16 + 3 * Math.sin(t + i), -50 - i * 5 - ((t * 3) % 5), 2 + i, 2 + i, '#fff4e2ae')
+    if (v.served.length) print('zZ', -23, -37, white, 8)
+  }
+  if (k === 'boutique') {
+    for (let i = 0; i < 9 && v.decor.includes(0); i++) {
+      const x = (i - 4) * 6,
+        y = -29 - Math.abs(i - 4)
+      oval(x, y, 3, 3, ink)
+      oval(x, y, 2, 2, [gold, '#fd729e', '#80fff1'][i % 3])
+      if (Math.sin(t * 5 + i) > 0) box(x, y, 2, 2, white)
+    }
+    if (v.decor.includes(1)) for (let i = 0; i < 6; i++) flower((i - 2.5) * 7, 2, i % 2 ? '#fa728e' : white)
+    if (v.decor.includes(2)) {
+      oval(-27, -17, 9, 11, '#ffcd5b88')
+      oval(-27, -17, 6, 8, ink)
+      oval(-27, -17, 5, 7, gold)
+      box(-28, -20, 3, 7, white)
+    }
+    if (v.till > 0) print('+' + v.till, 25, -40, gold)
+  }
+}
+export function festivalFrame(canvas, s, t, phase, calm) {
+  const previous = c
+  c = canvas.getContext('2d')
+  const bg = sceneFor(s),
+    clock = calm ? 0 : t
+  const colours = ['#ff6587', '#ffe488', '#68e4e6', '#d78cfd', '#ff9857']
+  box(0, 0, 336, 250, '#498467')
+  if (bg.naturalWidth) c.drawImage(bg, 0, 0, 336, 250)
+  box(0, 0, 336, 250, '#0c453961')
+  oval(168, 132, 142, 88, '#17484e82')
+  oval(168, 130, 140, 86, '#fac56975')
+  oval(168, 130, 92, 55, '#1b7785')
+  oval(168, 127, 89, 52, '#63d6c6')
+  for (let i = 0; i < 10; i++) {
+    const angle = (Math.PI * i) / 5
+    lily(168 + 80 * Math.cos(angle), 127 + 45 * Math.sin(angle), 11, i % 2)
+  }
+  const guests = [
+    'granny',
+    'moss',
+    'dot',
+    'tad',
+    'smith',
+    'angler',
+    'pip',
+    'bead',
+    'crab',
+    'sparkfish',
+    'plum',
+    'astronomer',
+    ...(s.villageFrom === 'home' ? ['twin'] : []),
+  ]
+  for (let i = 0; i < guests.length; i++) {
+    const a = (2 * Math.PI * i) / guests.length - 0.5 + Math.sin(clock * 1.6) * 0.06
+    const x = 168 + Math.cos(a) * 119,
+      y = 144 + Math.sin(a) * 78
+    const kind = guests[i],
+      jump = calm ? 0 : Math.max(0, Math.sin(clock * 6.28 + i * 2.7)) * 12
+    stand(x, y, 1.3, () => {
+      shadow(11)
+      c.translate(0, -jump)
+      if (kind === 'bead') axolotl(clock, true, 1)
+      else if (kind === 'crab') crab(clock, true)
+      else if (kind === 'sparkfish') thing(kind, clock, s)
+      else
+        frog(
+          kind,
+          clock * 6.28 + i,
+          x > 168 ? -1 : 1,
+          '',
+          '',
+          kind === 'plum' ? 'beret' : kind === 'astronomer' ? 'dusk' : kind === 'pip' ? s.hat : '',
+        )
+      if (jump > 9) print(i % 2 ? '♪' : 'Ква', 0, -37, white, 8)
+    })
+  }
+  const pulse = (calm || t > 1.45) && Math.abs(phase) <= 0.28
+  ring(168, 136, calm ? 37 : 38 + phase * 46, pulse ? white : ink, 3)
+  oval(168, 134, 26, 26, '#1c5751')
+  print('★', 168, 134, pulse ? gold : '#8ed5b5', 36, false)
+  for (let i = 0; i < 12; i++) {
+    const x = (i % 2 ? 316 : 20) + (i % 3) * 6 - 6 + Math.sin(i + clock * 2) * 6
+    const y = 275 - ((i * 73 + clock * 37) % 328)
+    box(x, y, 1, 28, white)
+    oval(x, y, 10, 13, ink)
+    oval(x, y, 9, 12, colours[i % 5])
+    oval(x - 3, y - 5, 2, 3, white)
+    box(x - 1, y + 12, 3, 3, colours[i % 5])
+  }
+  for (let i = 0; i < 50; i++)
+    box(((i * 47) % 336) + Math.sin(clock * 3 + i) * 8, (i * 61 + clock * 33) % 250, 3, 5, colours[i % 5])
+  c = previous
 }

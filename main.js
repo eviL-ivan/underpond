@@ -1,3 +1,4 @@
+import { villageMenu } from './district.js'
 import { expedition, blue, guardian, guides, tides, wardens, talent, tales } from './trials.js'
 import { afterStory } from './after.js'
 import { waterMenus } from './water.js'
@@ -479,6 +480,8 @@ function map() {
   )
 }
 function visit(k) {
+  if (s.zone === 'meadow' && k !== 'bead')
+    return villageMenu(g, k, { menu, btn, full, row, scroll, sound, opts, walkTo, close, confirmBox })
   if (k === 'boat' || k === 'yard') return water().port()
   if (k === 'sparkfish') return water().spark()
   if (k === 'angler') return guild()
@@ -567,8 +570,13 @@ function shop(k) {
             ),
           )
           .join('') +
-        '<h3>Продать</h3>' +
+        '<h3>Продать за ракушки</h3>' +
+        (Object.keys(resale).some((id) => count(s, id)) ? '' : '<p>Принеси рыбу, ягоды или руду.</p>') +
+        (s.village?.houses.boutique
+          ? '<small>В своей лавке можно продать дороже, если подождать до утра.</small>'
+          : '') +
         Object.entries(resale)
+          .filter(([id]) => count(s, id))
           .map(([id, price]) =>
             row(
               labels[id],
@@ -632,6 +640,12 @@ function bag(tab = 0, keep = false) {
             talent(s) +
             '</p>' +
             (s.zone === 'home' ? full('Арена отражений', () => after(), true) : '')
+        if (['home', 'festival'].includes(s.zone))
+          main += full('Цветочная слобода', () => g.go('meadow'), true)
+        if (s.zone === 'meadow')
+          main +=
+            full('Управлять слободой', () => visit('board'), true) +
+            full(s.villageFrom === 'home' ? 'На причал' : 'На праздник', () => g.go(s.villageFrom))
         if (s.zone === 'home') main += full('Постройки · найти или перенести', projects, true)
         main += full('Пип и Бусинка', friends)
         if (byWater(s)) {
@@ -743,7 +757,7 @@ function bag(tab = 0, keep = false) {
         })
       } else {
         let current =
-          (s.shoreFrom || s.zone) === 'festival'
+          (s.shoreFrom || s.villageFrom || s.zone) === 'festival'
             ? 0
             : s.zone === 'gate' || !s.hand
               ? 1
@@ -1012,6 +1026,10 @@ function help() {
           'Лодка и гильдия',
           'В рюкзаке открой гильдию рыбаков. На верфи у причала построй лодку. В рейсе меняй полосу касанием или стрелками.',
         ) +
+        row(
+          'Цветочная слобода',
+          'Ищи арку в цветах на празднике или на причале. Открой слободу через рюкзак или коснись участка. В Заводи найдётся камыш для болотца. Торговцы приезжают лишь в некоторые дни. Расписание видно в обсерватории.',
+        ) +
         row('Ква · Q', 'Эхо останется на плите, отвлечёт босса или покажет скрытую руду.') +
         row(
           'Рюкзак · B',
@@ -1029,6 +1047,10 @@ function pause() {
         title(s) +
         '</p>' +
         full('Продолжить', close, true) +
+        (s.zone === 'meadow'
+          ? full('Управлять слободой', () => visit('board')) +
+            full(s.villageFrom === 'home' ? 'На причал' : 'На праздник', () => g.go(s.villageFrom))
+          : '') +
         (onShore(s) ? full(returnLabel(s), () => g.go(s.shoreFrom)) : '') +
         (byWater(s) ? full('Прогулки у воды', trails) : '') +
         full('Как играть', help) +
@@ -1230,6 +1252,10 @@ function actionLabel(k) {
   if (g.mining) return 'Добыча'
   if (g.enemies.length) return 'Чары'
   if (!k) return 'К цели'
+  if (k === 'meadow' || k === 'board') return 'Слобода'
+  if (k.startsWith('lot')) return 'Строить'
+  if (k === 'back' && s.zone === 'meadow') return 'Назад'
+  if (k === 'wagon') return 'Торг'
   if (k === 'seal') return 'Ква'
   if (k === 'bead') return s.bead ? 'Бусинка' : 'Дружить'
   if ([...npcs, 'granny', 'angler', 'crab'].includes(k)) return 'Говорить'

@@ -15,6 +15,15 @@ const atlas = {
   festival: 6,
   glade: 7,
   beach: 8,
+  tavern: 13,
+  boutique: 14,
+  bog: 15,
+  garden: 16,
+  observatory: 17,
+  bakery: 18,
+  meadow: 19,
+  wagon: 20,
+  board: 21,
 }
 const colours = [
   '#ffaf58',
@@ -29,15 +38,21 @@ const colours = [
 ]
 const cache = []
 const sheet = typeof Image === 'undefined' ? null : new Image()
+const shops = typeof Image === 'undefined' ? null : new Image()
+if (shops) shops.src = './assets/town.webp'
 const houses = typeof Image === 'undefined' ? null : new Image()
 if (houses) houses.src = './assets/buildings.webp'
 if (sheet) sheet.src = './assets/entrances.webp'
 export function entrance(s, k) {
   if (k === 'exit') return 3 + s.d
+  if (k === 'back' && s.zone === 'meadow') return s.villageFrom === 'festival' ? 6 : 2
   if (k === 'back') return s.shoreFrom === 'festival' ? 6 : 2
   return Object.hasOwn(atlas, k) ? atlas[k] : -1
 }
 export function entranceSize(s, k) {
+  if (k === 'board') return 39
+  if (k === 'wagon') return 49
+  if (atlas[k] >= 13 && atlas[k] <= 18) return 64
   if (k === 'post') return 37
   if (k === 'choir' || k === 'ferry') return 55
   if (k === 'kiln') return 46
@@ -52,16 +67,35 @@ export function onEntrance(s, o, x, y) {
   return Math.abs(x - o.x) < w * 0.5 && y >= o.y - w * 0.9 && y < o.y + 0.3
 }
 function sprite(i) {
-  const source = i >= 9 ? houses : sheet
+  const source = i >= 13 ? shops : i >= 9 ? houses : sheet
   if (!source?.naturalWidth) return null
   if (cache[i]) return cache[i]
-  const columns = i >= 9 ? 2 : 3,
-    num = i >= 9 ? i - 9 : i,
+  const columns = i >= 13 ? 3 : i >= 9 ? 2 : 3,
+    num = i >= 13 ? i - 13 : i >= 9 ? i - 9 : i,
     n = source.naturalWidth / columns
   const tile = document.createElement('canvas')
   tile.width = tile.height = n
   const ctx = tile.getContext('2d')
-  ctx.drawImage(source, (num % columns) * n, Math.floor(num / columns) * n, n, n, 0, 0, n, n)
+  if (i >= 13) {
+    // The arch is a little wider than its neighbours.
+    const w = source.naturalWidth,
+      h = source.naturalHeight
+    const row = Math.floor(num / 3),
+      col = num % 3
+    const xs = row === 2 ? [0, 0.363, 0.667, 1] : [0, 0.334, 0.666, 1]
+    const ys = [0, 0.323, 0.654, 0.983]
+    ctx.drawImage(
+      source,
+      xs[col] * w,
+      ys[row] * h,
+      (xs[col + 1] - xs[col]) * w,
+      (ys[row + 1] - ys[row]) * h,
+      0,
+      0,
+      n,
+      n,
+    )
+  } else ctx.drawImage(source, (num % columns) * n, Math.floor(num / columns) * n, n, n, 0, 0, n, n)
   if (i >= 9) {
     cache[i] = tile
     return tile

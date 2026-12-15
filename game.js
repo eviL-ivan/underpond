@@ -1,3 +1,4 @@
+import { newVillage, nextDay } from './village.js'
 import { areas, labels, bosses, creatures, metals, relics, weapons, buildings, npcs } from './content.js'
 import { dist, clamp, roomId, objects, lockExit, objective } from './world.js'
 import { canFish, home, award, hp, count, guard, collect, pick, unlock } from './rules.js'
@@ -96,6 +97,14 @@ export class Game {
     const s = this.s
     if (zone === 'nursery' && !afloat(s)) return
     if (zone === 'arena' && (!s.depths?.run || s.depths.run.pick || s.zone !== 'home')) return
+    if (zone === 'meadow') {
+      if (!['home', 'festival'].includes(s.zone)) return
+      s.village ??= newVillage()
+      s.villageFrom = s.zone
+    } else if (s.zone === 'meadow') {
+      zone = s.villageFrom
+      delete s.villageFrom
+    }
     if (Object.hasOwn(shores, zone)) {
       if (!onShore(s)) {
         if (!['home', 'festival'].includes(s.zone)) return
@@ -105,6 +114,7 @@ export class Game {
       zone = s.shoreFrom
       delete s.shoreFrom
     }
+    if (zone === 'home' && ['quarry', 'dungeon'].includes(s.zone)) nextDay(s, true)
     if (zone === 'home') home(s)
     else {
       Object.assign(s, { zone, d, room })
@@ -294,7 +304,7 @@ export class Game {
     else if (onShore(s) && k !== 'fishing') {
       shoreAction(this, k)
       this.objs = objects(s)
-    } else if (k === 'quarry' || k === 'glade' || k === 'beach') this.go(k)
+    } else if (k === 'quarry' || k === 'glade' || k === 'beach' || k === 'meadow') this.go(k)
     else if (k === 'bridge') this.ui.map()
     else if (k === 'exit') {
       if (lockExit(this)) return this.ui.toast(lockExit(this))
@@ -375,6 +385,7 @@ export class Game {
       this.boss = null
       this.hazards = []
       s.hp = hp(s)
+      nextDay(s, true)
       home(s)
       this.load()
       this.save()
@@ -572,6 +583,13 @@ export class Game {
       this.mining = null
       p.x = clamp(p.x + (dt * x * speed) / Math.max(1, l), 2, 22)
       p.y = clamp(p.y + (dt * y * speed) / Math.max(1, l), 3, 17)
+    }
+    if (s.zone === 'meadow') {
+      const x = clamp(p.x, s.village.land ? 2 : 8.45, s.village.land === 2 ? 22 : 15.55)
+      if (x !== p.x) {
+        p.x = x
+        this.goal = null
+      }
     }
     follow(this, dt)
     if (this.mining) {

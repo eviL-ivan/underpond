@@ -101,6 +101,9 @@ export function trade(s, shop, id, qty, buy) {
   if (
     s.zone !== 'home' ||
     !['smith', 'tad'].includes(shop) ||
+    typeof buy !== 'boolean' ||
+    typeof id !== 'string' ||
+    !Object.hasOwn(buy ? offers(s, shop) : resale, id) ||
     !Number.isInteger(qty) ||
     qty < 1 ||
     qty > 99 ||
