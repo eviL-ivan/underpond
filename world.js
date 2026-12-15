@@ -19,6 +19,7 @@ export function objects(s) {
     if (!s.taken.includes(key) && (!relics.includes(type) || !s.found.includes(type)))
       a.push({ type, x, y, key, name, hidden })
   }
+  if (['home', 'festival'].includes(s.zone)) add('fishing', 11, 16.3)
   if (s.zone === 'festival') {
     if (!s.step) add('pie', 10, 10)
     add('granny', 14, 8)
@@ -134,6 +135,8 @@ export function objective(g) {
       return target('Отправляйся за медью', 'quarry')
     if (!s.hand) return target(count(s, 'cBar') ? 'Создай жезл пузырей' : 'Выплавь медный слиток', 'kiln')
     if (s.pin) {
+      if (s.pin === 'soup' && !Object.keys(cost(s, 'soup')).some((k) => count(s, k)))
+        return target('Поймай рыбу для ухи', 'fishing')
       let missing = Object.entries(cost(s, s.pin)).find(([id, n]) => count(s, id) < n)
       if (!missing) return target('Сделай • ' + labels[s.pin], 'kiln')
       let k = missing[0]

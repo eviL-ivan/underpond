@@ -1,4 +1,4 @@
-import { recipes, armor, weapons, buildings, relics, metals, labels } from './content.js'
+import { fishTypes, recipes, armor, weapons, buildings, relics, metals, labels } from './content.js'
 export function fresh() {
   return {
     version: 1,
@@ -51,13 +51,14 @@ export function award(s, xp) {
   return s.level > before
 }
 export function cost(s, id) {
+  if (id === 'soup') return { [fishTypes.find((k) => count(s, k)) || 'gudgeon']: 1 }
   let result = { ...recipe(id)[1] }
   if (id.endsWith('Bar') && s.skills[2] >= 3 && s.bonus) result[Object.keys(result)[0]] = 1
   return result
 }
 export function lock(s, id) {
-  if (id !== 'bun' && !id.endsWith('Bar') && owned(s, id)) return 'Уже создано'
-  if (id === 'bun' && count(s, id) >= 3) return 'Сумка полна'
+  if (!['bun', 'soup'].includes(id) && !id.endsWith('Bar') && owned(s, id)) return 'Уже создано'
+  if (['bun', 'soup'].includes(id) && count(s, id) >= 3) return 'Сумка полна'
   const idx = buildings.indexOf(id) - 1
   if (s.kills < recipe(id)[2]) return ['', 'Пройди мельницу', 'Пройди архив'][recipe(id)[2]]
   if (idx >= 0 && !s.plans.includes(id)) return 'Чертёж у ' + ['Хвостика', 'Осоки', 'Мха'][idx]
@@ -77,7 +78,7 @@ export function craft(s, id) {
 }
 export const offers = (s, shop) =>
   shop === 'tad' ? { bun: [6, 1], reed: [4, 2] } : { copper: [5, 1], iron: [9, 1] }
-export const resale = { berry: 1, copper: 2, iron: 4, moon: 6 }
+export const resale = { gudgeon: 4, perch: 7, koi: 13, moonfish: 24, berry: 1, copper: 2, iron: 4, moon: 6 }
 export function trade(s, shop, id, qty, buy) {
   if (
     s.zone !== 'home' ||

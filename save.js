@@ -1,5 +1,5 @@
 import { fresh, hp, need, points, validPlot, recipe } from './rules.js'
-import { labels, weapons, armor, buildings, relics } from './content.js'
+import { fishTypes, labels, weapons, armor, buildings, relics } from './content.js'
 let db,
   chain = Promise.resolve()
 export function valid(s) {
@@ -16,6 +16,14 @@ export function valid(s) {
   if (s.wear && (!armor.includes(s.wear) || !s.items[s.wear])) return false
   if ((s.pin && !recipe(s.pin)) || (s.zone === 'dungeon' && !s.hand)) return false
   if (!s.found.every((k) => relics.includes(k)) || !s.plans.every((k) => buildings.includes(k))) return false
+  if (
+    s.catchbook !== undefined &&
+    (!s.catchbook ||
+      typeof s.catchbook !== 'object' ||
+      Array.isArray(s.catchbook) ||
+      !Object.entries(s.catchbook).every(([k, r]) => fishTypes.includes(k) && r && n(r.best) && n(r.total)))
+  )
+    return false
   if (!Object.keys(s.items).every((k) => Object.hasOwn(labels, k))) return false
   if (
     !Object.entries(s.built).every(

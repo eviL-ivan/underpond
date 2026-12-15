@@ -10,6 +10,7 @@ const files = [
   'audio.js',
   'art.js',
   'game.js',
+  'fishing.js',
   'rules.js',
   'save.js',
   'content.js',

@@ -183,6 +183,18 @@ function sceneFor(s) {
 sceneFor({ zone: 'festival' })
 function thing(k, t) {
   shadow(10)
+  if (k === 'fishing') {
+    box(-10, -5, 18, 6, '#653a22')
+    box(-9, -7, 16, 5, gold)
+    for (let i = 0; i < 17; i++) {
+      box(-9 + i, -6 - i, 3, 3, ink)
+      box(-8 + i, -5 - i, 1, 1, gold)
+    }
+    box(9, -20, 1, 15, white)
+    box(7, -9, 5, 4, '#ff553b')
+    box(7, -5, 5, 3, white)
+    return
+  }
   if (npcs.includes(k) || ['granny', 'dot', 'twin'].includes(k)) return frog(k, t * 3)
   if (metals.includes(k) || k === 'stone') {
     let color = { copper: '#ff974f', iron: '#97cafa', moon: '#dda3ff', stone: '#b2c1b6' }[k]
@@ -503,7 +515,9 @@ export class Painter {
           !place &&
           (sel ||
             o === near ||
-            ['book', 'postBoss', 'back', 'quarry', 'bridge', 'exit', 'finish', ...npcs].includes(o.type))
+            ['fishing', 'book', 'postBoss', 'back', 'quarry', 'bridge', 'exit', 'finish', ...npcs].includes(
+              o.type,
+            ))
         ) {
           const lx = o.x * U,
             ly = o.y * U + y * 1.21

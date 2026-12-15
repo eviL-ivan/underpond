@@ -771,3 +771,236 @@ body.big #quest {
   animation: none !important;
   transition: none !important;
 }
+#fishButton {
+  position: absolute;
+  right: var(--r);
+  top: calc(var(--t) + 56px);
+  font-size: 14px;
+  background: #1a5559;
+  border-radius: 14px;
+  padding: 4px 11px;
+  gap: 5px;
+}
+.fishIcon {
+  width: 30px;
+  height: 24px;
+  vertical-align: middle;
+}
+#fishButton .fishIcon {
+  filter: drop-shadow(0 1px #0e292f);
+}
+#layer.fishing {
+  backdrop-filter: blur(5px);
+  background: #051f2bb3;
+}
+.fishing .panel {
+  width: min(96vw, 480px);
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+  gap: 0;
+}
+.fishing header {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  right: 12px;
+  z-index: 2;
+  pointer-events: none;
+}
+.fishing header .close {
+  pointer-events: auto;
+  background: #173e3f;
+}
+.fishing header h2 {
+  color: #ffffda;
+  font-size: 1.04rem;
+  background: #143934dd;
+  border-radius: 12px;
+  padding: 8px 12px;
+}
+.fishview {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.lake {
+  width: 100%;
+  aspect-ratio: 3/2;
+  position: relative;
+  background: #1d848b url(assets/fish.webp) center/100% 100%;
+  border-bottom: 4px solid #144744;
+}
+.lake svg.line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#pull {
+  position: absolute;
+  top: 39%;
+  left: 71%;
+  transform: translate(-50%, -50%);
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  border-radius: 24px;
+  color: #c04c34;
+  font-size: 1.8rem;
+  min-width: 42px;
+  text-align: center;
+  padding: 0 6px;
+  animation: bite 0.42s infinite alternate;
+}
+#pull .fishIcon {
+  width: 64px;
+  height: 44px;
+}
+@keyframes bite {
+  to {
+    transform: translate(-50%, -64%);
+  }
+}
+.fishbody {
+  text-align: center;
+  padding: 6px 21px 14px;
+}
+.fishbody #fishTitle {
+  font-size: 1.15rem;
+  line-height: 1.14;
+  font-weight: 1000;
+  margin: 13px 0 7px;
+  text-wrap: balance;
+}
+.fishbody #fishDesc {
+  font-size: 0.955rem;
+  line-height: 1.29;
+  margin: 8px 0;
+  text-wrap: balance;
+  min-height: 2.55em;
+}
+#fishAct {
+  width: 100%;
+  min-height: 55px;
+  touch-action: none;
+  font-size: 1.12rem;
+}
+#fishAct[data-mode='wait'] {
+  background: #e8c99a;
+  color: #71563f;
+  box-shadow: 0 3px #643f30;
+}
+#fishAct[data-mode='bite'] {
+  background: #ff935a;
+}
+#fishAct[data-mode='reel']:active {
+  background: #a7e774;
+}
+#fishFooter {
+  margin: 12px auto 0;
+  min-height: 40px;
+  display: grid;
+  place-items: center;
+}
+#fishFooter .album {
+  min-height: 44px;
+  width: 100%;
+  padding: 5px;
+}
+#track,
+#reelProgress {
+  position: relative;
+  border-radius: 20px;
+  background: #183c42;
+  border: 3px solid #0e3036;
+  height: 28px;
+  margin: 17px 5px 12px;
+}
+#sweet {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  background: repeating-linear-gradient(-45deg, #75c953 0 6px, #95dc69 6px 12px);
+  border: 2px solid #d5f86f;
+  border-radius: 15px;
+}
+#needle {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 38px;
+  transform: translate(-50%, -50%);
+  background: #ff835e;
+  border: 2px solid #13393b;
+  border-radius: 7px;
+  box-shadow: inset 0 1px #ffffaa;
+}
+#needle.inside {
+  background: #fff8ba;
+}
+#reelProgress {
+  height: 10px;
+  border-width: 2px;
+  margin-top: 8px;
+  overflow: hidden;
+}
+#reelProgress i {
+  display: block;
+  height: 100%;
+  background: #ffbf47;
+}
+@media (max-width: 620px) {
+  #fishButton span {
+    display: none;
+  }
+  #fishButton {
+    width: 48px;
+  }
+  #quest {
+    max-width: calc(100vw - 90px);
+  }
+}
+@media (max-height: 610px) and (orientation: portrait) {
+  .fishing .panel {
+    width: min(85vw, 300px);
+  }
+  .fishbody {
+    padding: 5px 12px 10px;
+  }
+  .fishbody #fishDesc {
+    font-size: 0.88rem;
+  }
+}
+@media (max-height: 525px) and (orientation: landscape) {
+  .fishing .panel {
+    width: min(94vw, 800px);
+  }
+  .fishview {
+    display: flex;
+    align-items: center;
+  }
+  .lake {
+    width: 52%;
+    border: 0;
+  }
+  .fishbody {
+    width: 48%;
+    padding: 8px 12px;
+  }
+  .fishing header {
+    width: 48%;
+  }
+  .fishbody #fishTitle {
+    font-size: 16px;
+    margin-top: 0;
+  }
+  .fishbody #fishDesc {
+    font-size: 13px;
+  }
+  #fishAct {
+    min-height: 46px;
+    margin: 0;
+  }
+  #fishFooter {
+    margin: 8px auto 0;
+  }
+}
