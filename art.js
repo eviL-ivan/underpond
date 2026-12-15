@@ -1,3 +1,4 @@
+import { pets } from './pets.js'
 import { cameraFrame, scenery, wide, destination, trips } from './trails.js'
 // Pixel art drawn at a constant virtual resolution, independently of display density.
 import { labelOffset, visibility, approach } from './captions.js'
@@ -409,6 +410,86 @@ function axolotl(t, joy = false, dir = 1) {
   box(0, -9, 1, 1, outline)
   stand(-7, -17, 0.75, () => flower(0, 0, '#ffaf31'))
   c.restore()
+}
+function petSprite(id, t, joy, dir = 1) {
+  if (id === 'bead') return axolotl(t, joy, dir)
+  if (id === 'duck') return duck(t, dir)
+  c.save()
+  c.scale(dir, 1)
+  const flap = Math.sin(t * (id === 'bee' ? 29 : 11))
+  c.translate(0, -5 + Math.sin(t * 5) * 2)
+  if (id === 'bee') {
+    for (const x of [-5, 1]) {
+      const y = -15 + flap * 3
+      oval(x, y, 5, 6, ink)
+      oval(x, y, 4, 5, '#beffff')
+      box(x - 1, y - 4, 2, 3, white)
+    }
+    oval(0, -7, 11, 8, ink)
+    oval(0, -7, 10, 7, gold)
+    box(-6, -13, 3, 12, '#713827')
+    box(-1, -14, 2, 14, '#713827')
+    box(6, -10, 2, 3, ink)
+    box(4, -6, 3, 2, '#fd7978')
+    box(-14, -8, 4, 2, ink)
+  } else if (id === 'moth') {
+    for (const d of [-1, 1]) {
+      const u = d * (8 + flap * 3)
+      oval(u, -8, 6, 7, ink)
+      oval(u, -8, 5, 6, '#a782ed')
+      oval(u, -16, 7 + 2 * flap, 9, ink)
+      oval(u, -16, 6 + 2 * flap, 8, '#d7aeff')
+      oval(u, -18, 3, 4, white)
+      oval(u + d, -19, 3, 4, '#a584d6')
+      box(d * 4, -21, 1, 7, ink)
+      box(d * 5 - 1, -23, 3, 3, gold)
+    }
+    oval(0, -8, 5, 8, ink)
+    oval(0, -8, 4, 7, '#9867bd')
+    oval(0, -13, 6, 6, ink)
+    oval(0, -13, 5, 5, '#fff2e4')
+    for (const d of [-1, 1]) box(d * 2 - 1, -15, 2, 3, ink)
+    flower(1, -6, gold)
+  } else {
+    for (let j = 0; j < 12; j++) {
+      const y = -4 + Math.sin(t * 5 + j * 0.35) * 2 - j * j * 0.06
+      oval(-4 - j, y, 3, 3, ink)
+      oval(-4 - j, y, 2, 2, '#7c65d4')
+    }
+    for (const x of [-6, 0]) {
+      const y = -15 + flap * 4
+      oval(x - 2, y, 6, 7, ink)
+      oval(x - 2, y, 5, 6, '#9cc6ff')
+      box(x - 5, y - 3, 3, 2, white)
+    }
+    oval(-1, -6, 9, 7, ink)
+    oval(-1, -6, 8, 6, '#8879e5')
+    oval(3, -5, 4, 4, '#ffe898')
+    for (const x of [1, 9]) {
+      box(x - 1, -23, 4, 7, ink)
+      box(x, -22, 2, 5, gold)
+    }
+    oval(5, -13, 8, 7, ink)
+    oval(5, -13, 7, 6, '#b497ff')
+    oval(10, -10, 5, 3, '#ffb8cb')
+    box(7, -16, 3, 4, ink)
+    box(8, -16, 1, 2, white)
+    box(12, -11, 1, 1, ink)
+    box(-16, -13, 3, 7, gold)
+    box(-18, -11, 7, 3, gold)
+  }
+  if (joy) heart(2, -28)
+  c.restore()
+}
+export function petPreview(canvas, id, t) {
+  const old = c
+  c = canvas.getContext('2d')
+  c.clearRect(0, 0, 80, 80)
+  stand(40, 61, 1.9, () => {
+    shadow(12)
+    petSprite(id, t, false)
+  })
+  c = old
 }
 function duck(t, dir = 1) {
   c.save()
@@ -1249,6 +1330,14 @@ export class Painter {
       for (const bank of banks.slice(0, s.village?.land || 0))
         stand(bank.x * U, 0, 1, () => boardwalk(bank.x < 12 ? -1 : 1, opts.calm ? 0 : t))
     }
+    if (s.zone === 'home' && s.bead?.nest) {
+      for (const [x, y] of [
+        [-2.9, 16.6],
+        [-0.7, 17.1],
+        [-1.9, 17.3],
+      ])
+        lily(x * U, y * U, 15, true)
+    }
     if (s.zone === 'meadow') borders(s.village, opts.calm ? 0 : t)
     if (trips[s.zone]) {
       const clock = opts.calm ? 1 : t
@@ -1493,7 +1582,13 @@ export class Painter {
             0,
             b.joy ? -6 * Math.abs(Math.sin(b.joy * 9)) : b.moving ? -4 * Math.abs(Math.sin(b.step)) : 0,
           )
-        axolotl(opts.calm ? 1 : t, b.joy > 0, b.dir)
+        petSprite(b.id, opts.calm ? 1 : t, b.joy > 0, b.dir)
+        if (g.enemies.length) {
+          const col = pets[b.id].color
+          box(-9, 2, 18, 3, ink)
+          box(-8, 3, 16 * Math.max(0, 1 - g.petWait / pets[b.id].cooldown), 1, col)
+          if (b.id === 'moth' && g.petWait === 0) ring(0, -12, 16, col)
+        }
       })
     stand(p.x * U, p.y * U, 1.31, () => {
       if (place) c.globalAlpha = 0.35

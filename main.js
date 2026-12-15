@@ -194,10 +194,23 @@ function trails() {
   dismissNotice()
   shoreMenu(g, { menu, scroll, full, btn, close })
 }
-function friends() {
+function friends(showPets = false) {
   if (!active || busy || placing) return
   dismissNotice()
-  openFriends(g, { menu, scroll, full, btn, close, icon, sound, opts, portrait, walkTo, row })
+  openFriends(g, {
+    menu,
+    scroll,
+    full,
+    btn,
+    close,
+    icon,
+    sound,
+    opts,
+    portrait,
+    walkTo,
+    row,
+    showPets: showPets === true,
+  })
 }
 function water() {
   return waterMenus(g, { menu, scroll, full, btn, row, sound, opts, walkTo, close, trails, bag })
@@ -521,6 +534,7 @@ function map() {
   )
 }
 function visit(k) {
+  if (k === 'shelter') return friends(true)
   if (s.zone === 'meadow' && k !== 'bead')
     return villageMenu(g, k, { menu, btn, full, row, scroll, sound, opts, walkTo, close, confirmBox })
   if (k === 'boat' || k === 'yard') return water().port()
@@ -1339,6 +1353,7 @@ function actionLabel(k) {
   if (k === 'back' && s.zone === 'meadow') return 'Назад'
   if (k === 'wagon') return 'Торг'
   if (k === 'seal') return 'Ква'
+  if (k === 'shelter') return 'Питомцы'
   if (k === 'bead') return s.bead ? 'Бусинка' : 'Дружить'
   if ([...npcs, 'granny', 'angler', 'crab'].includes(k)) return 'Говорить'
   if (['rushes', 'pad', 'bell', 'book'].includes(k)) return 'Ква'
@@ -1385,7 +1400,7 @@ function refresh() {
   if (lastFace !== id) {
     lastFace = id
     $('face').src = portrait(blue(s) ? 'twin' : 'pip', s.hat, s.hero)
-    $('vitals').setAttribute('aria-label', playerName(s) + ' и Бусинка')
+    $('vitals').setAttribute('aria-label', playerName(s) + ' · Питомцы и гардероб')
   }
   let txt = objective(g)[0]
   hudText('quest', icon('star') + txt)

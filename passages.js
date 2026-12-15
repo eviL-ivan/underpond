@@ -67,7 +67,7 @@ export function entrance(s, k) {
 export function entranceSize(s, k) {
   if (k === 'cache') return 34
   if (k === 'glasshouse' || k === 'shelter') return 66
-  if (k === 'nest') return 49
+  if (k === 'nest') return 61
   if (k === 'board') return 39
   if (k === 'wagon') return 49
   if (atlas[k] >= 13 && atlas[k] <= 18) return 64

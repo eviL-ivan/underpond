@@ -54,9 +54,9 @@ export function objects(s) {
     add('door', 14, 9)
     add('tad', 16, 8)
   } else if (s.zone === 'home') {
-    if (s.bead?.nest) add('nest', 8.5, 16.5)
+    if (s.bead?.nest) add('nest', -1.5, 16.5)
     if (!s.bead?.follow) {
-      if (s.built.kiln || s.bead?.nest) add('bead', s.bead?.nest ? 6.6 : 8.5, 16.6)
+      if (s.built.kiln || s.bead?.nest) add('bead', s.bead?.nest ? 0.6 : 8.5, 16.6)
       else add('bead', 14.7, 10)
     }
     add('glade', 3.3, 10, shores.glade)

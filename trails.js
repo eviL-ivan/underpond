@@ -102,6 +102,7 @@ export function trailObjects(s, add) {
     add('trailEast', r - 1, 9, roadNames[destination(s, 'trailEast')])
     if (id === 'woods' && completeTrails(s)) add('moonDoor', 12, -3, 'Лунный сад')
     const q = trips[id]
+    if (['home', 'festival'].includes(id)) add('shelter', 12, -1, 'Дом друзей')
     if (q) {
       add('keeper', 12, 10.3, q.keeper)
       for (const i of remaining(s, id)) add('lost' + i, ...q.points[i], q.item)
@@ -175,7 +176,12 @@ export function trailAction(g, k, award) {
       award(s, 18)
       s.coins += 9
       ui.sound('loot')
-      lines.push([q.keeper, 'С тобой подружился новый спутник — ' + q.friend + '! Лови ещё 9 ракушек.'])
+      lines.push([
+        q.keeper,
+        'С тобой подружился новый спутник — ' +
+          q.friend +
+          '! Лови ещё 9 ракушек. Спутника можно позвать через портрет → «Питомцы».',
+      ])
     }
     if (ready)
       lines.push([

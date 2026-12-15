@@ -1,3 +1,4 @@
+import { activePet, ownsPet } from './pets.js'
 import { award, count } from './rules.js'
 
 // A missing companion is an ordinary save from before Pip met Bead.
@@ -27,16 +28,23 @@ export function validCompanion(s) {
     (!s.bead || !['follow', 'fed', 'song', 'nest'].every((k) => typeof s.bead[k] === 'boolean'))
   )
     return false
+  if (
+    s.pet !== undefined &&
+    (typeof s.pet !== 'string' || s.pet === 'bead' || s.bead?.follow || !ownsPet(s, s.pet))
+  )
+    return false
   return s.hat === undefined || canWear(s, s.hat)
 }
 export function bond(s, action) {
   const b = s.bead
   if (action === 'invite') {
     if (b || !['festival', 'home'].includes(s.zone)) return false
+    delete s.pet
     s.bead = { follow: true, fed: false, song: false, nest: false }
     if (!s.hat) s.hat = 'daisy'
   } else if (!b) return false
   else if (action === 'follow') {
+    delete s.pet
     b.follow = !b.follow
     return true
   } else if (action === 'snack' && !b.fed && count(s, 'berry') >= 1) {
@@ -80,8 +88,9 @@ export function sing(song, note) {
 }
 export function positionBuddy(game) {
   const { s, p } = game
-  if (!s.bead?.follow) return null
-  return { x: p.x - 1.22, y: p.y + 0.5, dir: 1, step: 0, moving: false, joy: 0 }
+  const id = activePet(s)
+  if (!id) return null
+  return { id, x: p.x - 1.22, y: p.y + 0.5, dir: 1, step: 0, moving: false, joy: 0 }
 }
 export function follow(game, dt) {
   const b = game.buddy,

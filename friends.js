@@ -1,3 +1,5 @@
+import { petPreview } from './art.js'
+import { pets, activePet, ownsPet, choosePet } from './pets.js'
 import { mirror } from './hero-ui.js'
 import { playerName, restyle } from './hero.js'
 import { blue } from './trials.js'
@@ -5,7 +7,10 @@ import { hearts, outfits, bond, newSong, sing, positionBuddy } from './companion
 import { objects } from './world.js'
 import { count } from './rules.js'
 
-export function openFriends(g, { menu, scroll, full, btn, close, icon, sound, opts, portrait, walkTo, row }) {
+export function openFriends(
+  g,
+  { menu, scroll, full, btn, close, icon, sound, opts, portrait, walkTo, row, showPets },
+) {
   const s = g.s
   const picture =
     '<img class="beadArt" alt="Розовый аксолотль с цветочком на кувшинке" src="./assets/bead.webp">'
@@ -18,7 +23,66 @@ export function openFriends(g, { menu, scroll, full, btn, close, icon, sound, op
     }
     sound('loot')
     g.save()
+    if (action === 'nest') {
+      close()
+      return g.towards(g.objs.find((o) => o.type === 'nest'))
+    }
     profile()
+  }
+  function petList() {
+    const active = activePet(s)
+    const list = Object.keys(pets)
+    function select(id) {
+      if (!choosePet(s, id)) return
+      g.buddy = positionBuddy(g)
+      if (['home', 'festival'].includes(s.zone)) g.objs = objects(s)
+      g.save()
+      close()
+      if (id) {
+        g.pet()
+        g.ui.toast(pets[id].name + ' теперь рядом!')
+      }
+    }
+    menu('Питомцы · ' + list.filter((id) => ownsPet(s, id)).length + '/' + list.length, () =>
+      scroll(
+        list
+          .map((id) => {
+            const pet = pets[id],
+              open = ownsPet(s, id)
+            return (
+              '<div class="petRow ' +
+              (active === id ? 'partner' : '') +
+              '"><canvas width="80" height="80" aria-label="' +
+              pet.kind +
+              '"></canvas><div><strong>' +
+              pet.name +
+              (pet.rare ? ' ✦' : '') +
+              '</strong><small>' +
+              pet.kind +
+              (pet.rare ? ' · редкий' : '') +
+              '</small><small>' +
+              pet.skill +
+              '</small>' +
+              (open
+                ? btn(
+                    active === id ? 'Отпустить гулять' : 'Позвать · ' + pet.name,
+                    () => select(active === id ? null : id),
+                    active === id ? '' : 'sun',
+                  )
+                : '<small class="petLock">' + pet.hint + '</small>') +
+              '</div></div>'
+            )
+          })
+          .join('') + full('К герою', profile),
+      ),
+    )
+    const cards = document.querySelectorAll('.petRow canvas')
+    function frame(ms) {
+      if (!cards[0]?.isConnected) return
+      cards.forEach((canvas, i) => petPreview(canvas, list[i], opts.calm ? 1 : ms / 1000))
+      if (!opts.calm) requestAnimationFrame(frame)
+    }
+    frame(performance.now())
   }
   function customize() {
     mirror(
@@ -74,7 +138,10 @@ export function openFriends(g, { menu, scroll, full, btn, close, icon, sound, op
   function profile() {
     const b = s.bead
     menu(playerName(s) + ' и Бусинка', () => {
-      let html = (s.hero ? full('Мордочка · изменить внешность', customize) : '') + picture
+      let html =
+        full('Питомцы' + (activePet(s) ? ' · ' + pets[activePet(s)].name : ''), petList, true) +
+        (s.hero ? full('Мордочка · изменить внешность', customize) : '') +
+        picture
       if (!b) {
         const here = ['home', 'festival'].includes(s.zone)
         html +=
@@ -126,6 +193,7 @@ export function openFriends(g, { menu, scroll, full, btn, close, icon, sound, op
             btn('Построить', home && kiln && reed >= 2 && stone ? () => act('nest') : null),
           )
         }
+        if (b.nest && s.zone === 'home') html += full('К домику Бусинки', () => walkTo('nest'))
         if (b.follow)
           html += full('Погладить', () => {
             close()
@@ -235,5 +303,6 @@ export function openFriends(g, { menu, scroll, full, btn, close, icon, sound, op
     }
     repeat()
   }
-  profile()
+  if (showPets) petList()
+  else profile()
 }

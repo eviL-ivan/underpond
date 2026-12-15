@@ -822,3 +822,51 @@
     width: 39px;
   }
 }
+
+.petRow {
+  display: grid;
+  grid-template-columns: 74px 1fr;
+  gap: 12px;
+  align-items: center;
+  background: #fff3cb;
+  border: 2px solid #e4c080;
+  border-radius: 16px;
+  padding: 10px;
+  margin-bottom: 9px;
+}
+.petRow.partner {
+  background: #dff4bd;
+  border-color: #76a74f;
+}
+.petRow canvas {
+  width: 100%;
+  image-rendering: pixelated;
+  background: radial-gradient(circle, #fff9df, #fae19e);
+  border-radius: 50%;
+}
+.petRow strong {
+  font-size: 18px;
+}
+.petRow small {
+  display: block;
+  font-size: 13px;
+  line-height: 1.26;
+  margin: 3px 0;
+}
+.petRow button {
+  font-size: 13px;
+  min-height: 44px;
+  margin: 6px 0;
+  padding: 4px 10px;
+}
+.petRow .petLock {
+  color: #8e4a32;
+  font-weight: 900;
+}
+@media (max-width: 355px) {
+  .petRow {
+    grid-template-columns: 58px 1fr;
+    gap: 6px;
+    padding: 7px;
+  }
+}

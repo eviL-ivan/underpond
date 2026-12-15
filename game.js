@@ -1,3 +1,4 @@
+import { helpInBattle, protect, findEgg } from './pets.js'
 import { wide, vertical, destination, trailAction, completeTrails } from './trails.js'
 import { placeId, pacing, keepsake, routes } from './hero.js'
 import { newVillage, nextDay, walkBounds } from './village.js'
@@ -42,6 +43,7 @@ export class Game {
     this.rebound = false
     this.objs = objects(s)
     this.buddy = positionBuddy(this)
+    this.petWait = 0
     this.bossHint = ''
     this.boss = null
     this.enemies = []
@@ -165,7 +167,7 @@ export class Game {
       this.buddy &&
       Math.hypot(x - this.buddy.x, y - this.buddy.y + 0.4) < 0.75
     )
-      return this.ui.visit('bead')
+      return this.ui.visit(this.buddy.id === 'bead' ? 'bead' : 'shelter')
     this.towards(obj || { x: clamp(x, ...walkBounds(this.s)), y: clamp(y, ...vertical(this.s)) })
   }
   action() {
@@ -207,7 +209,7 @@ export class Game {
     const s = this.s,
       song = s.hero?.role === 'singer' ? 2 : 0,
       p = this.p,
-      rad = song + (s.skills[1] >= 2 ? 5 : 3) + (this.buddy && hearts(s) === 4 ? 2 : 0)
+      rad = song + (s.skills[1] >= 2 ? 5 : 3) + (this.buddy?.id === 'bead' && hearts(s) === 4 ? 2 : 0)
     this.cd = 2
     this.echo = { x: p.x, y: p.y, left: 6 + song + (s.skills[1] ? 2 : 0) + (s.wear === 'stars' ? 1 : 0) }
     this.fx('pulse', p, 0.8, '#a4ffef')
@@ -442,11 +444,13 @@ export class Game {
     this.fx('pulse', e, 0.6)
     this.ui.sound('loot')
     const lucky = rareDrop(s, e.boss)
+    const egg = findEgg(s, e.boss)
+    if (egg) this.ui.toast('Яйцо дракончика! Открой «Питомцы» через портрет')
     if (!e.boss) {
       s.down.push(e.key)
       s.coins += 2
       award(s, 5)
-      if (!this.enemies.length) this.ui.toast('Путь свободен!')
+      if (!egg && !this.enemies.length) this.ui.toast('Путь свободен!')
     } else {
       if (expedition(s)) {
         const result = completeLeg(s)
@@ -466,11 +470,12 @@ export class Game {
       this.save()
       this.ui.victory(first)
     }
-    if (lucky) this.ui.toast('Редкая находка! Комета в гардеробе')
+    if (!egg && lucky) this.ui.toast('Редкая находка! Комета в гардеробе')
     this.save()
   }
   damage(n) {
     if (this.jump > 0 || this.immune > 0) return
+    if (protect(this)) return
     const loss = Math.max(1, Math.round(n * pacing(this.s).damage) - guard(this.s) - buff(this.s, 1) * 2)
     this.s.hp -= loss
     this.immune = 0.85
@@ -618,7 +623,7 @@ export class Game {
     const p = this.p,
       s = this.s
     this.t += dt
-    for (let prop of ['cd', 'hopcd', 'castcd', 'immune', 'sticky', 'scan'])
+    for (let prop of ['cd', 'hopcd', 'castcd', 'immune', 'sticky', 'scan', 'petWait'])
       this[prop] = Math.max(0, this[prop] - dt)
     this.effects = this.effects.filter((f) => (f.life -= dt) > 0)
     if (this.echo && (this.echo.left -= dt) <= 0) {
@@ -736,7 +741,9 @@ export class Game {
     }
     if (this.enemies.length) {
       this.battle(dt)
-      if (input.fire && this.target) this.cast(this.target)
+      if (this.p !== p) return
+      helpInBattle(this)
+      if (this.p === p && input.fire && this.target) this.cast(this.target)
     }
   }
 }

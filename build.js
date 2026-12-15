@@ -24,6 +24,7 @@ const files = [
   'shores.js',
   'trails.js',
   'companion.js',
+  'pets.js',
   'friends.js',
   'fishing.js',
   'guild.js',
