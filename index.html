@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#103b39"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>Underpond · Изнанка пруда</title>
+<link rel="manifest" href="./game.webmanifest"><link rel="icon" href="./assets/icon-192.png"><link rel="apple-touch-icon" href="./assets/icon-192.png">
+<link rel="stylesheet" href="./style.css"><link rel="preload" as="image" href="assets/pond.webp">
+</head>
+<body>
+<canvas id="world" aria-label="Лягушачий пруд"></canvas>
+<main id="start">
+<div class="light"></div><div id="flies"></div>
+<div class="heading"><canvas id="wordmark" width="336" height="66" role="img" aria-label="Underpond"></canvas><h1>Изнанка пруда</h1></div>
+<div class="utility"><button id="audio" aria-label="Звук"></button><button id="settings" aria-label="Настройки" data-icon="gear"></button></div>
+<div class="startActions"><button id="play" class="sun" disabled>Загрузка…</button><button id="help"><i data-icon="book"></i>Как играть</button></div>
+</main>
+<section id="hud" hidden>
+<div id="stats"><div id="vitals"></div><button id="quest"></button></div>
+<div class="utility"><button id="bag" aria-label="Рюкзак" data-icon="bag"></button><button id="pause" aria-label="Пауза" data-icon="pause"></button></div>
+<div id="health"></div><div id="placeName"></div>
+<div id="joy"><i></i></div>
+<div id="buttons"><button id="hop"><i data-icon="hop"></i>Прыжок</button><button id="croak"><i data-icon="echo"></i>Ква</button><button id="action"><i data-icon="star"></i><span>Действие</span></button></div>
+<div id="build" hidden></div></section>
+<div id="layer" hidden></div><div id="notice" role="status"></div><div id="warning" hidden></div>
+<script type="module" src="./main.js"></script>
+</body></html>
