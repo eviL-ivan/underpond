@@ -1084,14 +1084,27 @@ function hudText(id, html) {
     el.dataset.value = html
   }
 }
-let lastFace, face
+function actionLabel(k) {
+  if (g.mining) return 'Добыча'
+  if (g.enemies.length) return 'Чары'
+  if (!k) return 'К цели'
+  if (k === 'bead') return s.bead ? 'Бусинка' : 'Дружить'
+  if ([...npcs, 'granny', 'angler', 'crab'].includes(k)) return 'Говорить'
+  if (['rushes', 'pad', 'bell', 'book'].includes(k)) return 'Ква'
+  if (k === 'float' || k.startsWith('star') || ['reed', 'berry', 'pie', ...relics].includes(k)) return 'Взять'
+  if (metals.includes(k) || k === 'stone') return 'Добыть'
+  if (k === 'fishing') return canFish(s) ? 'Ловить' : 'Удочка'
+  if (k === 'kiln') return 'Крафт'
+  if (k === 'back') return onShore(s) ? 'Назад' : 'Домой'
+  return 'Открыть'
+}
+let lastFace
 function refresh() {
   $('fishButton').hidden = placing !== null || !byWater(s)
   const id = (s.hat || 'plain') + s.end
   if (lastFace !== id) {
     lastFace = id
-    face = portrait(s.end === 1 ? 'twin' : 'pip', s.hat)
-    $('face').src = face
+    $('face').src = portrait(s.end === 1 ? 'twin' : 'pip', s.hat)
   }
   let txt = objective(g)[0]
   hudText('quest', icon('star') + txt)
@@ -1111,42 +1124,7 @@ function refresh() {
   )
   $('health').hidden = !g.boss
   if (g.boss) hudText('health', bosses[s.d] + '  ' + g.boss.hp + ' / ' + g.boss.max)
-  const near = g.nearest?.type
-  $('action').lastElementChild.textContent = g.mining
-    ? 'Добыча'
-    : g.enemies.length
-      ? 'Чары'
-      : near
-        ? near === 'bead'
-          ? 'Дружить'
-          : near === 'angler' || near === 'crab'
-            ? 'Говорить'
-            : near === 'rushes'
-              ? 'Ква'
-              : near === 'float' || near.startsWith('star')
-                ? 'Взять'
-                : [...metals, 'stone'].includes(near)
-                  ? 'Добыть'
-                  : npcs.includes(near) || near === 'granny'
-                    ? 'Говорить'
-                    : near === 'pad'
-                      ? 'Ква'
-                      : near === 'fishing'
-                        ? canFish(s)
-                          ? 'Ловить'
-                          : 'Удочка'
-                        : near === 'kiln'
-                          ? 'Крафт'
-                          : near === 'bell' || near === 'book'
-                            ? 'Ква'
-                            : near === 'reed' || near === 'berry' || relics.includes(near) || near === 'pie'
-                              ? 'Взять'
-                              : near === 'back'
-                                ? onShore(s)
-                                  ? 'Назад'
-                                  : 'Домой'
-                                : 'Открыть'
-        : 'К цели'
+  $('action').lastElementChild.textContent = actionLabel(g.nearest?.type)
   $('hop').classList.toggle('wait', g.hopcd > 0)
   $('croak').classList.toggle('wait', g.cd > 0)
 }

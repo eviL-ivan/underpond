@@ -126,7 +126,7 @@ export function objective(g) {
         : target('Встань на плиту и квакай', 'pad')
   if (s.zone === 'quarry')
     return a.find((o) => o.type === 'copper')
-      ? target('Добудь медь • удерживай', 'copper')
+      ? target('Добудь медь', 'copper')
       : target('Вернись к печи', 'back')
   if (s.zone === 'home') {
     if (s.end >= 0 && !s.pin) return target('Свободное путешествие', 'bridge')

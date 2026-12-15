@@ -338,6 +338,146 @@ function starfish(t) {
   box(-1, 1, 3, 1, ink)
   c.restore()
 }
+// The same shapes repeat on doors, inlaid floors and alcoves in each wing.
+const wingLight = ['#ffda78', '#8cfcff', '#f4beff']
+function gear(t) {
+  oval(0, 0, 15, 15, '#2d242d')
+  oval(0, 0, 13, 13, '#c36335')
+  oval(0, 0, 11, 11, '#ffb353')
+  oval(0, 0, 9, 9, '#70382d')
+  for (let i = 0; i < 8; i++) {
+    const a = t * 0.22 + (i * Math.PI) / 4,
+      x = Math.cos(a),
+      y = Math.sin(a)
+    box(15 * x - 3, 15 * y - 3, 6, 6, '#803721')
+    box(15 * x - 2, 15 * y - 3, 4, 4, '#e99848')
+    if (i % 2 === 0) for (let r = 3; r < 12; r++) box(x * r - 1, y * r - 1, 3, 3, '#ec9041')
+  }
+  oval(0, 0, 5, 5, '#612d21')
+  oval(0, 0, 4, 4, gold)
+  box(-2, -2, 4, 4, '#984226')
+  box(-1, -2, 2, 2, white)
+}
+function bookshelf(seed) {
+  box(-16, -28, 33, 30, ink)
+  box(-14, -26, 29, 25, '#4e3241')
+  for (let i = 0; i < 2; i++) {
+    const y = -14 + i * 12
+    box(-16, y, 33, 3, '#955337')
+    box(-16, y, 33, 1, '#e4ad6c')
+    for (let j = 0; j < 5; j++) {
+      const n = (seed + i * 3 + j) % 5,
+        x = -12 + 5 * j,
+        h = 6 + (n % 4)
+      box(x, y - h, 4, h, ['#bf6268', '#59969a', '#df9352', '#8a78ae', '#42737c'][n])
+      box(x + 1, y - h + 1, 2, 1, white)
+      box(x, y - 2, 4, 1, gold)
+    }
+  }
+  box(-17, -29, 35, 3, '#edb974')
+  box(-15, -26, 2, 24, '#c5754c')
+  box(14, -26, 2, 24, '#c5754c')
+  oval(7, -30, 10, 2, '#458268')
+  for (let i = 0; i < 5; i++) oval(15 + (i % 2) * 2, -28 + i * 3, 2, 3, i % 2 ? '#659977' : '#96cd86')
+}
+function chime(t) {
+  box(-17, -33, 34, 4, '#4b426f')
+  box(-16, -32, 32, 1, '#e5c4ff')
+  for (const x of [-10, 0, 10]) {
+    const y = -13 + Math.abs(x) * -0.75 + Math.round(Math.sin(t * 2 + x) * 1.5)
+    box(x, -30, 1, 31 + y, '#b3edff')
+    oval(x, y + 3, 7, 9, '#ebcaff35')
+    oval(x, y + 1, 4, 6, '#4c436d')
+    oval(x, y, 3, 5, '#e0adf7')
+    box(x - 1, y - 3, 1, 5, white)
+    box(x - 5, y + 3, 11, 2, '#855599')
+    box(x - 4, y + 3, 9, 1, white)
+    box(x - 1, y + 5, 3, 2, gold)
+  }
+  for (const d of [-1, 1]) flower(d * 15, -31, '#bd90ee')
+}
+function landmark(d, t, seed) {
+  shadow(18)
+  if (d === 0) {
+    box(-14, -6, 29, 6, '#70382d')
+    box(-15, -7, 31, 2, '#dfa256')
+    stand(0, -18, 1, () => gear(t + seed))
+  } else if (d === 1) bookshelf(seed)
+  else {
+    for (const x of [-15, 15]) {
+      box(x - 2, -30, 5, 30, '#504478')
+      box(x - 1, -30, 2, 30, '#9b95d8')
+      flower(x, -4, '#aadfff')
+    }
+    chime(t + seed)
+  }
+}
+function wingDoor(s, t) {
+  const light = wingLight[s.d],
+    tone = ['#a85e42', '#287675', '#7968bc'][s.d]
+  oval(0, -12, 18, 18, ink)
+  oval(0, -12, 16, 16, tone)
+  oval(0, -10, 12, 15, ink)
+  box(-12, -10, 25, 11, ink)
+  for (const x of [-15, 15]) {
+    box(x - 2, -18, 5, 19, tone)
+    box(x - 1, -18, 1, 17, light)
+    for (const y of [-20, -5]) {
+      box(x - 4, y, 9, 4, ink)
+      box(x - 3, y, 7, 2, light)
+    }
+  }
+  if (s.d === 0) stand(0, -26, 0.6, () => gear(t))
+  else if (s.d === 1) {
+    for (const x of [-5, 5]) {
+      oval(x, -26, 6, 4, '#773c45')
+      oval(x, -28, 5, 4, white)
+      box(x - 3, -29, 7, 1, '#c18757')
+      box(x - 3, -27, 6, 1, '#c18757')
+    }
+    box(-2, -26, 3, 6, '#e45059')
+  } else stand(0, -17, 0.64, () => chime(t))
+  print('↑', 0, -9, light, 11, false)
+}
+function mirrorGate(open, t) {
+  // Mist and drifting petals part while the echo holds the pressure plate.
+  const x = 13.45 * U
+  for (let yy = 0; yy < 20; yy++) {
+    if (yy >= 8 && yy <= 10) continue
+    const y = yy * U
+    oval(x, y, 10, 15, '#70ddff28')
+    oval(x, y, 4, 13, '#c4f9ff55')
+    for (let k = 0; k < 4; k++) box(x + 6 * Math.sin(t + yy + k), y + k * 6, 2, 3, '#beffff')
+    if (yy % 2 === 0) {
+      oval(x, y, 10, 5, '#544688')
+      oval(x, y - 2, 9, 4, '#8085c7')
+      flower(x, y - 5, '#bcf4ff')
+    }
+  }
+  for (const y of [7.6 * U, 10.6 * U]) {
+    stand(x, y, 1, () => {
+      shadow(12)
+      box(-6, -18, 13, 17, '#393665')
+      box(-4, -18, 9, 17, '#7872b9')
+      box(-2, -16, 3, 14, '#bba3ef')
+      for (const h of [-18, -5]) {
+        box(-8, h, 17, 4, '#52417a')
+        box(-7, h, 15, 2, '#e8c1fd')
+      }
+      oval(0, -24, 11, 11, open ? '#96ffee55' : '#f698ee42')
+      oval(0, -24, 6, 6, '#343c74')
+      oval(0, -24, 5, 5, open ? '#63ffe0' : '#ff98db')
+      box(-3, -27, 3, 3, white)
+    })
+  }
+  if (!open) {
+    box(x - 4, 164, 9, 73, '#de6dd565')
+    for (let i = 0; i < 72; i++) box(x + Math.sin(i * 0.22 + t * 3) * 3, 165 + i, 2, 1, '#ffd7fa')
+  } else {
+    for (let i = 0; i < 4; i++)
+      print('›', x - 24 + i * 12, 217 + Math.sin(t * 3 + i) * 2, '#adfff2', 16, false)
+  }
+}
 function atmosphere(s, t) {
   const place = s.zone === 'dungeon' ? ['mill', 'archive', 'tower'][s.d] : s.zone
   c.save()
@@ -394,6 +534,15 @@ function sceneFor(s) {
 sceneFor({ zone: 'festival' })
 function thing(k, t, s) {
   shadow(10)
+  if (k === 'exit') return wingDoor(s, t)
+  if (k === 'door') {
+    oval(0, -3, 8, 4, '#4863a1')
+    box(-1, -18, 3, 14, '#48365f')
+    box(-8, -20, 17, 11, '#484584')
+    box(-7, -19, 15, 9, '#7571af')
+    print('→', 0, -16, white, 10, false)
+    return
+  }
   if (k === 'bead') return axolotl(t)
   if (k === 'nest') return cozyNest(t)
   if (k === 'crab') return crab(t, s.gates.includes('crown'))
@@ -487,7 +636,7 @@ function thing(k, t, s) {
     flower(-11, -24)
     flower(11, -24)
     stand(2, -4 + Math.sin(t * 4) * 2, 0.8, () => thing('note', t))
-  } else if (k === 'kiln' || k === 'quarry' || k === 'bridge' || k === 'exit') {
+  } else if (k === 'kiln' || k === 'quarry' || k === 'bridge') {
     oval(0, -10, 18, 19, ink)
     oval(0, -10, 16, 17, '#69778a')
     box(-17, -12, 35, 12, '#586278')
@@ -539,7 +688,7 @@ function thing(k, t, s) {
     box(-12, -24, 25, 15, ink)
     box(-11, -23, 23, 12, '#bd7940')
     box(-10, -22, 21, 2, '#ffcf68')
-    print(k === 'back' ? '↓' : k === 'door' ? '→' : '✦', 0, -18, white, 10, false)
+    print(k === 'back' ? '↓' : '✦', 0, -18, white, 10, false)
   }
 }
 function foe(e, t) {
@@ -630,7 +779,18 @@ export class Painter {
       c.imageSmoothingEnabled = false
     }
     if (s.zone === 'dungeon') {
-      const hue = ['#ffda78', '#8cfcff', '#f4beff'][s.d]
+      const hue = wingLight[s.d],
+        clock = opts.calm ? 1 : t
+      if (s.room !== 1) {
+        const [left, y] = [
+          [8.4, 13],
+          [0, 0],
+          [5.3, 10],
+          [8.6, 6.6],
+          [5, 11],
+        ][s.room]
+        for (let x of [left, 24 - left]) stand(x * U, y * U, 1.15, () => landmark(s.d, clock, Math.floor(x)))
+      }
       // Different landmarks for each room in the same wing.
       if (s.room === 1) {
         for (let [x, y] of [
@@ -641,10 +801,7 @@ export class Painter {
           [8, 5],
           [16, 14],
         ]) {
-          stand(x * U, y * U, 1.35, () => {
-            thing('stone', t)
-            flower(-6, -7, hue)
-          })
+          stand(x * U, y * U, 1.18, () => landmark(s.d, clock, x))
         }
       }
       if (s.room === 2 || s.room === 4) {
@@ -653,7 +810,19 @@ export class Painter {
         for (let k = 0; k < 12; k++) {
           let a = (Math.PI * k) / 6,
             r = U * (s.room === 4 ? 5.8 : 4.7)
-          oval(U * 12 + Math.cos(a) * r, U * 9.1 + Math.sin(a) * r * 0.65, 3, 3, hue)
+          const x = U * 12 + Math.cos(a) * r,
+            y = U * 9.1 + Math.sin(a) * r * 0.65
+          if (s.d === 0)
+            stand(x, y, 1, () => {
+              c.rotate(a)
+              box(-5, -3, 10, 6, hue)
+            })
+          else if (s.d === 1) {
+            box(x - 4, y - 4, 9, 9, hue)
+            box(x - 3, y - 3, 7, 7, ink)
+            box(x - 2, y - 2, 5, 1, hue)
+            box(x - 2, y, 4, 1, hue)
+          } else flower(x, y, hue)
         }
         c.globalAlpha = 1
       }
@@ -669,10 +838,7 @@ export class Painter {
       }
     }
     if (s.zone === 'gate') {
-      for (let yy = 1; yy <= 18; yy++)
-        if (yy !== 9 && yy !== 8 && yy !== 10) lily(13.45 * U, yy * U, 13, yy % 3 === 0)
-      if (!s.gates.includes('rescue') && !(g.echo && dist(g.echo, g.objs[0]) < 1.6))
-        for (let j = 0; j < 6; j++) box(319, 183 + j * 12, 12, 10, '#563c3c')
+      mirrorGate(s.gates.includes('rescue') || (g.echo && dist(g.echo, g.objs[0]) < 1.6), opts.calm ? 1 : t)
     }
     atmosphere(s, opts.calm ? 1 : t)
     const [_, tracked] = objective(g)
@@ -735,7 +901,10 @@ export class Painter {
           let a = (s.built[o.type].rotation * Math.PI) / 2
           flower(Math.sin(a) * 14, Math.cos(a) * -11 - 3, gold)
         }
-        let y = -(o.type === 'pad' ? 14 : 33)
+        let y = -(o.type === 'pad' ? 14 : ['angler', 'exit', 'nest'].includes(o.type) ? 41 : 33)
+        // Put a caption below an object when Pip would otherwise cover it.
+        const delta = (p.y - o.y) * U - y * 1.21
+        if (Math.abs(o.x - p.x) < 1.9 && delta >= -7 && delta <= 49) y = 15
         if (
           !place &&
           (sel ||
@@ -759,7 +928,7 @@ export class Painter {
             ly = o.y * U + y * 1.21
           if (lx + cx > 18 && lx + cx < W - 18 && ly + cy > 18) labelsToDraw.push({ o, lx, ly, sel })
         }
-        if (sel && !place) print('▼', 0, y - 11 + Math.sin(t * 4) * 2, '#ffe06e', 10, false)
+        if (sel && !place && y < 0) print('▼', 0, y - 11 + Math.sin(t * 4) * 2, '#ffe06e', 10, false)
         if (g.mining?.o === o) {
           box(-13, 6, 26, 4, ink)
           box(-12, 7, Math.floor((g.mining.n + g.mining.t / 0.52) * 8), 2, gold)
