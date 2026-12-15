@@ -1238,3 +1238,151 @@ body:not(.calm) .note.lit {
   background: #375959;
   color: #deeadb;
 }
+
+.waterArt {
+  width: 100%;
+  height: clamp(88px, 19vh, 170px);
+  object-fit: cover;
+  border-radius: 12px;
+  border: 2px solid #264d45;
+}
+.guildBar,
+.steer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  margin: 9px 0;
+}
+.steer button {
+  flex: 1;
+  padding: 4px;
+}
+.respect {
+  width: 100%;
+  height: 12px;
+  accent-color: #27885f;
+}
+.river,
+.net {
+  background: #164f59;
+  border-radius: 14px;
+  position: relative;
+  overflow: hidden;
+  border: 3px solid #153f3d;
+}
+.river canvas {
+  display: block;
+  width: 100%;
+  image-rendering: pixelated;
+  touch-action: none;
+}
+.buoyHint {
+  position: absolute;
+  top: 3%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  color: #fff4b6;
+  background: #153e47;
+  padding: 3px 11px;
+  border-radius: 18px;
+  pointer-events: none;
+}
+.net {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 8px;
+  max-width: 342px;
+  margin: 0 auto;
+}
+.panel .net button {
+  aspect-ratio: 1;
+  border: 1px solid #2e7d79;
+  border-radius: 12px;
+  background: #1f656c;
+  padding: 0;
+  position: relative;
+}
+.panel .net .joined {
+  background: #19504d;
+  border-color: #ffc356;
+}
+.panel .net button svg {
+  width: 100%;
+  height: 100%;
+}
+.panel .net button b,
+.panel .net button .fishIcon {
+  position: absolute;
+  width: 25px;
+  height: 24px;
+  right: 0;
+  top: calc(50% - 12px);
+  background: #143f44;
+  border-radius: 8px;
+}
+.panel .net button b {
+  left: 0;
+  color: #ffdd85;
+  font-size: 20px;
+}
+.panel .net button.south .fishIcon {
+  top: auto;
+  bottom: 0;
+  right: calc(50% - 12px);
+}
+#netText {
+  font-weight: 900;
+  text-align: center;
+}
+.nursery .lake {
+  background-color: #90e6eb;
+  background-blend-mode: soft-light;
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .river {
+    width: 190px;
+    margin: 0 auto;
+  }
+  .net {
+    width: 198px;
+  }
+}
+
+.buildActions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.row .buildActions button {
+  max-width: none;
+  min-height: 44px;
+}
+#build {
+  padding: 8px;
+  line-height: 1.15;
+}
+#build button {
+  min-height: 44px;
+  padding: 5px 13px;
+}
+#build p {
+  font-size: 14px;
+}
+#hud.placing #placeName {
+  display: none;
+}
+@media (max-height: 500px) {
+  #build {
+    bottom: 4px;
+    padding: 3px;
+  }
+  #build br {
+    display: none;
+  }
+  #build p {
+    margin: 0;
+  }
+}

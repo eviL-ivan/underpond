@@ -2,6 +2,7 @@ import { fresh, hp, need, points, validPlot, recipe } from './rules.js'
 import { fishTypes, labels, weapons, armor, buildings, relics } from './content.js'
 import { validCompanion } from './companion.js'
 import { shores, onShore } from './shores.js'
+import { validGuild } from './guild.js'
 let db,
   chain = Promise.resolve()
 export function valid(s) {
@@ -35,7 +36,7 @@ export function valid(s) {
       !Object.entries(s.catchbook).every(([k, r]) => fishTypes.includes(k) && r && n(r.best) && n(r.total)))
   )
     return false
-  if (!validCompanion(s)) return false
+  if (!validGuild(s) || !validCompanion(s)) return false
   if (!Object.keys(s.items).every((k) => Object.hasOwn(labels, k))) return false
   if (
     !Object.entries(s.built).every(

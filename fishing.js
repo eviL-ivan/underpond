@@ -1,3 +1,4 @@
+import { rank as fisherRank, recordCatch, biteWindow, canCast, atPier, chapter } from './guild.js'
 import { shores, onShore } from './shores.js'
 import { award, count, canFish } from './rules.js'
 import { labels, fishTypes } from './content.js'
@@ -17,7 +18,13 @@ export function castLine(s, rand = Math.random) {
           : 0
   const local = onShore(s) && s.catchbook?.gudgeon && roll >= 0.63
   if (local) rank = 2
-  const id = local ? (s.zone === 'beach' ? 'seahorse' : 'lantern') : fishTypes[rank],
+  const id = local
+      ? s.zone === 'nursery'
+        ? 'loach'
+        : s.zone === 'beach'
+          ? 'seahorse'
+          : 'lantern'
+      : fishTypes[rank],
     grams = Math.floor([70, 220, 450, 900][rank] * (1 + rand() * 1.75))
   return {
     id,
@@ -28,7 +35,7 @@ export function castLine(s, rand = Math.random) {
     delay: 1.55 + rand() * 2.2,
     zone: 0.5,
     position: 0.43,
-    width: (trained ? 0.415 : 0.34) - rank * 0.036,
+    width: (trained ? 0.415 : 0.34) - rank * 0.036 + (s.guild?.rep >= 25 ? 0.04 : 0),
     progress: 0.28,
     claimed: false,
     holding: false,
@@ -77,13 +84,13 @@ export const fishIcon = (id) =>
   id === 'seahorse'
     ? '<svg class="fishIcon" aria-hidden="true" viewBox="0 0 32 22"><path fill="#ff9179" stroke="#173c39" stroke-width="1.6" d="M12 5V2l4 2Q23 3 22 7l5 2-1 3-7-2 2 6q-6 10-12 1l4-3q-1 5 4 2l-3-3-6 1 3-4-3-4z"/><path fill="#173c39" d="M17 5h3v3h-3z"/></svg>'
     : '<svg class="fishIcon" aria-hidden="true" viewBox="0 0 32 22" fill="' +
-      ['#f5c769', '#f98558', '#6cdabc', '#cf98ff', '#ffdc5a'][fishTypes.indexOf(id)] +
+      ['#f5c769', '#f98558', '#6cdabc', '#cf98ff', '#ffdc5a', '#a7b3ff'][fishTypes.indexOf(id)] +
       '">' +
       (id === 'lantern' ? '<path fill="#fffb9b" stroke="#173c39" d="M20 5V1h9v4h-4V3h-3v2z"/>' : '') +
       '<path stroke="#173c39" stroke-width="2" d="M1 6h3l5 4 5-6h5V1h5v4l6 4v5l-6 4h-5v3h-5v-4l-5-4-5 4H1z"/><path fill="#fff3cd" d="M13 13h15v2H14zm3-7h4v2h-4z"/><path fill="#173c39" d="M24 8h3v3h-3zm-9 0h2v4h-2zm4-1h2v4h-2z"/></svg>'
 
-export function fishing(s, { menu, btn, close, save, sound, opts, icon, price, trails }) {
-  if (!canFish(s)) return
+export function fishing(s, { menu, btn, close, save, sound, opts, icon, price, trails, game, hall }) {
+  if (!canFish(s) || !atPier(game)) return
   let f,
     prev = 0,
     raf,
@@ -112,6 +119,7 @@ export function fishing(s, { menu, btn, close, save, sound, opts, icon, price, t
   const life = new AbortController()
   const on = (t, name, fn) => t.addEventListener(name, fn, { signal: life.signal })
   const cast = () => {
+    if (!canCast(game)) return
     f = castLine(s)
     sound('hop')
     phase = ''
@@ -175,7 +183,8 @@ export function fishing(s, { menu, btn, close, save, sound, opts, icon, price, t
               '<small>' +
               (entry
                 ? 'Поймано ' + entry.total + ' • Рекорд ' + entry.best + ' г'
-                : { lantern: shores.glade, seahorse: shores.beach }[id] || 'Пока не поймана') +
+                : { lantern: shores.glade, seahorse: shores.beach, loach: shores.nursery }[id] ||
+                  'Пока не поймана') +
               '</small></div><b>' +
               price[id] +
               ' ' +
@@ -188,7 +197,7 @@ export function fishing(s, { menu, btn, close, save, sound, opts, icon, price, t
         btn(
           'К воде',
           () => {
-            albumReturn = fishing(s, { menu, btn, close, save, sound, opts, icon, price, trails })
+            albumReturn = fishing(s, { menu, btn, close, save, sound, opts, icon, price, trails, game, hall })
           },
           'full sun',
         ) +
@@ -201,7 +210,9 @@ export function fishing(s, { menu, btn, close, save, sound, opts, icon, price, t
       phase = mode
       const landed = mode === 'catch',
         reeling = mode === 'reel'
+      const first = landed && !s.catchbook?.[f.id]
       if (landed && land(s, f)) {
+        f.rep = recordCatch(s, first)
         save()
         sound('loot')
       }
@@ -209,8 +220,11 @@ export function fishing(s, { menu, btn, close, save, sound, opts, icon, price, t
       if (mode === 'gone') sound('hurt')
       const title = {
         ready:
-          { beach: 'Здесь водятся морские коньки', glade: 'Огоньки под водой' }[s.zone] ||
-          'На мостках у пруда',
+          {
+            nursery: 'Здесь живёт звёздный вьюн',
+            beach: 'Здесь водятся морские коньки',
+            glade: 'Огоньки под водой',
+          }[s.zone] || 'На мостках у пруда',
         wait: 'Тише…',
         bite: 'Клюёт!',
         reel: 'Держи метку в зелёной зоне',
@@ -226,7 +240,8 @@ export function fishing(s, { menu, btn, close, save, sound, opts, icon, price, t
         early: 'Рыбка только присматривалась. Дождись сигнала «Клюёт!».',
         gone: 'Бывает и так. В пруду ещё много рыбы!',
         catch: landed
-          ? (f.record ? 'Новый рекорд! ' : '') +
+          ? (f.rep ? '+' + f.rep + ' ★ · ' : '') +
+            (f.record ? 'Новый рекорд! ' : '') +
             'В рюкзаке • +' +
             f.xp +
             ' опыта • ' +
@@ -249,13 +264,31 @@ export function fishing(s, { menu, btn, close, save, sound, opts, icon, price, t
         ? '<small>' + (s.items.rod ? 'Медная удочка' : 'Удочка из камыша') + '</small>'
         : btn('Альбом  ' + Object.keys(s.catchbook || {}).length + '/' + fishTypes.length, book, 'album') +
           btn(
-            'Карта',
+            chapter(s) === 2 ? 'Сеть!' : 'Гильдия',
             () => {
               cleanup()
-              trails()
+              hall()
             },
             'album',
           )
+    }
+    if (['ready', 'gone', 'early', 'catch'].includes(phase)) {
+      const { wait, remaining } = biteWindow(s)
+      const message = wait
+        ? 'Стая вернётся через ' + wait + ' с'
+        : (f ? 'Забросить ещё' : 'Забросить') + ' · ' + remaining
+      if (button.textContent !== message) {
+        button.disabled = !!wait
+        button.textContent = message
+        if (phase === 'ready')
+          el('fishDesc').textContent = wait
+            ? 'Стая ушла на глубину. Пока можно сменить берег или заглянуть в гильдию.'
+            : 'У мостков ' +
+              remaining +
+              ' из ' +
+              (fisherRank(s) >= 1 ? 3 : 2) +
+              ' рыбок. Подсекай, когда поплавок нырнёт.'
+      }
     }
     if (!f) return
     if (phase === 'reel') {

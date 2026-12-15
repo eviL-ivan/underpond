@@ -43,7 +43,8 @@ export function objects(s) {
       else add('bead', 14.7, 10)
     }
     add('glade', 3.3, 10, shores.glade)
-    add('beach', 20, 15, shores.beach)
+    add('beach', 21, 10.3, shores.beach)
+    add(s.items.boat ? 'boat' : 'yard', 15, 16.9)
     add('quarry', 6, 7)
     add('bridge', 12, 5, 'Подземелья')
     add('tad', 6, 11)

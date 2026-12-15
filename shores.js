@@ -1,5 +1,6 @@
 import { award, canFish } from './rules.js'
-export const shores = { glade: 'Заводь светлячков', beach: 'Ракушечный пляж' }
+import { afloat, chapter } from './guild.js'
+export const shores = { nursery: 'Остров мальков', glade: 'Заводь светлячков', beach: 'Ракушечный пляж' }
 export const onShore = (s) => Object.hasOwn(shores, s.zone)
 export const byWater = (s) => onShore(s) || ['home', 'festival'].includes(s.zone)
 export const returnLabel = (s) => (s.shoreFrom === 'festival' ? 'На праздник' : 'На причал')
@@ -7,7 +8,14 @@ const stars = ['starA', 'starB', 'starC']
 const foundStars = (s) => stars.filter((k) => s.gates.includes(k)).length
 
 export function shoreObjects(s, add) {
-  add('back', 8.5, 15, returnLabel(s))
+  if (s.zone !== 'nursery') add('back', 8.5, 15.8, returnLabel(s))
+  if (afloat(s)) add('boat', 16, 15.5)
+  if (s.zone === 'nursery') {
+    add('sparkfish', 12, 8)
+    add('fishing', 17.8, 12.7, canFish(s) ? 'Рыбалка' : 'За удочкой')
+    add('berry', 7, 8)
+    return
+  }
   add('fishing', 12, 16, canFish(s) ? 'Рыбалка' : 'За удочкой')
   if (s.zone === 'glade') {
     add('angler', 15, 10.5)
@@ -33,6 +41,12 @@ export function shoreObjects(s, add) {
 }
 export function shoreGoal(s, target) {
   const has = (k) => s.gates.includes(k)
+  if (s.zone === 'nursery') {
+    if (chapter(s) === 3) return target('Поговори с Искоркой', 'sparkfish')
+    if (chapter(s) === 2) return target('Распутай сеть у Искорки', 'sparkfish')
+    if (!canFish(s)) return target('За удочкой в заводь', 'boat')
+    return chapter(s) === 0 ? target('Найди Искорку', 'sparkfish') : target('К мосткам острова', 'fishing')
+  }
   if (s.zone === 'glade' && !canFish(s)) {
     if (!has('plop')) return target('Поговори с дедом Плюхом', 'angler')
     if (!has('ripple')) return target('Квакни у камышей', 'rushes')
@@ -48,6 +62,8 @@ export function shoreGoal(s, target) {
       )
     return target('Верни звёздочки Крошке', 'crab')
   }
+  if (!canFish(s)) return target('За удочкой в заводь', 'fishing')
+  if (s.zone === 'glade' && chapter(s) === 2) return target('Гильдия рыбаков', 'angler')
   return target('Порыбачить', 'fishing')
 }
 export function shakeRushes(g) {
@@ -125,6 +141,7 @@ export function shoreMenu(g, { menu, scroll, full, btn, close }) {
     scroll(
       '<div class="trails">' +
         Object.entries(shores)
+          .filter(([id]) => id !== 'nursery')
           .map(([id, title]) => {
             const glade = id === 'glade'
             const hint = glade

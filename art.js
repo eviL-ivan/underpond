@@ -202,6 +202,14 @@ function headwear(hat) {
       box(x - 1, y, 3, 1, gold)
       box(x, y - 2, 1, 5, white)
     }
+  } else if (hat === 'captain') {
+    oval(0, -29, 12, 5, ink)
+    oval(0, -29, 11, 4, '#ffeac4')
+    box(-10, -28, 21, 5, ink)
+    box(-10, -27, 21, 2, '#427eac')
+    oval(0, -28, 3, 3, gold)
+    box(-1, -30, 2, 5, ink)
+    box(-2, -28, 4, 1, ink)
   } else if (hat === 'pearl') {
     for (let i = -1; i <= 1; i++) {
       const x = i * 7,
@@ -524,6 +532,7 @@ function sceneFor(s) {
       quarry: 'quarry',
       glade: 'glade',
       beach: 'beach',
+      nursery: 'nursery',
       dungeon: ['mill', 'archive', 'tower'][s.d],
     }[s.zone] || 'dock'
   if (!scenes[name]) {
@@ -543,6 +552,35 @@ export function warmMaps(s) {
 }
 function thing(k, t, s) {
   shadow(10)
+  if (k === 'sparkfish') {
+    ring(0, -1, 15 + 2 * Math.sin(t * 4), '#ccfff9')
+    c.translate(0, -10 + 2 * Math.sin(t * 3))
+    for (const dy of [-3, 3]) oval(-12, dy, 5, 4, '#e26447')
+    oval(0, 0, 12, 9, ink)
+    oval(0, 0, 11, 8, '#ff9948')
+    oval(1, 3, 9, 4, white)
+    oval(7, -2, 3, 4, ink)
+    box(6, -5, 2, 2, white)
+    oval(-3, -8, 6, 3, gold)
+    flower(-6, -8, '#ec6482')
+    box(6, 3, 4, 1, ink)
+    return
+  }
+  if (k === 'yard') {
+    for (let i = 0; i < 5; i++) {
+      box(-16, -19 + 4 * i, 34, 4, '#753f2b')
+      box(-15, -19 + 4 * i, 32, 3, '#e09957')
+    }
+    for (let x of [-14, 14]) {
+      box(x - 2, -25, 5, 26, ink)
+      box(x - 1, -25, 3, 24, '#ae5c35')
+      box(x - 2, -25, 5, 2, gold)
+    }
+    box(0, -28, 2, 22, ink)
+    for (let i = 0; i < 15; i++) box(2, i - 26, i + 1, 1, '#d7f474')
+    for (let i = 0; i < 4; i++) box(i - 10, i - 9, 23 - i * 2, 1, ink)
+    return
+  }
   if (k === 'exit') return wingDoor(s, t)
   if (k === 'door') {
     oval(0, -3, 8, 4, '#4863a1')
@@ -773,8 +811,8 @@ export class Painter {
     c = this.ctx
     c.imageSmoothingEnabled = false
     c.setTransform(zoom, 0, 0, zoom, 0, 0)
-    const x = place ? (place.id === 'kiln' ? 12 : place.x + 0.5) : p.x,
-      y = place ? (place.id === 'kiln' ? 10 : place.y) : p.y
+    const x = place ? place.x + 0.5 : p.x,
+      y = place ? place.y + 1 : p.y
     const cx = (this.cx = Math.round(clamp(W / 2 - x * U, W - 612, 36)))
     const cy = (this.cy = Math.round(clamp(H * 0.5 - y * U, H - 504, 24)))
     c.fillStyle = '#175659'
@@ -849,17 +887,29 @@ export class Painter {
     if (s.zone === 'gate') {
       mirrorGate(s.gates.includes('rescue') || (g.echo && dist(g.echo, g.objs[0]) < 1.6), opts.calm ? 1 : t)
     }
+    if (s.zone === 'nursery' && s.guild?.ending) {
+      for (const d of [-1, 1]) {
+        stand((12 + 3 * d) * U, 9 * U, 1, () => {
+          if (s.guild.ending === 'garden') {
+            lily(0, 0, 20, true)
+            lily(12, 15, 12, true)
+          } else {
+            box(-2, -30, 5, 31, ink)
+            oval(0, -31, 17, 17, '#ffff8155')
+            oval(0, -30, 10, 12, ink)
+            oval(0, -30, 8, 10, gold)
+            oval(0, -29, 5, 7, white)
+            box(-10, -41, 21, 4, '#c84d38')
+          }
+        })
+      }
+    }
     atmosphere(s, opts.calm ? 1 : t)
-    const [_, tracked] = objective(g)
+    const tracked = g.focus && g.t < g.focusUntil && g.objs.includes(g.focus) ? g.focus : objective(g)[1]
     const near = g.nearest
     if (place) {
-      const id = place.id
-      if (id === 'kiln')
-        for (let j = 6; j < 14; j++)
-          for (let i = 8; i < 16; i++) {
-            box(i * U - 12, j * U - 12, 23, 23, '#19313493')
-          }
-      let { x, y } = place
+      const { id, x, y, plots } = place
+      for (const [i, j] of plots) box(i * U - 1, j * U - (id === 'kiln' ? 0 : 12), 23, 23, '#8df2b46e')
       box(
         x * U - 12,
         y * U - 12,
@@ -867,10 +917,6 @@ export class Painter {
         id === 'kiln' ? 47 : 23,
         validPlot(s, id, x, y) ? '#afed74bb' : '#ff645ba6',
       )
-      stand((x + 0.5) * U, (y + (id === 'kiln' ? 0.5 : 0)) * U, 1, () => {
-        thing(id, t)
-        print(['↑', '→', '↓', '←'][place.rotation], 0, -32)
-      })
     }
     for (const h of g.hazards) {
       c.globalAlpha = 0.4
@@ -901,7 +947,7 @@ export class Painter {
     if (g.goal) ring(g.goal.x * U, g.goal.y * U, 8 + Math.sin(t * 6) * 2, white)
     const labelsToDraw = []
     for (let o of g.objs) {
-      if (o.hidden) continue
+      if (o.hidden || place?.id === o.type) continue
       stand(o.x * U, o.y * U, 1.21, () => {
         const sel = tracked === o
         if (entrance(s, o.type) < 0 && (o === near || sel)) ring(0, 0, 15, sel ? gold : white, 1.5)
@@ -911,22 +957,27 @@ export class Painter {
         if (!route || !drawEntrance(c, s, o.type, clock, o === near, locked, opts.calm))
           thing(o.type, clock, s)
         if (route && (sel || o === near)) ring(0, 4, 14, sel ? gold : white, 1.3)
+        if (s.built[o.type] && o === tracked) ring(0, -12, 23 + Math.sin(clock * 4), gold, 1.3)
         if (s.built[o.type]) {
           let a = (s.built[o.type].rotation * Math.PI) / 2
           flower(Math.sin(a) * 14, Math.cos(a) * -11 - 3, gold)
         }
         let y = -(o.type === 'pad' ? 14 : ['angler', 'exit', 'nest'].includes(o.type) ? 41 : 33)
         if (route) y = -(entranceSize(s, o.type) + 3)
+        const quieter = tracked === g.focus && tracked !== o && dist(o, tracked) < 3.3
         if (route && (o.y * U + y * 1.21 + cy) * factor < 125) y = 16
         // Put a caption below an object when Pip would otherwise cover it.
         const delta = (p.y - o.y) * U - y * 1.21
         if (Math.abs(o.x - p.x) < 1.9 && delta >= -7 && delta <= 49) y = 15
         if (
           !place &&
+          !quieter &&
           (sel ||
             (route && o.type !== 'door') ||
             o === near ||
             [
+              'yard',
+              'sparkfish',
               'bead',
               'angler',
               'crab',
@@ -956,6 +1007,15 @@ export class Painter {
       const sz = Math.max(8, 13 / factor),
         w = (o.name.length * 0.32 + 1) * sz
       print(o.name, clamp(lx + cx, w, W - w) - cx, ly, sel ? gold : white, sz)
+    }
+    if (place) {
+      const { x, y, id, rotation } = place
+      stand((x + 0.5) * U, (y + (id === 'kiln' ? 0.5 : 0)) * U, 1.21, () => {
+        if (!drawEntrance(c, s, id, t, true, false, opts.calm)) thing(id, t)
+        const a = (rotation * Math.PI) / 2
+        flower(Math.sin(a) * 16, Math.cos(a) * -11 - 3, gold)
+        print(['↑', '→', '↓', '←'][rotation], 0, -entranceSize(s, id) - 4)
+      })
     }
     if (g.echo)
       stand(g.echo.x * U, g.echo.y * U, 1.27, () => {
@@ -991,6 +1051,7 @@ export class Painter {
         axolotl(opts.calm ? 1 : t, b.joy > 0, b.dir)
       })
     stand(p.x * U, p.y * U, 1.31, () => {
+      if (place) c.globalAlpha = 0.35
       shadow(11)
       if (!opts.calm) c.translate(0, -Math.sin((g.jump / 0.32) * Math.PI) * 18)
       if (g.immune > 0 && Math.sin(t * 31) < 0) c.globalAlpha = 0.5

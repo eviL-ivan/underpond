@@ -10,6 +10,7 @@ import { valid } from '../save.js'
 const ui = {
   sound() {},
   dialog() {},
+  visit() {},
   toast() {},
   enter() {},
   persist(s) {

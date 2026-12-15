@@ -8,6 +8,7 @@ export const outfits = [
   ['berry', 'Земляничка', 'Поделись ягодой', (s) => s.bead?.fed],
   ['straw', 'Панамка', 'Поймай первую рыбку', (s) => Object.keys(s.catchbook || {}).length > 0],
   ['wizard', 'Звездочёт', 'Пройди мельницу', (s) => s.kills > 0],
+  ['captain', 'Фуражка', 'Заслужи 45 ★ в гильдии', (s) => s.guild?.rep >= 45],
   ['pearl', 'Жемчужная корона', 'Помоги Крошке на пляже', (s) => s.gates.includes('crown')],
   ['wreath', 'Венок дружбы', 'Собери четыре сердечка', (s) => hearts(s) === 4],
 ]

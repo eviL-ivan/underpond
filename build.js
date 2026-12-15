@@ -15,6 +15,8 @@ const files = [
   'companion.js',
   'friends.js',
   'fishing.js',
+  'guild.js',
+  'water.js',
   'rules.js',
   'save.js',
   'content.js',

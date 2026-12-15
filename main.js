@@ -1,3 +1,5 @@
+import { waterMenus } from './water.js'
+import { atPier, canCast, biteWindow, chapter, points as fisherRep } from './guild.js'
 import { fishing, fishIcon } from './fishing.js'
 import { fishTypes } from './content.js'
 import { shoreMenu, byWater, onShore, returnLabel } from './shores.js'
@@ -178,13 +180,32 @@ function friends() {
   dismissNotice()
   openFriends(g, { menu, scroll, full, btn, close, icon, sound, opts, portrait, walkTo, row })
 }
+function water() {
+  return waterMenus(g, { menu, scroll, full, btn, row, sound, opts, walkTo, close, trails, bag })
+}
+function guild() {
+  water().hall()
+}
 let leaveLake
 function openLake() {
   if (!playable() || !byWater(s)) return
+  if (!atPier(g)) return toast('Подойди к удочке у воды')
   g.mining = null
   dismissNotice()
   if (!canFish(s)) return trails()
-  leaveLake = fishing(s, { menu, btn, close, save: () => g.save(), sound, opts, icon, price: resale, trails })
+  leaveLake = fishing(s, {
+    menu,
+    btn,
+    close,
+    save: () => g.save(),
+    sound,
+    opts,
+    icon,
+    price: resale,
+    trails,
+    game: g,
+    hall: guild,
+  })
 }
 $('fishButton').innerHTML = fishIcon('gudgeon') + '<span>Рыбалка</span>'
 $('fishButton').onclick = openLake
@@ -426,6 +447,9 @@ function map() {
   )
 }
 function visit(k) {
+  if (k === 'boat' || k === 'yard') return water().port()
+  if (k === 'sparkfish') return water().spark()
+  if (k === 'angler') return guild()
   if (k === 'bead' || k === 'nest') return friends()
   if (k === 'fishing') return openLake()
   if (k === 'kiln') return bag(1)
@@ -570,8 +594,14 @@ function bag(tab = 0, keep = false) {
           ' · ' +
           ['Ракушечная кирка', 'Медная кирка', 'Сумеречная кирка'][pick(s)] +
           '</small>'
+        if (s.zone === 'home') main += full('Постройки · найти или перенести', projects, true)
         main += full('Пип и Бусинка', friends)
-        if (byWater(s)) main += full('Прогулки у воды', trails)
+        if (byWater(s)) {
+          main += full('Гильдия рыбаков · ' + fisherRep(s) + ' ★', guild)
+          if (g.objs.some((o) => o.type === 'boat' || o.type === 'yard'))
+            main += full(s.items.boat ? 'К лодке' : 'На верфь', () => walkTo(s.items.boat ? 'boat' : 'yard'))
+          main += full('К мосткам', () => walkTo('fishing')) + full('Прогулки у воды', trails)
+        }
         if (!Object.values(s.items).some(Boolean))
           main += '<p>Здесь появятся находки. Нажми на задание, и Пип пойдёт к цели.</p>'
         for (const [k, n] of Object.entries(s.items)) {
@@ -608,7 +638,6 @@ function bag(tab = 0, keep = false) {
             ctrl,
           )
         }
-        if (s.zone === 'home' && s.built.kiln) main += full('Перенести печь', () => startBuild('kiln'))
       } else if (tab === 1) {
         main =
           '<small>' +
@@ -687,7 +716,9 @@ function bag(tab = 0, keep = false) {
           '<p>' +
           objective(g)[0] +
           '</p>' +
-          (byWater(s) ? full('Прогулки у воды', trails) : '') +
+          (byWater(s)
+            ? full('Гильдия рыбаков · ' + fisherRep(s) + ' ★', guild) + full('Прогулки у воды', trails)
+            : '') +
           row(
             'Потерянный поплавок',
             canFish(s)
@@ -764,38 +795,98 @@ function bag(tab = 0, keep = false) {
     { keep },
   )
 }
+function projects() {
+  menu('Постройки', () =>
+    scroll(
+      buildings
+        .map((id) => {
+          const plot = s.built[id]
+          if (!plot)
+            return row(
+              labels[id],
+              count(s, id) ? 'В рюкзаке' : 'Нужен крафт',
+              btn(count(s, id) ? 'Поставить' : 'Крафт', () => (count(s, id) ? startBuild(id) : bag(1))),
+            )
+          return row(
+            labels[id],
+            {
+              kiln: 'Ремесло и плавка',
+              ferry: 'Паром к Улитке',
+              post: 'Письма Капли',
+              choir: 'Выступление хора',
+            }[id],
+            '<div class="buildActions">' +
+              btn('Найти', () => locate(id), 'sun') +
+              btn('Перенести', () => startBuild(id)) +
+              '</div>',
+          )
+        })
+        .join('') +
+        '<small>Выбери участок на земле или пролистай свободные места. Перенос бесплатный.</small>',
+    ),
+  )
+}
+function locate(id) {
+  close()
+  const o = g.objs.find((o) => o.type === id)
+  if (!o) return
+  g.focus = o
+  g.focusUntil = g.t + 9
+  g.towards({ x: o.x + (o.x < 12 ? 1.35 : -1.35), y: o.y })
+  g.fx('pulse', o, 1)
+  toast(labels[id] + ' · Пип идёт к постройке')
+}
 function startBuild(id) {
   close()
-  const [x, y] = sites[id] || [9, 8]
-  placing = { id, x, y, rotation: 0 }
+  dismissNotice()
+  g.focus = null
+  const plots = []
+  for (let j = 5; j <= 17; j++) for (let i = 2; i <= 21; i++) if (validPlot(s, id, i, j)) plots.push([i, j])
+  if (!plots.length) return toast('Освободи место на причале')
+  const [a, b] = sites[id],
+    old = s.built[id]
+  const [x, y] = old ? [old.x, old.y] : plots.find(([i, j]) => i === a && j === b) || plots[0]
+  placing = { id, x, y, rotation: old?.rotation || 0, plots }
   hud.classList.add('placing')
   showBuild()
 }
 function showBuild() {
-  const { id, x, y, rotation } = placing,
+  const { id, x, y, rotation, plots } = placing,
     ok = validPlot(s, id, x, y)
+  const k = plots.findIndex(([i, j]) => i === x && j === y)
   $('build').hidden = false
   $('build').innerHTML =
     '<p>' +
     labels[id] +
     ' · ' +
-    (!ok ? 'Проход занят' : id === 'kiln' ? 'Выбери место на сетке' : 'Площадка у воды') +
-    '</p><button id="cancel">Отмена</button><button id="rotate">Поворот</button><button class="sun" id="put" ' +
+    (ok ? 'Место ' + (k + 1) + ' из ' + plots.length : id === 'ferry' ? 'Выбери берег' : 'Здесь занято') +
+    '</p>' +
+    '<button id="prevPlot" aria-label="Предыдущий участок">◀</button><button id="rotate">Поворот</button><button id="nextPlot" aria-label="Следующий участок">▶</button><br>' +
+    '<button id="cancel">Отмена</button><button class="sun" id="put" ' +
     (ok ? '' : 'disabled') +
-    '>Ставить</button>'
-  $('cancel').onclick = cancelBuild
+    '>' +
+    (s.built[id] ? 'Перенести' : 'Поставить') +
+    '</button>'
+  const step = (i) => {
+    const p = plots[(Math.max(0, k) + i + plots.length) % plots.length]
+    placing.x = p[0]
+    placing.y = p[1]
+    showBuild()
+  }
+  $('prevPlot').onclick = () => step(-1)
+  $('nextPlot').onclick = () => step(1)
   $('rotate').onclick = () => {
     placing.rotation = (rotation + 1) % 4
     showBuild()
   }
+  $('cancel').onclick = cancelBuild
   $('put').onclick = () => {
-    if (place(s, id, x, y, rotation)) {
-      g.save()
-      g.objs = objects(s)
-      cancelBuild()
-      sound('loot')
-      toast(labels[id] + ' • готово!')
-    }
+    if (!place(s, id, x, y, rotation)) return
+    g.save()
+    g.objs = objects(s)
+    cancelBuild()
+    sound('loot')
+    locate(id)
   }
 }
 function cancelBuild() {
@@ -873,11 +964,15 @@ function help() {
         row('Прыжок · Пробел', 'Прыгай в направлении движения через опасные круги.') +
         row(
           'Рыбалка · F',
-          'Нажми на рыбку и помоги деду Плюху в Заводи светлячков. После этого можно забрасывать удочку. Дождись поклёвки, подсеки и удерживай метку в зелёной зоне кнопкой или пробелом.',
+          'Верни поплавок деду Плюху в Заводи светлячков. Подойди к удочке у воды. После поклёвки держи метку в зелёной зоне. Стая возвращается через минуту. Другие берега живут по своему расписанию.',
         ) +
         row(
           'Друзья · P',
           'Нажми на портрет Пипа. Подружись с Бусинкой и пой с ней на кувшинках. В гардеробе можно примерить шапки.',
+        ) +
+        row(
+          'Лодка и гильдия',
+          'В рюкзаке открой гильдию рыбаков. На верфи у причала построй лодку. В рейсе меняй полосу касанием или стрелками.',
         ) +
         row('Ква · Q', 'Эхо останется на плите, отвлечёт босса или покажет скрытую руду.') +
         row(
@@ -1032,11 +1127,10 @@ joy.onlostpointercapture = (e) => {
 world.onpointerdown = (e) => {
   const { x, y } = painter.coords(e.clientX, e.clientY)
   if (placing) {
-    if (placing.id === 'kiln') {
-      placing.x = clamp(Math.round(x), 8, 15)
-      placing.y = clamp(Math.round(y), 6, 13)
-      showBuild()
-    }
+    const kiln = placing.id === 'kiln'
+    placing.x = clamp(Math.round(x - 0.5), kiln ? 8 : 2, kiln ? 14 : 21)
+    placing.y = clamp(Math.round(y - (kiln ? 0.5 : 0)), kiln ? 6 : 5, kiln ? 12 : 17)
+    showBuild()
   } else if (playable()) g.tap(x, y)
 }
 $('hop').onpointerdown = () => {
@@ -1101,7 +1195,13 @@ function actionLabel(k) {
   if (['rushes', 'pad', 'bell', 'book'].includes(k)) return 'Ква'
   if (k === 'float' || k.startsWith('star') || ['reed', 'berry', 'pie', ...relics].includes(k)) return 'Взять'
   if (metals.includes(k) || k === 'stone') return 'Добыть'
-  if (k === 'fishing') return canFish(s) ? 'Ловить' : 'Удочка'
+  if (k === 'fishing') return !canFish(s) ? 'Удочка' : biteWindow(s).wait ? 'Отлив' : 'Ловить'
+  if (k === 'ferry') return 'Паром'
+  if (k === 'post') return 'Почта'
+  if (k === 'choir') return 'Слушать'
+  if (k === 'boat') return 'Плыть'
+  if (k === 'yard') return 'Верфь'
+  if (k === 'sparkfish') return 'Слушать'
   if (k === 'kiln') return 'Крафт'
   if (['exit', 'bridge', 'quarry'].includes(k)) return 'Войти'
   if (k === 'beach' || k === 'glade') return 'Идти'
@@ -1110,7 +1210,7 @@ function actionLabel(k) {
 }
 let lastFace
 function refresh() {
-  $('fishButton').hidden = placing !== null || !byWater(s)
+  $('fishButton').hidden = placing !== null || !byWater(s) || !canCast(g)
   const id = (s.hat || 'plain') + s.end
   if (lastFace !== id) {
     lastFace = id

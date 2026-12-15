@@ -3,7 +3,10 @@ const atlas = {
   quarry: 0,
   bridge: 1,
   home: 2,
-  ferry: 2,
+  ferry: 9,
+  post: 10,
+  choir: 11,
+  kiln: 12,
   boat: 2,
   door: 2,
   mill: 3,
@@ -26,6 +29,8 @@ const colours = [
 ]
 const cache = []
 const sheet = typeof Image === 'undefined' ? null : new Image()
+const houses = typeof Image === 'undefined' ? null : new Image()
+if (houses) houses.src = './assets/buildings.webp'
 if (sheet) sheet.src = './assets/entrances.webp'
 export function entrance(s, k) {
   if (k === 'exit') return 3 + s.d
@@ -33,8 +38,11 @@ export function entrance(s, k) {
   return Object.hasOwn(atlas, k) ? atlas[k] : -1
 }
 export function entranceSize(s, k) {
+  if (k === 'post') return 37
+  if (k === 'choir' || k === 'ferry') return 55
+  if (k === 'kiln') return 46
   if (k === 'door') return 25
-  if (k === 'back' || k === 'boat' || k === 'ferry') return 42
+  if (k === 'back' || k === 'boat') return 42
   if (k === 'exit' && s.room === 3) return 61
   return 53
 }
@@ -44,13 +52,20 @@ export function onEntrance(s, o, x, y) {
   return Math.abs(x - o.x) < w * 0.5 && y >= o.y - w * 0.9 && y < o.y + 0.3
 }
 function sprite(i) {
-  if (!sheet?.naturalWidth) return null
+  const source = i >= 9 ? houses : sheet
+  if (!source?.naturalWidth) return null
   if (cache[i]) return cache[i]
-  const n = sheet.naturalWidth / 3
+  const columns = i >= 9 ? 2 : 3,
+    num = i >= 9 ? i - 9 : i,
+    n = source.naturalWidth / columns
   const tile = document.createElement('canvas')
   tile.width = tile.height = n
   const ctx = tile.getContext('2d')
-  ctx.drawImage(sheet, (i % 3) * n, Math.floor(i / 3) * n, n, n, 0, 0, n, n)
+  ctx.drawImage(source, (num % columns) * n, Math.floor(num / columns) * n, n, n, 0, 0, n, n)
+  if (i >= 9) {
+    cache[i] = tile
+    return tile
+  }
   // Key the pale, translucent packing matte around the dark pixel outlines.
   // Enclosed highlights in the portals must remain visible.
   const frame = ctx.getImageData(0, 0, n, n),
@@ -92,8 +107,8 @@ export function drawEntrance(c, s, k, t, near, locked, calm) {
   c.save()
   const x = -w / 2,
     y = -w + 6,
-    col = colours[i]
-  if (i === 2 && !calm) c.translate(0, 1.3 * Math.sin(t * 2.7))
+    col = colours[i] || '#ffcb69'
+  if ((i === 2 || i === 9) && !calm) c.translate(0, 1.3 * Math.sin(t * 2.7))
   c.globalAlpha = locked ? 0.76 : 1
   c.imageSmoothingEnabled = true
   c.drawImage(img, x, y, w, w)
@@ -114,7 +129,12 @@ export function drawEntrance(c, s, k, t, near, locked, calm) {
     c.fillRect(-5, -18, 10, 8)
     c.fillStyle = '#693738'
     c.fillRect(-1, -16, 2, 4)
-  } else if (k !== 'door') {
+  } else if (i === 10 && s.letters > 0) {
+    c.fillStyle = '#ffde68'
+    c.fillRect(6, -32, 9, 7)
+    c.fillStyle = '#722e28'
+    c.fillRect(9, -31, 2, 4)
+  } else if (k !== 'door' && (i < 9 || near || i === 12)) {
     const glow = c.createRadialGradient(0, -w * 0.31, 0, 0, -w * 0.31, w * 0.41)
     glow.addColorStop(0, col + (near ? '95' : '46'))
     glow.addColorStop(1, col + '00')

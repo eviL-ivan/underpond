@@ -1,8 +1,9 @@
 import { areas, labels, bosses, creatures, metals, relics, weapons, buildings, npcs } from './content.js'
 import { dist, clamp, roomId, objects, lockExit, objective } from './world.js'
-import { home, award, hp, count, guard, collect, pick, unlock } from './rules.js'
+import { canFish, home, award, hp, count, guard, collect, pick, unlock } from './rules.js'
 import { onShore, shores, shoreAction, shakeRushes } from './shores.js'
 import { positionBuddy, follow, hearts } from './companion.js'
+import { afloat } from './guild.js'
 import { onEntrance } from './passages.js'
 export class Game {
   constructor(s, ui) {
@@ -91,6 +92,7 @@ export class Game {
   }
   go(zone, d = 0, room = 0) {
     const s = this.s
+    if (zone === 'nursery' && !afloat(s)) return
     if (Object.hasOwn(shores, zone)) {
       if (!onShore(s)) {
         if (!['home', 'festival'].includes(s.zone)) return
@@ -275,6 +277,8 @@ export class Game {
       Object.assign(this.effects.at(-1), { tx: o.x, ty: o.y })
       this.gather(o)
     } else if (k === 'back') this.go(onShore(s) ? s.shoreFrom : 'home')
+    else if (k === 'boat' || k === 'yard' || k === 'sparkfish' || (k === 'angler' && canFish(s)))
+      this.ui.visit(k)
     else if (onShore(s) && k !== 'fishing') {
       shoreAction(this, k)
       this.objs = objects(s)

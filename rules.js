@@ -91,6 +91,7 @@ export const resale = {
   moonfish: 24,
   lantern: 16,
   seahorse: 19,
+  loach: 26,
   berry: 1,
   copper: 2,
   iron: 4,
@@ -115,9 +116,42 @@ export function trade(s, shop, id, qty, buy) {
   s.items[id] = next
   return true
 }
-export const sites = { ferry: [4, 13], post: [18, 13], choir: [16, 6] }
+export const sites = { ferry: [4, 16], post: [9, 9], choir: [14, 8], kiln: [9, 7] }
+const legacySites = { ferry: [4, 13], post: [18, 13], choir: [16, 6] }
 export function validPlot(s, id, x, y) {
-  if (id !== 'kiln') return sites[id]?.[0] === x && sites[id][1] === y
+  if (!buildings.includes(id) || !Number.isInteger(x) || !Number.isInteger(y)) return false
+  for (const [k, v] of Object.entries(s.built)) {
+    if (k === id || !v) continue
+    if (Math.abs(x - v.x) < 2 && y <= v.y + (k === 'kiln' ? 1 : 0) && v.y <= y + (id === 'kiln' ? 1 : 0))
+      return false
+  }
+  if (id !== 'kiln') {
+    if (legacySites[id]?.[0] === x && legacySites[id][1] === y) return true
+    if (id === 'ferry')
+      return (
+        (x >= 2 && x <= 4 && y >= 14 && y <= 17) || (x >= 19 && x <= 21 && y === 17) || (x === 2 && y === 13)
+      )
+    if (x < 3 || x > 20 || y < 5 || y > 14) return false
+    const blocked = [
+      [12, 10],
+      [6, 7],
+      [12, 5],
+      [6, 11],
+      [18, 9],
+      [18, 6],
+      [17, 12],
+      [13, 15],
+      [9, 14],
+      [12, 14],
+      [15, 14],
+      [7, 15],
+      [17, 16],
+      [3, 10],
+      [21, 10],
+      [15, 10],
+    ]
+    return !blocked.some(([a, b]) => Math.abs(x + 0.5 - a) < 1.9 && Math.abs(y - b) < 1.8)
+  }
   return (
     Number.isInteger(x) &&
     Number.isInteger(y) &&
@@ -136,6 +170,7 @@ export function validPlot(s, id, x, y) {
   )
 }
 export function place(s, id, x, y, rotation) {
+  if (!Number.isInteger(rotation) || rotation < 0 || rotation > 3) return false
   if (!buildings.includes(id) || s.zone !== 'home' || !validPlot(s, id, x, y)) return false
   if (!s.built[id]) {
     if (!count(s, id)) return false
@@ -144,7 +179,7 @@ export function place(s, id, x, y, rotation) {
       s.coins += 15
       award(s, 25)
     }
-  } else if (id !== 'kiln') return false
+  }
   s.built[id] = { x, y, rotation }
   return true
 }

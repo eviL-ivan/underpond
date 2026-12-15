@@ -15,8 +15,12 @@ export const tasks = [
   'Последняя нота',
   'Кому пора домой',
 ]
-export const fishTypes = ['gudgeon', 'perch', 'koi', 'moonfish', 'lantern', 'seahorse']
+export const fishTypes = ['gudgeon', 'perch', 'koi', 'moonfish', 'lantern', 'seahorse', 'loach']
 export const labels = {
+  yard: 'Верфь',
+  boat: 'Лодка',
+  loach: 'Звёздный вьюн',
+  sparkfish: 'Искорка',
   bead: 'Бусинка',
   nest: 'Домик Бусинки',
   angler: 'Дед Плюх',
@@ -95,6 +99,7 @@ export const recipes = [
   ['cBar', { copper: 2 }, 0, 'Для медных вещей и парома.'],
   ['wand', { cBar: 1 }, 0, 'Пузыри находят невидимых врагов. Урон 6 каждые 0,6 с.'],
   ['soup', { gudgeon: 1 }, 0, 'Одна рыбка из улова. Лечит 20 ОЗ. Можно взять три.'],
+  ['boat', { reed: 4, cBar: 1, stone: 2 }, 0, 'Лодка «Кувшинка». На верфи можно отплыть к Острову мальков.'],
   ['rod', { cBar: 1, reed: 2 }, 0, 'Увеличивает зелёную зону. Редкая рыба клюёт чаще.'],
   ['coat', { cBar: 2 }, 0, 'Поглощает 1 урон от каждого удара.'],
   ['ferry', { cBar: 2 }, 0, 'Открывает короткий путь к Улитке.'],
