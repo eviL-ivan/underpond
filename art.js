@@ -1587,7 +1587,13 @@ export class Painter {
       )
     }
     if (s.zone === 'windvale' || s.zone === 'chimes')
-      factor = Math.max(innerWidth / 850, innerHeight / 720, Math.min(innerWidth / 354, innerHeight / 520))
+      // Keep touch targets clear of the quest panel on short landscape screens.
+      factor = Math.max(
+        innerWidth / 850,
+        innerHeight / 720,
+        Math.min(innerWidth / 354, innerHeight / 520),
+        Math.min(innerWidth / 458, 1.22),
+      )
     if (g.inside) {
       const [, , w, h] = scenery(s)
       factor = g.inside.home
@@ -2228,7 +2234,7 @@ export class Painter {
       const tx = tracked.x * U + cx,
         ty = tracked.y * U + cy
       const ax = clamp(tx, 20, W - 20),
-        ay = clamp(ty, Math.min(139 / factor, H * 0.38), H - 100 / factor)
+        ay = clamp(ty, Math.min((innerHeight < 500 ? 80 : 139) / factor, H * 0.38), H - 100 / factor)
       if (Math.abs(tx - ax) + Math.abs(ty - ay) > 23)
         stand(ax, ay, 1, () => {
           oval(0, 0, 9, 9, ink)

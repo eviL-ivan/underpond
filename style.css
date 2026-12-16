@@ -486,10 +486,18 @@ h1:after {
 .lefty #buttons {
   right: auto;
   left: var(--l);
-  transform: scaleX(-1);
 }
-.lefty #buttons button {
-  transform: scaleX(-1);
+.lefty #buttons #action {
+  right: auto;
+  left: 0;
+}
+.lefty #hop {
+  left: auto;
+  right: 13px;
+}
+.lefty #croak {
+  left: auto;
+  right: 42px;
 }
 .lefty #joy {
   left: auto;
@@ -531,6 +539,12 @@ h1:after {
   #buttons {
     transform: scale(0.88);
     transform-origin: right bottom;
+  }
+  .lefty #buttons {
+    transform-origin: left bottom;
+  }
+  .lefty #joy {
+    right: var(--r);
   }
   #vitals {
     gap: 3px;
