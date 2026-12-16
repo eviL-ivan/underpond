@@ -125,6 +125,7 @@ export const routes = {
   ],
 }
 export const locations = {
+  tokyo: ['Квакокио', 'kyoto'],
   ...Object.fromEntries(Object.entries(regions).map(([id, r]) => [id, [r.title, id]])),
   festival: ['Праздник первого дождя', 'village'],
   gate: ['Обратная сторона', 'mirror'],

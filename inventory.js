@@ -8,7 +8,7 @@ import { previewHero } from './art.js'
 import { blue } from './trials.js'
 const filters = ['Все', 'Шмот', 'Чары', 'Запасы', 'Улов']
 const gear = [...weapons, ...armor, 'rod', 'pick1', 'pick2', 'boat']
-const food = ['bun', 'soup']
+const food = ['bun', 'soup', 'ramen']
 const details = {
   reed: 'Для печи, лодки и дождевика.',
   stone: 'Строительный материал для печи, верфи и домика.',
@@ -29,7 +29,7 @@ export function stacks(s, filter = 0) {
     .sort((a, b) => category(a) - category(b) || labels[a].localeCompare(labels[b], 'ru'))
 }
 export const healing = (s, id) =>
-  food.includes(id) ? (id === 'bun' ? 12 : 20) + (equipped(s, 'ember') ? 4 : 0) : 0
+  food.includes(id) ? { bun: 12, soup: 20, ramen: 18 }[id] + (equipped(s, 'ember') ? 4 : 0) : 0
 export const strength = (s) =>
   s.hand ? { wand: 6, chime: 9, kite: 8 }[s.hand] + Number(equipped(s, 'signet')) : 0
 export function useItem(s, k) {

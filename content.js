@@ -20,6 +20,7 @@ export const tasks = [
 export const fishTypes = ['gudgeon', 'perch', 'koi', 'moonfish', 'lantern', 'seahorse', 'loach']
 export const labels = {
   ...Object.fromEntries(Object.entries({ ...seams, ...charms }).map(([k, [name]]) => [k, name])),
+  ramen: 'Рамэн с лотосом',
   yard: 'Верфь',
   boat: 'Лодка',
   loach: 'Звёздный вьюн',

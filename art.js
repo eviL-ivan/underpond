@@ -1,3 +1,4 @@
+import { landmarks, drawSky, avenues } from './tokyo.js'
 import { regions, isRegion } from './loot.js'
 import { drawTerrain } from './biomes.js'
 import { drawFind, resourceWidth, stamp } from './treasures.js'
@@ -294,7 +295,17 @@ function lily(x, y, r, bloom) {
 }
 
 function headwear(hat) {
-  if (hat === 'mailCap') {
+  if (hat === 'goggles') {
+    box(-10, -20, 20, 2, ink)
+    for (const x of [-6, 6]) {
+      oval(x, -19, 6, 6, ink)
+      oval(x, -19, 5, 5, '#ffb4de')
+      oval(x, -19, 4, 4, '#59228a')
+      box(x - 3, -20, 6, 2, '#cb51cb')
+      box(x - 2, -22, 2, 2, white)
+      box(x, -18, 2, 2, '#51efff')
+    }
+  } else if (hat === 'mailCap') {
     oval(0, -29, 12, 6, ink)
     oval(0, -29, 11, 5, '#3985b5')
     box(-11, -28, 24, 3, ink)
@@ -885,6 +896,7 @@ export function sceneFor(s) {
   const name = isRegion(s)
     ? s.zone
     : {
+        tokyo: 'kyoto',
         festival: 'village',
         meadow: 'meadow',
         home: 'dock',
@@ -922,6 +934,8 @@ export function warmMaps(s) {
   if (s.zone === 'gate' || s.zone === 'quarry') sceneFor({ zone: 'home' })
 }
 function thing(k, t, s) {
+  if (drawSky(c, k, t, s)) return
+  if (k === 'pilot') return frog('tad', t * 3, 1, '', '', 'captain')
   if (k === 'snail') {
     plant(c, 8, 0, 0, 72)
     for (let j = 0; j < 4; j++)
@@ -1457,7 +1471,17 @@ export class Painter {
         })
     }
     if (isRegion(s)) drawTerrain(c, s, opts.calm ? 1 : t)
-    if (wide(s) && !isHike(s) && !isRegion(s)) {
+    if (s.zone === 'tokyo') {
+      const time = opts.calm ? 1 : t
+      avenues(c, time)
+      for (let j = 0; j < 175; j++) {
+        const x = ((j * 337) % 1190) - 292,
+          y = ((j * 217 + time * 270) % 920) - 318
+        box(x, y, 1, 6, '#a5eaff58')
+        if (j % 9 === 0) oval(x, 2 + ((j * 73) % 421), 3 + ((time * 9 + j) % 7), 2, '#8bdfee5e')
+      }
+    }
+    if (wide(s) && !isHike(s) && !isRegion(s) && s.zone !== 'tokyo') {
       const forest = s.zone === 'woods' || s.zone === 'orchid'
       for (const [x, y, i, w] of [
         [-5, -2, 0, 143],
@@ -1599,6 +1623,7 @@ export class Painter {
             ? 41
             : 33)
         if (resourceWidth(o.type)) y = -resourceWidth(o.type) - 5
+        if (landmarks[o.type]) y = -landmarks[o.type] * 0.92
         if (o.type === 'snail') y = -74
         if (o.type === 'keeper' || o.type === 'surveyor' || o.type === 'shurik') y = -48
         if (o.type === 'finish' && s.end >= 0) y = -43
@@ -1611,6 +1636,8 @@ export class Painter {
           (sel ||
             o.type.startsWith('lot') ||
             o.type.startsWith('shortcut') ||
+            landmarks[o.type] ||
+            o.type === 'pilot' ||
             o.type === 'keepsake' ||
             (route && o.type !== 'door') ||
             o === near ||

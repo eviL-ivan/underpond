@@ -1,4 +1,4 @@
-import { onLand, routeTo } from './biomes.js'
+import { onLand, routeTo, terrain } from './biomes.js'
 import { equipped, oreLevel, isRegion, regions } from './loot.js'
 import { camp, isHike, constrain, ahead } from './hikes.js'
 import { helpInBattle, protect, findEgg } from './pets.js'
@@ -42,6 +42,7 @@ export class Game {
       dy: -1,
     }
     if (isRegion(s)) this.p.y = 15.8
+    if (s.zone === 'tokyo') Object.assign(this.p, { x: 1.55, y: 15 })
     if (isHike(s)) Object.assign(this.p, camp(s))
     if (s.hero && !s.hero.places.includes(placeId(s))) s.hero.places.push(placeId(s))
     this.crossing = null
@@ -106,8 +107,24 @@ export class Game {
       }
     }
   }
+  fly() {
+    const s = this.s,
+      terminal = this.objs.find((o) => o.type === 'airport')
+    if (!terminal || dist(this.p, terminal) > 1.8) return false
+    if (s.zone === 'home') {
+      if (!s.gates.includes('flew')) s.gates.push('flew')
+      Object.assign(s, { zone: 'tokyo', d: 0, room: 0 })
+    } else if (s.zone === 'tokyo') home(s)
+    else return false
+    this.load()
+    if (s.zone === 'home') Object.assign(this.p, { x: 0, y: 2 })
+    this.save()
+    this.ui.enter()
+    return true
+  }
   go(zone, d = 0, room = 0) {
     const s = this.s
+    if (zone === 'tokyo' || s.zone === 'tokyo') return
     if (zone === 'orchid' && (!completeTrails(s) || s.zone !== 'woods')) return
     if (zone === 'nursery' && !afloat(s)) return
     if (zone === 'arena' && (!s.depths?.run || s.depths.run.pick || s.zone !== 'home')) return
@@ -151,12 +168,12 @@ export class Game {
   }
   towards(o) {
     if (!o) return
-    const dest = isRegion(this.s) ? onLand(this.s, o) : o
+    const dest = terrain[this.s.zone] ? onLand(this.s, o) : o
     this.goal = {
       x: dest.x,
       y: dest.y,
       object: o.type ? o : null,
-      path: isRegion(this.s) ? routeTo(this.s, this.p, dest) : [],
+      path: terrain[this.s.zone] ? routeTo(this.s, this.p, dest) : [],
     }
   }
   tap(x, y) {
@@ -181,7 +198,7 @@ export class Game {
       Math.hypot(x - this.buddy.x, y - this.buddy.y + 0.4) < 0.75
     )
       return this.ui.visit(this.buddy.id === 'bead' ? 'bead' : 'shelter')
-    if (isRegion(this.s)) return this.towards(obj || { x, y })
+    if (terrain[this.s.zone]) return this.towards(obj || { x, y })
     this.towards(
       obj ||
         (isHike(this.s)
@@ -214,7 +231,7 @@ export class Game {
     }
     this.jump = 0.32
     this.flight = { x: p.dx, y: p.dy }
-    this.hopcd = this.s.skills[0] ? 0.65 : 0.8
+    this.hopcd = (this.s.skills[0] ? 0.65 : 0.8) - (equipped(this.s, 'battery') ? 0.15 : 0)
     this.mining = null
     this.ui.sound('hop')
     if (blue(this.s)) {
@@ -721,7 +738,7 @@ export class Game {
       if (!this.jump && this.flight.queued) {
         this.flight.queued = false
         this.jump = 0.32
-        this.hopcd = this.s.skills[0] ? 0.65 : 0.8
+        this.hopcd = (this.s.skills[0] ? 0.65 : 0.8) - (equipped(this.s, 'battery') ? 0.15 : 0)
         this.fx('spring', p, 0.5)
         this.ui.sound('hop')
       } else if (!this.jump) {
@@ -739,7 +756,7 @@ export class Game {
       p.dy = y / l
       this.mining = null
       const nx = p.x + (dt * x * speed) / Math.max(1, l)
-      if (isRegion(s)) Object.assign(p, onLand(s, { x: nx, y: p.y + (dt * y * speed) / Math.max(1, l) }))
+      if (terrain[s.zone]) Object.assign(p, onLand(s, { x: nx, y: p.y + (dt * y * speed) / Math.max(1, l) }))
       else if (isHike(s)) {
         Object.assign(p, constrain(s, { x: nx, y: p.y + (dt * y * speed) / Math.max(1, l) }))
       } else {
@@ -753,7 +770,7 @@ export class Game {
       }
     }
     follow(this, dt)
-    if (isRegion(s) && this.buddy) Object.assign(this.buddy, onLand(s, this.buddy))
+    if (terrain[s.zone] && this.buddy) Object.assign(this.buddy, onLand(s, this.buddy))
     if (this.mining) {
       const m = this.mining
       m.t +=

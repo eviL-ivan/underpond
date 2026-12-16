@@ -1,3 +1,4 @@
+import { skyObjects, cityGoal } from './tokyo.js'
 import { regions, isRegion, seams } from './loot.js'
 import { regionObjects, regionGoal } from './biomes.js'
 import { trailObjects } from './trails.js'
@@ -14,6 +15,7 @@ export const title = (s) =>
   ({
     ...shores,
     ...Object.fromEntries(Object.entries(regions).map(([id, r]) => [id, r.title])),
+    tokyo: 'Квакокио',
     meadow: district,
     arena: 'Арена отражений',
     festival: 'Праздник первого дождя',
@@ -31,6 +33,7 @@ export function objects(s) {
       a.push({ type, x, y, key, name, hidden })
   }
   heroObjects(s, add)
+  skyObjects(s, add)
   if (isRegion(s)) regionObjects(s, add)
   if (s.zone === 'home') add('minecart', 4, 1, 'Рудные тропы')
   if (s.zone === 'quarry') add('minecart', 5.3, 6.6, 'Рудные тропы')
@@ -152,6 +155,7 @@ export function objective(g) {
         ' зол. · Слобода',
       'board',
     )
+  if (s.zone === 'tokyo') return cityGoal(s, target)
   if (isRegion(s)) return regionGoal(s, a, target)
   if (s.zone === 'arena') return [g.bossHint, g.boss]
   if (onShore(s)) return shoreGoal(s, target)

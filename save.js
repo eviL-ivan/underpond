@@ -15,9 +15,17 @@ export function valid(s) {
     !s ||
     s.version !== 1 ||
     (!isRegion(s) &&
-      !['festival', 'gate', 'home', 'quarry', 'dungeon', 'arena', 'meadow', ...Object.keys(shores)].includes(
-        s.zone,
-      ))
+      ![
+        'tokyo',
+        'festival',
+        'gate',
+        'home',
+        'quarry',
+        'dungeon',
+        'arena',
+        'meadow',
+        ...Object.keys(shores),
+      ].includes(s.zone))
   )
     return false
   for (const [k, v] of Object.entries(fresh())) {
@@ -43,7 +51,12 @@ export function valid(s) {
       !Object.entries(s.catchbook).every(([k, r]) => fishTypes.includes(k) && r && n(r.best) && n(r.total)))
   )
     return false
-  if (!validCharms(s)) return false
+  if (
+    !validCharms(s) ||
+    (s.zone === 'tokyo' && (!s.gates.includes('flew') || s.room !== 0 || s.d !== 0)) ||
+    s.items.ramen > 2
+  )
+    return false
   if (!validHero(s) || !validVillage(s) || !validDepths(s) || !validGuild(s) || !validCompanion(s))
     return false
   if (!Object.keys(s.items).every((k) => Object.hasOwn(labels, k))) return false

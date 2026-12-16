@@ -1,3 +1,4 @@
+import { cityMenu, shops } from './tokyo.js'
 import { inventory, dressPreview } from './inventory.js'
 import { itemArt } from './treasures.js'
 import { regions, seams, isRegion, favors, prospect } from './loot.js'
@@ -619,6 +620,8 @@ function survey() {
   )
 }
 function visit(k) {
+  if (k === 'airport' || (s.zone === 'tokyo' && k !== 'bead' && k !== 'shelter'))
+    return cityMenu(g, k, { menu, scroll, full, walkTo, opts, sound })
   if (k === 'minecart') return mineMenu()
   if (k === 'surveyor') return survey()
   if (k === 'shurik') return friends('paws')
@@ -850,6 +853,12 @@ function bag(tab = 0, keep = false, view = {}) {
             full('Управлять слободой', () => visit('board'), true) +
             full(s.villageFrom === 'home' ? 'На причал' : 'На праздник', () => g.go(s.villageFrom))
         if (s.zone === 'home' || s.zone === 'quarry' || isRegion(s)) main += full('Рудные тропы', mineMenu)
+        if (s.zone === 'home' || s.zone === 'tokyo')
+          main += full(
+            s.zone === 'tokyo' ? 'Аэропорт · домой' : 'Аэропорт · Квакокио',
+            () => walkTo('airport'),
+            true,
+          )
         if (s.zone === 'home') main += full('Постройки · найти или перенести', projects, true)
         if (destination(s, 'hike'))
           main += full('Идти · ' + roadNames[destination(s, 'hike')], () => walkTo('hike'), true)
@@ -1408,6 +1417,9 @@ function actionLabel(k) {
   if (g.mining) return 'Добыча'
   if (g.enemies.length) return 'Чары'
   if (!k) return 'К цели'
+  if (k === 'airport') return 'Лететь'
+  if (shops[k]) return 'Магазин'
+  if (k === 'pilot' || k === 'surveyor') return 'Говорить'
   if (k === 'keepsake') return 'Изучить'
   if (k.startsWith('shortcut'))
     return s.hero.role === 'maker' && s.hero.routes.includes(s.zone) ? 'Перейти' : profession(s).action

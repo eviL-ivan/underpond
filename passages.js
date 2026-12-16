@@ -1,3 +1,4 @@
+import { landmarks } from './tokyo.js'
 import { furnace, resourceWidth } from './treasures.js'
 import { destination, isWild } from './trails.js'
 // The same landmark represents a destination on the map, in the world and on arrival.
@@ -83,6 +84,8 @@ export function entranceSize(s, k) {
   return 53
 }
 export function onEntrance(s, o, x, y) {
+  if (landmarks[o.type])
+    return Math.abs(o.x - x) < landmarks[o.type] / 43 && y > o.y - landmarks[o.type] / 25 && y < o.y + 0.35
   if (resourceWidth(o.type))
     return Math.abs(x - o.x) < 0.84 && y <= o.y && y > o.y - resourceWidth(o.type) * 0.041
   if (o.type === 'snail') return Math.abs(o.x - x) < 1.6 && y > o.y - 3.1 && y < o.y + 0.3

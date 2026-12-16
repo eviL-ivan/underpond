@@ -4,6 +4,35 @@ import { plant } from './scenery.js'
 // Walkable ribbons define both the terrain artwork and the navigation graph.
 // All nodes live in tile coordinates. A branch can rejoin the path at any node.
 export const terrain = {
+  tokyo: {
+    width: 3.3,
+    points: [
+      [-1, 15],
+      [3, 4],
+      [14, 0],
+      [27, 7],
+      [19, 17],
+      [4, 15],
+      [11, 8],
+      [20, 10],
+    ],
+    links: [
+      [0, 1],
+      [0, 5],
+      [1, 2],
+      [1, 6],
+      [2, 3],
+      [2, 6],
+      [3, 7],
+      [4, 7],
+      [3, 4],
+      [4, 5],
+      [5, 6],
+      [6, 7],
+    ],
+    edge: '#ff90dc',
+    ground: '#140c40',
+  },
   terraces: {
     width: 2.55,
     points: [

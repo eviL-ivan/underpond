@@ -1,3 +1,5 @@
+import { favors, isRegion } from './loot.js'
+import { missingNotes, cityGoal } from './tokyo.js'
 import { mailCount, isHike, hikeFrom } from './hikes.js'
 import { trips, doneKey, wildNames, destination, remaining, completeTrails } from './trails.js'
 import {
@@ -240,6 +242,18 @@ export function showJournal(
             routes[s.zone] ? link('shortcut0') : '',
           )
         : '') +
+      row(
+        'Ночное радио · ' + (3 - missingNotes(s).length) + '/3',
+        has('broadcast') ? '✓ Башня снова поёт' : 'Из аэропорта на северо-западе причала лети в Квакокио',
+        link(s.zone === 'tokyo' ? cityGoal(s, (_, k) => k) : 'airport'),
+      ) +
+      row(
+        'Рудные тропы · ' + favors(s) + '/4',
+        has('prospect:terraces') && favors(s) === 4
+          ? '✓ Брошь четырёх земель'
+          : 'Задания старателей. Ищи вагонетку на севере причала.',
+        link(isRegion(s) ? 'surveyor' : 'minecart'),
+      ) +
       row(
         'Бусинка',
         hearts(s) === 4 ? '✓ Лучшие друзья' : 'Дружба · ' + hearts(s) + '/4',
