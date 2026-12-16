@@ -58,7 +58,7 @@ export function horizontal(s) {
   if (isRegion(s)) return [-10, 34]
   if (isHike(s)) return s.zone === 'fern' ? [12, 12 + hikes.fern.length] : [0, 24]
   if (isWild(s)) return [-14, 38]
-  if (s.zone === 'glade') return [-10, 34]
+  if (s.zone === 'glade') return [-13, 37]
   const land = s.village?.land || 0
   return [land ? -11 : -8, land === 2 ? 35 : 32]
 }
@@ -137,7 +137,7 @@ export function trailObjects(s, add) {
     add('berry', 24, 15)
   } else {
     const [l, r] = horizontal(s)
-    const [west, east] = { glade: [3.8, 4.1], woods: [6.5, 6.1], home: [3.2, 9.5], festival: [2.5, 3.8] }[
+    const [west, east] = { glade: [3.7, 4.9], woods: [6.5, 6.1], home: [3.2, 9.5], festival: [2.5, 3.8] }[
       id
     ] || [9, 9]
     add('trailWest', l + 1, west, roadNames[destination(s, 'trailWest')])

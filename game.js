@@ -256,9 +256,11 @@ export class Game {
     const p = this.p
     const [left, right] = walkBounds(this.s)
     const [top, bottom] = vertical(this.s)
+    const landing = { x: p.x + p.dx * 2, y: p.y + p.dy * 2 }
     if (
       !terrain[this.s.zone] &&
-      !dockPoint(this.s, { x: p.x + p.dx * 2, y: p.y + p.dy * 2 }) &&
+      !through(this.s, landing, p.dx, p.dy, this.objs) &&
+      !dockPoint(this.s, landing) &&
       (p.x + p.dx * 2 < left || p.x + p.dx * 2 > right || p.y + p.dy * 2 < top || p.y + p.dy * 2 > bottom)
     )
       return

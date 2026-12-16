@@ -13,6 +13,14 @@ export function dockPoint(s, p) {
   const top = s.zone === 'home' ? end - 3.1 * ((x - p.x) / w) ** 2 : end
   return { x: p.x, y: Math.min(top, p.y) }
 }
+// The gate is a landmark on a continuous path. Use the same opening to
+// draw the hedges, detect taps and detect walking across either shoulder.
+export function openPath(s, gate, y) {
+  if (s.zone === 'glade') return y >= 1 && y <= 14
+  if (s.zone === 'home' || s.zone === 'festival') return Math.abs(y - gate.y) <= 2.65
+  if (s.zone === 'woods') return y >= 2.5 && y <= 11.5
+  return Math.abs(y - gate.y) < (terrain[s.zone]?.width ?? 2.05)
+}
 // Side paths use the same gate positions for keyboard, touch and signposts.
 // Long trails are measured along their spine, including the vertical stream.
 export function through(s, p, dx, dy, objs) {
@@ -28,9 +36,7 @@ export function through(s, p, dx, dy, objs) {
   const side = dx < 0 ? 'trailWest' : 'trailEast',
     gate = objs.find((o) => o.type === side)
   if (!gate || (p.x - gate.x) * Math.sign(dx) < 0.1) return
-  if (Math.abs(p.y - gate.y) < (terrain[s.zone] ? 2.3 : 2.05)) return side
-  // The old straight route still works for saves made before the road moved.
-  if (s.zone === 'glade' && Math.abs(p.y - 9) < 1.9) return side
+  if (openPath(s, gate, p.y)) return side
 }
 function oval(c, x, y, rx, ry, col) {
   c.fillStyle = col
@@ -119,9 +125,9 @@ export function shoreline(c, g, cx, cy, W, H, t, queue) {
     }
   }
   const gates = g.objs.filter((o) => o.type === 'trailWest' || o.type === 'trailEast')
-  const door = (x, y) => gates.some((o) => Math.abs(o.x - x) < 2 && Math.abs(o.y - y) < 2.05)
+  const door = (x, y) => gates.some((o) => Math.abs(o.x - x) < 2 && openPath(s, o, y))
   const south = (x) => dock && Math.abs(x - dock[0]) < dock[1] + 0.3
-  edge([l, top], [r, top], 0, -1)
+  edge([l, top], [r, top], 0, -1, (x) => id === 'glade' && x >= 27)
   edge([l, bottom], [r, bottom], 0, 1, south)
   if (id !== 'meadow' || l === 2) edge([l, top], [l, bottom], -1, 0, door)
   if (id !== 'meadow' || r === 22) edge([r, top], [r, bottom], 1, 0, door)

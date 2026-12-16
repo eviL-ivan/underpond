@@ -74,3 +74,13 @@ test('An actor can stand in front of, behind and beneath objects without losing 
   assert.equal(cover(me, 96, 24, 89), 1)
   assert.equal(cover(me, 256, 96, 125), 1)
 })
+test('Both shoulders of the winding cove path and the line through Plop reach a side exit', () => {
+  for (const y of [2.4, 3.8, 5.25, 6.45, 7, 9, 10.5, 11.9]) {
+    for (const d of [-1, 1]) {
+      const g = start('glade')
+      Object.assign(g.p, { x: 15, y })
+      for (let i = 0; i < 320 && g.s.zone === 'glade'; i++) g.tick(1 / 60, { x: d, y: 0 })
+      assert.equal(g.s.zone, d === -1 ? 'woods' : 'reeds', String(y))
+    }
+  }
+})
