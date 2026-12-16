@@ -1,3 +1,4 @@
+import { stacks, healing, strength, useItem } from '../inventory.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Game } from '../game.js'
@@ -77,4 +78,30 @@ test('Recipes, tier gates and two distinct owned relics only across reloads', ()
   assert.ok(toggleCharm(s, 'aegis'))
   assert.equal(guard(s), 0)
   assert.ok(toggleCharm(s, 'plume'))
+})
+
+test('The backpack uses its displayed power and healing. Full health never consumes a meal.', () => {
+  const s = {
+    ...fresh(),
+    hand: 'kite',
+    items: { berry: 2, kite: 1, bun: 2, ramen: 1, pearl: 1, ember: 1, signet: 1, coat: 1, reed: 0 },
+  }
+  assert.equal(stacks(s, 2).length, 3)
+  assert.ok(!stacks(s).includes('reed'))
+  assert.ok(!useItem(s, 'ramen'))
+  assert.ok(useItem(s, 'signet'))
+  assert.equal(strength(s), 9)
+  assert.ok(useItem(s, 'ember'))
+  assert.ok(!useItem(s, 'pearl'))
+  assert.ok(useItem(s, 'coat'))
+  s.hp = 2
+  assert.equal(healing(s, 'ramen'), 22)
+  assert.ok(useItem(s, 'ramen'))
+  assert.equal(s.hp, 24)
+  assert.ok(!useItem(s, 'ramen'))
+  assert.ok(useItem(s, 'bun'))
+  assert.equal(s.hp, 30)
+  assert.ok(!useItem(s, 'bun'))
+  assert.equal(s.items.bun, 1)
+  assert.ok(valid(s))
 })

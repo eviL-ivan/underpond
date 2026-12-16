@@ -466,7 +466,8 @@ export function drawTerrain(c, s, t, bg) {
     const x = ((i * 137) % 43) - 9,
       y = ((i * 91) % 31) - 6
     if (nearest(geo, { x, y }).d < geo.width + 1.6) continue
-    if (i % 3 === 0) plant(c, geo.flora, x * 24, y * 24, 58 + (i % 4) * 10)
+    if (i % 3 === 0 && !['caldera', 'glacier'].includes(s.zone))
+      plant(c, geo.flora, x * 24, y * 24, 58 + (i % 4) * 10)
     c.fillStyle = geo.edge + 'a8'
     c.fillRect(x * 24 + Math.sin(t + i) * 4, y * 24 + Math.cos(t + i) * 10, 3, 4)
   }

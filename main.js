@@ -66,7 +66,7 @@ import {
 } from './rules.js'
 import { Game } from './game.js'
 import { showMap, updateMini } from './minimap.js'
-import { Painter, portrait, warmMaps, sceneFor } from './art.js'
+import { Painter, portrait, warmMaps, sceneFor, previewHero } from './art.js'
 import { title, objective, objects, clamp, dist, roomId } from './world.js'
 import { openDB, save, valid, flushed, sameProgress } from './save.js'
 import { icon, logo } from './icons.js'
@@ -990,7 +990,7 @@ function bag(tab = 0, keep = false, view = {}) {
   const panel = layer.querySelector('.panel')
   panel.classList.add('packPanel')
   if (tab === 0) {
-    dressPreview(s)
+    dressPreview(s, previewHero)
     panel.querySelector('.inspection')?.scrollIntoView({ block: 'nearest' })
   }
 }

@@ -4,7 +4,6 @@ import { hp, guard, need, recipe, resale, pick, count } from './rules.js'
 import { itemArt } from './treasures.js'
 import { fishIcon } from './fishing.js'
 import { playerName, profession } from './hero.js'
-import { previewHero } from './art.js'
 import { blue } from './trials.js'
 const filters = ['Все', 'Шмот', 'Чары', 'Запасы', 'Улов']
 const gear = [...weapons, ...armor, 'rod', 'pick1', 'pick2', 'boat']
@@ -187,7 +186,7 @@ export function inventory(g, v, { btn, icon, change, crafting, startBuild, frien
     '/2</span></div>'
   )
 }
-export function dressPreview(s) {
+export function dressPreview(s, previewHero) {
   const canvas = document.querySelector('#layer .mannequin canvas')
   if (!canvas) return
   previewHero(canvas, s.hero || { skin: 0, role: 'singer' }, 0.4, s.hat, blue(s), s.wear, s.hand)

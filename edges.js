@@ -4,7 +4,7 @@ import { isHike, progress, hikes } from './hikes.js'
 import { terrain } from './biomes.js'
 import { stamp } from './treasures.js'
 import { plant } from './scenery.js'
-export const docks = { home: [12, 5.85, 21.3], festival: [12, 2.15, 20], glade: [12, 1.5, 20.5] }
+export const docks = { home: [12, 5.85, 21.3], festival: [12, 2.4, 22.65], glade: [12, 1.95, 21.25] }
 export function dockPoint(s, p) {
   const dock = docks[s.zone]
   if (!dock || p.y < 17) return null

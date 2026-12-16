@@ -1,6 +1,7 @@
+import { isRegion } from './loot.js'
 import { abyssSprites } from './abyss.js'
 import { landmarks } from './tokyo.js'
-import { furnace, resourceWidth } from './treasures.js'
+import { furnace, resourceWidth, stamp } from './treasures.js'
 import { destination, isWild } from './trails.js'
 // The same landmark represents a destination on the map, in the world and on arrival.
 const atlas = {
@@ -64,6 +65,11 @@ export function entrance(s, k) {
   const road = destination(s, k)
   if (road) return atlas[road]
   if (k === 'exit') return 3 + s.d
+  if (k === 'back') {
+    if (isRegion(s) || s.zone === 'quarry') return atlas.quarry
+    if (s.zone === 'dungeon') return 3 + s.d
+    if (s.zone === 'chorus' || s.zone === 'hush') return atlas.moonDoor
+  }
   if (k === 'back' && isWild(s)) return atlas.sign
   if (k === 'back' && s.zone === 'meadow') return s.villageFrom === 'festival' ? 6 : 2
   if (k === 'back') return s.shoreFrom === 'festival' ? 6 : 2
@@ -166,6 +172,8 @@ function sprite(i) {
   return tile
 }
 export function drawEntrance(c, s, k, t, near, locked, calm) {
+  if (k === 'back' && s.zone === 'chorus' && stamp(c, 'temple', 43)) return true
+  if (k === 'back' && s.zone === 'hush' && stamp(c, 'portal', 40)) return true
   if (k === 'kiln' && furnace(c, entranceSize(s, k), t)) return true
   const i = entrance(s, k),
     img = sprite(i),

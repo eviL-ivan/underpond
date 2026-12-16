@@ -269,6 +269,7 @@ function cityCurb(c) {
   c.restore()
 }
 export function stage(c, g, cx, cy, W, H, t, queue) {
+  mineralScenery(c, g.s, t, queue)
   const id = g.s.zone
   function tree(i, x, y, w) {
     if (x + cx < -w || y + cy < -w * 0.3 || x + cx > W + w || y + cy > H + w) return
@@ -299,5 +300,128 @@ export function stage(c, g, cx, cy, W, H, t, queue) {
   if (id === 'tokyo') {
     cityCurb(c)
     queue(Infinity, () => overpass(c, t, g.p))
+  }
+}
+
+// Separate foregrounds and landmarks that respond to the local errands.
+function mineralScenery(c, s, t, queue) {
+  const id = s.zone
+  if (id === 'terraces') {
+    const x = 5 * 24,
+      y = 12 * 24
+    queue(
+      y,
+      () => {
+        c.translate(x, y)
+        const flowing = s.gates.includes('prospect:terraces')
+        plant(c, 7, -31, 6, 84)
+        c.fillStyle = '#1538356b'
+        c.beginPath()
+        c.ellipse(0, 4, 43, 9, 0, 0, 2 * Math.PI)
+        c.fill()
+        for (let i = 0; i < 5; i++) {
+          c.fillStyle = i % 2 ? '#965130' : '#673230'
+          c.fillRect(-41, -7 + i * 4, 82, 4)
+        }
+        c.fillStyle = flowing ? '#42b9c9' : '#466635'
+        c.fillRect(-37, -6, 74, 14)
+        for (let i = 0; i < 13; i++) {
+          c.fillStyle = flowing ? '#ccffec' : '#d4a449'
+          c.fillRect(((i * 17 + (flowing ? t * 13 : 0)) % 65) - 36, ((i * 7) % 12) - 6, 6, 2)
+        }
+        plant(c, 5, 39, 12, 43)
+        c.fillStyle = '#45283a'
+        c.fillRect(-6, -46, 12, 52)
+        c.translate(0, -38)
+        c.rotate(flowing ? t * 0.64 : -0.1)
+        for (let i = 0; i < 10; i++) {
+          c.rotate(Math.PI / 5)
+          c.fillStyle = '#572935'
+          c.fillRect(-4, 0, 9, 38)
+          c.fillStyle = '#df8e3f'
+          c.fillRect(-2, 0, 5, 37)
+          c.fillStyle = '#713434'
+          c.fillRect(-9, 33, 20, 9)
+          c.fillStyle = '#ffcb59'
+          c.fillRect(-8, 34, 17, 4)
+        }
+        for (const [r, tone, weight] of [
+          [30, '#562d39', 9],
+          [30, '#cc6b39', 6],
+          [32, '#ffec88', 2],
+          [7, '#562d39', 9],
+          [6, '#ffd574', 5],
+        ]) {
+          c.beginPath()
+          c.arc(0, 0, r, 0, Math.PI * 2)
+          c.strokeStyle = tone
+          c.lineWidth = weight
+          c.stroke()
+        }
+      },
+      x,
+      90,
+    )
+  }
+  if (id === 'mistfen') {
+    for (let j = 0; j < 20; j++) {
+      const x = ((j * 439 + t * 12) % 1190) - 260,
+        y = ((j * 131) % 580) - 30
+      c.fillStyle = '#b8f5ff1a'
+      c.beginPath()
+      c.ellipse(x, y, 78, 6 + 3 * Math.sin(t + j), 0, 0, 2 * Math.PI)
+      c.fill()
+    }
+  }
+  if (id !== 'caldera' && id !== 'glacier') return
+  const cold = id === 'glacier',
+    geo = terrain[id]
+  const colors = cold
+    ? ['#163b73', '#367db5', '#81ebff', '#f2ffff']
+    : ['#240e29', '#542033', '#e35629', '#ffcc57']
+  for (const [j, [a, b]] of geo.edges.entries()) {
+    const length = Math.hypot(b.x - a.x, b.y - a.y)
+    const side = j % 2 ? 1 : -1
+    const x = 24 * ((a.x + b.x) * 0.5 + ((a.y - b.y) / length) * side * (geo.width + 0.7))
+    const y = 24 * ((a.y + b.y) * 0.5 + ((b.x - a.x) / length) * side * (geo.width + 0.7))
+    if (geo.nodes.some((n) => Math.hypot(n.x * 24 - x, n.y * 24 - y) < 68)) continue
+    queue(
+      y,
+      () => {
+        c.translate(x, y)
+        const glow = c.createRadialGradient(0, -10, 1, 0, -10, 53)
+        glow.addColorStop(0, colors[2] + 'a9')
+        glow.addColorStop(1, colors[2] + '00')
+        c.fillStyle = glow
+        c.fillRect(-56, -64, 112, 112)
+        for (const i of [-1, 1, 0]) {
+          c.save()
+          c.translate(i * 12, 0)
+          c.rotate(0.42 * i)
+          const h = (i === 0 ? 59 : 30) + 10 * Math.sin(i + j * 43)
+          function facet(color, ...coords) {
+            c.fillStyle = color
+            c.beginPath()
+            for (const [px, py] of coords) c.lineTo(px, py)
+            c.closePath()
+            c.fill()
+          }
+          facet(colors[0], [-13, 0], [-11, 13 - h], [1, -h - 3], [12, 17 - h], [14, 0])
+          facet(colors[1], [-10, -2], [-8, 14 - h], [0, -h], [3, -4])
+          facet(colors[2], [0, -h], [9, 17 - h], [11, -4], [3, -6])
+          facet(colors[3], [0, -h], [9, 17 - h], [4, 21 - h], [-8, 14 - h])
+          c.fillStyle = colors[3]
+          c.fillRect(6, 23 - h, 2, Math.max(3, h * 0.24))
+          c.restore()
+        }
+        for (let k = 0; k < 8; k++) {
+          const u = (t * 0.47 + k / 8) % 1
+          c.fillStyle = colors[(k % 2) + 2]
+          c.fillRect(27 * Math.sin(k * 21 + u), -u * 68, 2, 2)
+        }
+      },
+      x,
+      68,
+    )
   }
 }

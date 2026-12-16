@@ -871,6 +871,24 @@ function atmosphere(s, t) {
       oval(x, y, 6, 6, '#ffee7140')
       oval(x, y, 2, 2, place === 'orchid' ? '#caadff' : '#ffda56')
       box(x - 1, y - 1, 2, 2, white)
+    } else if (place === 'glacier') {
+      const a = y + ((t * 18 + k) % 48)
+      box(x, a, 2, 2, white)
+      if (k % 5 === 0) {
+        box(x - 2, a, 6, 1, '#b4faff')
+        box(x, a - 2, 1, 6, '#b4faff')
+      }
+    } else if (place === 'caldera') {
+      box(
+        x + Math.sin(k + t * 3) * 6,
+        y - ((t * 32 + k * 7) % 105),
+        2,
+        (k % 3) + 2,
+        k % 3 ? '#ffc347' : '#fff496',
+      )
+    } else if (place === 'hush' || place === 'mistfen') {
+      oval(x, y, 3, 1, white)
+      if (k % 3 === 0) oval(x + 7, y, 3, 1, white)
     } else if (place === 'tower') {
       box(x, (y + 480 - ((t * 58) % 480)) % 480, 1, 8, '#d7eaff')
     } else if (place === 'archive' || place === 'gate') {
