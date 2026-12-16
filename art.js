@@ -1342,63 +1342,213 @@ function thing(k, t, s) {
 }
 const guardians = new Image()
 guardians.src = './assets/guardians.webp'
-function foe(e, t) {
+function snailBoss(e, t, wind) {
+  const bob = Math.sin(t * 3.4),
+    shiver = e.stage === 'charge' ? Math.sin(t * 33) : 0
+  c.save()
+  c.translate(-3 + shiver, -11 + bob)
+  c.rotate(0.1 * bob)
+  oval(0, 0, 13, 13, ink)
+  oval(0, 0, 12, 12, '#9b462e')
+  oval(0, -2, 11, 10, '#ff9b47')
+  for (let j = 0; j < 90; j++) {
+    const a = j * 0.135,
+      r = 0.5 + j * 0.108
+    const x = r * Math.cos(a),
+      y = r * Math.sin(a) - 1
+    box(x, y, 2, 2, '#ac4432')
+    box(x, y - 0.8, 1, 1, '#ffdc76')
+  }
+  box(-7, -8, 4, 2, '#fff0ae')
+  box(-9, -5, 2, 2, white)
+  // Crown of the old mill, with a tiny clapper.
+  oval(-2, -12, 5, 2, ink)
+  oval(-2, -14, 4, 4, gold)
+  box(-7, -13, 11, 2, '#bc5630')
+  box(-3, -19, 3, 3, ink)
+  box(-2, -19, 1, 2, gold)
+  oval(-2 + Math.sin(t * 8) * 2, -10, 1, 1, gold)
+  c.restore()
+  const stretch = Math.sin(t * 5) * 1.25 - wind * 3
+  oval(1, -3, 16 + stretch, 4, ink)
+  oval(1, -3, 15 + stretch, 3, '#b8d764')
+  for (const x of [-10, -6, -2, 2]) box(x, -3 + Math.sin(t * 6 + x), 2, 1, '#77ad50')
+  oval(11 + stretch, -5, 6, 6, ink)
+  oval(11 + stretch, -5, 5, 5, '#c7e873')
+  for (const side of [-1, 1]) {
+    c.save()
+    c.translate(11 + stretch + side * 2.7, -8)
+    c.rotate(0.21 * side + 0.13 * Math.sin(t * 3 + side))
+    const y = -8 + wind * 3 + side * bob
+    box(-1, y, 3, -y + 2, ink)
+    box(0, y, 1, -y + 2, '#d0ec86')
+    oval(0, y, 3, 4, ink)
+    oval(0, y, 2, 3, white)
+    oval(0.7, y + 0.6, 1, 2, ink)
+    box(0, y - 1, 1, 1, white)
+    c.restore()
+  }
+  box(10 + stretch, -5, 4, 1, ink)
+  box(8 + stretch, -6, 2, 1, '#f18763')
+}
+function paperBoss(e, t) {
+  const beat = Math.sin(t * (e.open ? 2 : 5.5))
+  c.translate(0, -2 + beat * 1.6)
+  for (const dir of [-1, 1]) {
+    c.save()
+    c.scale(dir, 1)
+    c.translate(0, -3)
+    c.rotate(-0.25 + beat * 0.1)
+    box(0, -12, 17, 14, ink)
+    box(1, -11, 15, 12, '#9b4e87')
+    box(2, -11, 13, 10, '#ffaa64')
+    for (let j = 0; j < 3; j++) {
+      c.rotate(-0.15 + Math.sin(t * 7 + j) * 0.11)
+      box(1, -12, 13, 11, ink)
+      box(2, -11, 11, 9, j === 2 ? '#fff5b9' : '#f6bc75')
+      if (j === 2) for (let y of [-9, -7, -5]) box(4, y, 5 + (y % 3), 1, '#b88458')
+    }
+    c.restore()
+  }
+  oval(0, -16, 10, 9, ink)
+  oval(0, -16, 9, 8, '#674994')
+  oval(0, -15, 8, 6, '#282742')
+  for (const dir of [-1, 1]) {
+    oval(dir * 4, -15, 3, 3, '#b98239')
+    oval(dir * 4, -15, 2, 2, ink)
+    box(dir * 4 - 1, -16, 2, 3, gold)
+    box(dir * 4 - 1, -16, 1, 1, white)
+  }
+  box(-1, -14, 2, 2, '#ffbd5b')
+  box(-9, -22, 19, 3, ink)
+  box(-7, -22, 15, 2, gold)
+  flower(0, -23, '#f297ab')
+  const page = (t * 0.63) % 1
+  c.save()
+  c.translate(17 * Math.cos(t * 2), -12 - page * 16)
+  c.rotate(t * 2)
+  box(-2, -3, 5, 6, '#fff9cf')
+  box(-1, -1, 3, 1, '#8e5671')
+  c.restore()
+}
+function critter(e, t, wind) {
+  const k = e.kind,
+    col = ['#f28150', '#7cdeef', '#a072e3', '#e880bd', '#faa03c', '#ad82ed'][k]
+  const phase = t * 9 + (e.seed || 0)
+  if (k % 2) {
+    c.translate(0, -3 + 2 * Math.sin(phase * 0.56))
+    for (const side of [-1, 1]) {
+      c.save()
+      c.scale(side, 1)
+      c.translate(5, -9)
+      c.rotate(-0.6 + Math.sin(phase * 2.3) * 0.65)
+      oval(6, 0, 8, 4, ink)
+      oval(6, 0, 7, 3, k === 3 ? '#ffc9df' : '#b8f5fb')
+      if (k === 3) {
+        oval(5, 5, 5, 4, ink)
+        oval(5, 5, 4, 3, '#fbabd1')
+        oval(8, 0, 2, 2, '#b65898')
+      }
+      box(5, -2, 5, 1, white)
+      c.restore()
+    }
+  } else if (k === 0) {
+    const jump = Math.max(0, Math.sin(phase)) * (e.moving ? 1 : 0.2)
+    c.translate(0, -jump * 7)
+    c.scale(1 - 0.12 * jump, 1 + 0.12 * jump)
+    for (const x of [-7, 7]) oval(x, -2, 4, 2, ink)
+  } else if (k === 2) {
+    for (let i = -2; i <= 2; i++) {
+      const y = -2 + Math.sin(i * 2 + phase) * 1.7
+      oval(i * 4, y, 3, 2, ink)
+      oval(i * 4, y - 1, 2, 1, '#6f46b7')
+    }
+  } else {
+    for (const dir of [-1, 1])
+      for (let i = 0; i < 3; i++) {
+        const y = -10 + i * 4
+        box(dir * 9 - 3, y, 6, 2, ink)
+        box(dir * 11 - 1, y + Math.sin(phase * 2 + i * 3) * 2, 2, 4, ink)
+      }
+  }
+  oval(0, -7, 9, 8, ink)
+  oval(0, -7, 8, 7, col)
+  oval(-2, -10, 4, 2, '#ffe9b970')
+  for (const x of [-4, 3]) {
+    box(x, -8, 3, 4, ink)
+    box(x, -8, 2, 2, wind > 0.4 ? '#ffcd52' : white)
+    if (wind > 0.25) box(x + Math.sign(x) * 2, -10, 2, 2, ink)
+  }
+  if (k >= 4)
+    for (const side of [-1, 1]) {
+      const y = -16 + Math.sin(t * 6 + side)
+      box(side * 5, y, 2, 6, gold)
+      oval(side * 5, y, 2, 2, gold)
+    }
+  if (k === 5 || wind > 0.12) {
+    oval(0, -4, 1 + wind, 1 + wind, ink)
+    if (k === 5 && wind > 0.24) drawNote(10, -16)
+  }
+}
+function foe(e, t, still) {
+  const wind = e.wind > 0 ? 1 - e.wind / e.delay : 0
+  const charge = e.stage === 'charge' || e.stage === 'wave'
+  const tension = charge ? clamp(1 - e.wait, 0, 1) : wind
+  const recoil = still ? 0 : e.flash / 0.16
+  c.save()
+  if (!still) {
+    c.translate(0, -recoil * 2)
+    c.rotate(-recoil * 0.16)
+    if (!e.sprite && e.warden === undefined) c.scale(1 + 0.12 * tension, 1 - 0.16 * tension)
+  }
   if (e.sprite) {
     const y = Math.sin(t * 3 + e.x) * 2.1
     stamp(c, e.sprite, e.boss ? 46 : 37, 0, y)
     if (e.sprite === 'eye') oval(Math.sin(t * 2) * 2, -17 + y, 2, 6, ink)
-    return
-  }
-  if (e.warden !== undefined) {
+    if (e.boss)
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2 + t * 1.5
+        box(Math.cos(a) * 21, -18 + Math.sin(a) * 8, 2, 2, gold)
+      }
+  } else if (e.warden !== undefined) {
     const id = e.warden
     if (guardians.naturalWidth) {
       const size = guardians.naturalWidth / 2
+      const bob = [0.9, 3, 2.4, 1.5][id] * Math.sin(t * 3)
       c.imageSmoothingEnabled = true
-      c.drawImage(guardians, (id % 2) * size, Math.floor(id / 2) * size, size, size, -20, -35, 40, 40)
+      c.drawImage(guardians, (id % 2) * size, Math.floor(id / 2) * size, size, size, -20, -35 + bob, 40, 40)
       c.imageSmoothingEnabled = false
+      for (let i = 0; i < 3; i++) {
+        const u = (t * 0.7 + i / 3) % 1,
+          x = (i % 2 ? 1 : -1) * (16 + Math.sin(t + i) * 4),
+          y = -u * 32
+        if (id === 1) ring(x, y, 2, '#d0fcff')
+        else if (id === 2) oval(x, y, 2, 1, '#ffb3cb')
+        else box(x, y, 2, 2, id === 0 ? '#ffc454' : '#c6a9ff')
+      }
     } else oval(0, -10, 14, 12, '#694d94')
     if (e.phase === 2) ring(0, -3, 20, '#ffc252', 1)
-    return
-  }
-  const colors = ['#ec764e', '#7cdeef', '#a072e3', '#e880bd', '#faa03c', '#ad82ed']
-  if (e.boss) {
-    if (e.kind === 0) {
-      oval(-3, -9, 12, 12, ink)
-      oval(-3, -9, 11, 11, '#bd6635')
-      oval(-3, -11, 9, 8, '#ffa33c')
-      ring(-3, -10, 6, '#ae5035', 2)
-      box(-5, -12, 4, 4, white)
-      oval(2, -3, 15, 4, ink)
-      oval(2, -3, 14, 3, '#c7dd70')
-      for (let x of [10, 15]) {
-        box(x, -14, 1, 14, ink)
-        oval(x, -14, 2, 3, ink)
-        box(x, -15, 1, 2, white)
-      }
-    } else if (e.kind === 1) {
-      thing('book', t)
-      box(-8, -21, 17, 8, ink)
-      box(-5, -19, 3, 2, gold)
-      box(3, -19, 3, 2, gold)
-      flower(0, -24)
-    } else
-      for (let j = -1; j <= 1; j++) stand(j * 10, -6 + (j === 0 ? -8 : 0), 0.7, () => foe({ kind: 5 }, t))
-    return
-  }
-  const col = colors[e.kind]
-  if (e.kind % 2) for (let i of [-1, 1]) oval(8 * i, -8 + Math.sin(t * 15) * 2, 6, 4, '#c9ffff')
-  oval(0, -7, 9, 8, ink)
-  oval(0, -7, 8, 7, col)
-  oval(-2, -10, 4, 2, '#ffe9b970')
-  for (let x of [-4, 3]) {
-    box(x, -8, 3, 4, ink)
-    box(x, -8, 2, 2, white)
-  }
-  if (e.kind >= 4) {
-    box(-6, -18, 2, 6, gold)
-    box(5, -18, 2, 6, gold)
+  } else if (!e.boss) critter(e, t, wind)
+  else if (e.kind === 0) {
+    if (e.aim?.x < e.x) c.scale(-1, 1)
+    snailBoss(e, t, tension)
+  } else if (e.kind === 1) paperBoss(e, t)
+  else
+    for (let j = -1; j <= 1; j++) {
+      const phase = t * 5 + j * 2
+      stand(j * (11 + Math.sin(phase) * 1.5), -3 - (j === 0 ? 8 : 0) + Math.sin(phase) * 2, 0.69, () =>
+        critter({ kind: 5 }, t + j, Math.max(0, Math.sin(phase))),
+      )
+      if (j === 0) drawNote(9 + Math.sin(t * 3) * 3, -25)
+    }
+  c.restore()
+  if (wind > 0) {
+    ring(0, -3, 14 - wind * 3, '#ffb676', 1.4)
+    box(-1, -27, 3, 5, '#ffdb68')
+    box(-1, -21, 3, 2, '#fffbd9')
   }
 }
+
 export class Painter {
   constructor(canvas) {
     this.labels = new Map()
@@ -1781,6 +1931,7 @@ export class Painter {
             if (resourceWidth(o.type)) y = -resourceWidth(o.type) - 5
             if (abyssSprites[o.type]) y = -abyssSprites[o.type] - 6
             if (landmarks[o.type]) y = -landmarks[o.type] * 0.92
+            if (o.type === 'book') y = 15
             if (o.type === 'snail') y = -74
             if (o.type === 'keeper' || o.type === 'surveyor' || o.type === 'shurik') y = -48
             if (o.type === 'finish' && s.end >= 0) y = -43
@@ -1871,21 +2022,22 @@ export class Painter {
       queue(g.echo.y * U, () =>
         stand(g.echo.x * U, g.echo.y * U, 1.27, () => {
           c.globalAlpha = g.echo.twin ? 1 : 0.6
-          frog('twin', t * 3, -1, '', '', g.echo.twin ? '' : s.hat, s.hero)
+          frog('twin', opts.calm ? 1 : t * 3, -1, '', '', g.echo.twin ? '' : s.hat, s.hero)
           c.globalAlpha = 1
           ring(0, 0, 15, '#a6fff7', 2)
           if (!g.echo.twin) print(Math.ceil(g.echo.left), 0, -32, '#a6fff7')
         }),
       )
     for (const e of g.enemies) {
-      const rush = e.stage === 'charge' && e.wait < 0.36 ? Math.sin((e.wait / 0.36) * Math.PI) : 0
+      const rush =
+        !opts.calm && e.stage === 'charge' && e.wait < 0.36 ? Math.sin((e.wait / 0.36) * Math.PI) : 0
       const x = e.x + (rush ? (e.aim.x - e.x) * rush : 0),
         y = e.y + (rush ? (e.aim.y - e.y) * rush : 0)
       queue(y * U, () =>
         stand(x * U, y * U, e.boss ? 2.1 : 1.28, () => {
           shadow(12)
           c.globalAlpha = e.flash > 0 ? 0.4 : e.kind === 1 && !e.boss && !g.scan ? 0.54 : 1
-          foe(e, opts.calm ? 1 : t)
+          foe(e, opts.calm ? 1 : t, opts.calm)
           c.globalAlpha = 1
           if (e.boss && !e.open) ring(0, -10, 20, '#adfff7', 1)
           box(-12, 5, 24, 3, ink)

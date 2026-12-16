@@ -78,3 +78,21 @@ test('Switch between tapping, jumping and running along the rim, then reach ever
     }
   }
 })
+test('Creature wind-up uses the actual danger circle timer, including extra reaction time', () => {
+  for (const slow of [false, true])
+    for (const d of [0, 1, 2]) {
+      const g = new Game(
+        { ...fresh(), zone: 'dungeon', d, room: 2 },
+        { opts: { slow }, persist() {}, sound() {} },
+      )
+      const e = g.enemies[0]
+      Object.assign(g.p, { x: e.x + 0.5, y: e.y })
+      e.wait = 0
+      g.tick(1 / 60, { x: 0, y: 0 })
+      const h = g.hazards[0]
+      assert.equal(h.max, e.delay)
+      assert.ok(h.max > (slow ? 1.8 : 0.9))
+      for (let i = 0; i < 30; i++) g.tick(1 / 60, { x: 0, y: 0 })
+      assert.equal(h.t, e.wind)
+    }
+})

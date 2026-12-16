@@ -704,15 +704,20 @@ export class Game {
       e.flash = Math.max(0, e.flash - dt)
       e.wait -= dt
       if (e.boss) continue
+      e.moving = false
+      e.wind = Math.max(0, (e.wind || 0) - dt)
+      e.seed ??= e.x * 0.53 + e.y
       const target = this.echo && dist(e, this.echo) < dist(e, p) ? this.echo : p
       let l = dist(e, target)
       if (e.wait <= 0 && l < (e.kind % 2 ? 5 : 1.75)) {
         this.strike(target, e.kind % 2 ? 1.45 : 1.1, 0.95, e.kind)
+        e.wind = e.delay = this.hazards.at(-1).max
         if (s.hero?.mode === 2)
           this.strike({ x: target.x + (target.x > 12 ? -1.65 : 1.65), y: target.y }, 1.45, 1.62, e.kind)
         if (e.kind === 5) this.strike(target, 2, 1.9, e.kind)
         e.wait = 2.7 * pacing(s).time
       } else if (l > 1.3 && e.wait < 1.6) {
+        e.moving = true
         e.x += ((target.x - e.x) / l) * dt * 1.5
         e.y += ((target.y - e.y) / l) * dt * 1.5
       }

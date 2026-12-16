@@ -12,6 +12,12 @@ Change story difficulty during a rest in Привал. The first mill victory fi
 
 Tap a destination or drag the stick. Tap the active quest to walk to a marked object. The gold button interacts with objects, starts mining, or casts a spell. Hold it in a fight. Hop to avoid a marked area and croak to leave an echo. The echo can hold plates, distract enemies and reveal hidden ore.
 
+Tap a shop, house or arrow on a doorstep to enter. The mini-map switches to a floor plan. Talk to the host to trade, board a flight or continue a quest. Inspect the furniture for small stories. Walk down over the exit mat or use Выйти на улицу in the pause menu. Reloading inside places Pip at the same room's entrance.
+
+Residents run errands and wait when you select them as a destination. Reduced motion keeps them at rest. The two sides of Grandpa Plop's path lead to the forest and reed village. Tap beyond rocks and buildings to walk around their bases. A mined vein leaves a clear path.
+
+The 27 dungeon, trial and otherworld layouts include 11 boss arena variants. Follow the glowing edge and its matching outline on the mini-map. A warning above an enemy marks its attack wind-up. The circles on the floor show where it will hit.
+
 On desktop use WASD or the arrow keys to walk, Space to hop, E to interact, Q to croak, B for the backpack, P for Pip's outfits and companion, F to fish and Escape to pause.
 
 At the festival or dock, follow the glowing arch to Firefly Cove (Заводь светлячков) or choose Прогулки у воды in the backpack. Talk to Grandpa Plop, croak near the glowing reeds and bring back his float for a first fishing rod. Players with a rod or a catch record keep their fishing access. Tap the map in the fishing screen or choose Прогулки у воды in the backpack to travel. Pause to return to the festival or dock. Both outings are optional.
