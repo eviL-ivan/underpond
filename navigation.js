@@ -1,8 +1,7 @@
 import { hall, fit } from './arenas.js'
 import { onLand, terrain, routeTo } from './biomes.js'
 import { dockPoint } from './edges.js'
-import { seams } from './loot.js'
-import { metals } from './content.js'
+import { deposits } from './content.js'
 import { vertical } from './trails.js'
 import { walkBounds } from './village.js'
 
@@ -11,7 +10,8 @@ const footprints = new Map()
 function group(keys, w, back, front) {
   for (const key of keys) footprints.set(key, { w, back, front })
 }
-group(['stone', ...metals, ...Object.keys(seams)], 0.74, 0.82, 0.25)
+const mineable = ['stone', ...deposits]
+group(mineable, 0.74, 0.82, 0.25)
 group(['quarry', 'bridge', 'kiln', 'minecart', 'choir', 'ferry', 'nest', 'wagon'], 1.04, 0.94, 0.36)
 group(['temple', 'smithHouse'], 1.3, 1.5, 0.4)
 group(['post'], 0.59, 0.7, 0.23)
@@ -132,6 +132,7 @@ function detour(s, a, b, walls) {
 }
 export function plan(s, from, target, objects) {
   const walls = objects.filter(footprint)
+  const mining = mineable.includes(target.type)
   function approach(v) {
     const o = walls.find((w) => overlaps(v, w))
     if (!o) return { x: v.x, y: v.y }
@@ -142,6 +143,11 @@ export function plan(s, from, target, objects) {
       { x: o.x - w - 0.22, y: o.y },
       { x: o.x + w + 0.22, y: o.y },
     ]
+    if (mining && target === o) {
+      // A side stance keeps the pick, crystal and progress meter separately visible.
+      const offset = from.x >= o.x ? 1.49 : -1.49
+      pads.unshift({ x: o.x + offset, y: o.y + 0.12 }, { x: o.x - offset, y: o.y + 0.12 })
+    }
     return pads.find((p) => onMap(s, p) && !walls.some((m) => overlaps(p, m))) || v
   }
   const dest = approach(hall(s) ? fit(hall(s), target) : terrain[s.zone] ? onLand(s, target) : target)
@@ -155,5 +161,11 @@ export function plan(s, from, target, objects) {
     path.push(...detour(s, path.at(-1) || from, v, walls), v)
   }
   path.pop()
-  return { x: dest.x, y: dest.y, object: target.type ? target : null, path }
+  return {
+    x: dest.x,
+    y: dest.y,
+    object: target.type ? target : null,
+    path,
+    exact: mining || target.type === 'pad',
+  }
 }

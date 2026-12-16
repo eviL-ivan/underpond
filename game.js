@@ -834,7 +834,7 @@ export class Game {
     if (this.goal) {
       let l = dist(p, this.goal),
         obj = this.goal.object
-      if (l < 0.17 || (obj && obj.type !== 'pad' && dist(obj, p) < 0.94)) {
+      if (l < 0.17 || (obj && !this.goal.exact && dist(obj, p) < 0.94)) {
         this.goal = null
         if (obj) {
           this.interact(obj)

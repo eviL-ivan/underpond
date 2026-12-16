@@ -2000,10 +2000,6 @@ export class Painter {
             const alpha = approach(this.labels.get(o.key), target, dt)
             this.labels.set(o.key, alpha)
             if (alpha > 0.025) labelsToDraw.push({ o, tx, ly, sel, sz, alpha, above: y < 0 })
-            if (g.mining?.o === o) {
-              box(-13, 6, 26, 4, ink)
-              box(-12, 7, Math.floor((g.mining.n + g.mining.t / 0.52) * 8), 2, gold)
-            }
           }),
         o.x * U,
         width,
@@ -2107,6 +2103,16 @@ export class Painter {
       }),
     )
     queue.flush()
+    if (g.mining) {
+      const { o, n, t } = g.mining
+      const x = o.x * U - 18,
+        y = Math.max(p.y, o.y) * U + 10
+      box(x - 1, y - 1, 38, 6, ink)
+      for (let j = 0; j < 3; j++) {
+        box(x + 12 * j, y, 11, 4, '#48605d')
+        box(x + 12 * j, y, Math.round(11 * clamp(n - j + t / 0.52, 0, 1)), 4, gold)
+      }
+    }
     for (let { o, tx, ly, sel, sz, alpha, above } of labelsToDraw.sort((a, b) => a.sel - b.sel)) {
       c.globalAlpha = alpha
       print(o.name, tx, ly, sel ? gold : white, sz)
