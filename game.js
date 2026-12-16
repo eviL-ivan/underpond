@@ -1,3 +1,4 @@
+import { live } from './residents.js'
 import { hall, fit } from './arenas.js'
 import { beyond, prepareAbyss, abyssCall, abyssBattle, finishAbyss, canDescend } from './abyss.js'
 import { dockPoint, through } from './edges.js'
@@ -40,6 +41,11 @@ export class Game {
     return this.inside?.objects ?? this.exterior
   }
   set objs(list) {
+    // Collection, construction and quest updates can rebuild the static list.
+    for (const o of list) {
+      const current = this.exterior?.find((a) => a.routine && a.key === o.key)
+      if (current && current !== o) Object.assign(o, { x: current.x, y: current.y, routine: current.routine })
+    }
     this.exterior = list
   }
   get view() {
@@ -94,7 +100,7 @@ export class Game {
     if (s.hero && !s.hero.places.includes(placeId(s))) s.hero.places.push(placeId(s))
     this.crossing = null
     this.rebound = false
-    this.objs = objects(s)
+    this.exterior = objects(s)
     this.buddy = positionBuddy(this)
     this.petWait = 0
     this.pearlUsed = false
@@ -112,6 +118,7 @@ export class Game {
     this.scan = 0
     this.mining = null
     this.goal = null
+    this.landTime = this.swingTime = this.callTime = -10
     this.healed = false
     this.bonus = false
     this.hazards = []
@@ -334,6 +341,7 @@ export class Game {
         song +
         (s.skills[1] >= 2 ? 5 : 3) +
         (this.buddy?.id === 'bead' && hearts(s) === 4 ? 2 : 0)
+    this.callTime = this.t
     this.cd = equipped(s, 'hourglass') ? 1.5 : 2
     this.echo = {
       x: p.x,
@@ -555,6 +563,8 @@ export class Game {
     const bell = this.s.hand === 'chime',
       kite = this.s.hand === 'kite'
     if (bell && dist(enemy, this.p) > 2.6) return
+    this.swingTime = this.t
+    this.swingDir = Math.sign(enemy.x - this.p.x) || 1
     this.castcd = bell ? 0.9 : 0.6
     this.ui.sound('cast')
     this.scan = 3
@@ -784,6 +794,7 @@ export class Game {
     const p = this.p,
       s = this.s
     this.t += dt
+    live(this, dt)
     for (let prop of ['cd', 'hopcd', 'castcd', 'immune', 'sticky', 'scan', 'petWait'])
       this[prop] = Math.max(0, this[prop] - dt)
     this.effects = this.effects.filter((f) => (f.life -= dt) > 0)
@@ -849,6 +860,7 @@ export class Game {
         this.fx('spring', p, 0.5)
         this.ui.sound('hop')
       } else if (!this.jump) {
+        this.landTime = this.t
         this.fx('pulse', p, 0.25, '#dbffd4')
         if (s.skills[0] >= 2 && !this.healed && p.y >= 15) {
           s.hp = Math.min(hp(s), s.hp + 2)
@@ -894,7 +906,9 @@ export class Game {
         const edge = through(this.view, p, x, y, this.objs)
         if (edge) return this.go(destination(s, edge))
       }
-      if (Math.hypot(wasX - p.x, wasY - p.y) < 0.0001) {
+      const moved = Math.hypot(wasX - p.x, wasY - p.y)
+      p.step = (p.step || 0) + moved * 2.35
+      if (moved < 0.0001) {
         p.walk = false
         this.goal = null
       }

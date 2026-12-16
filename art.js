@@ -68,7 +68,7 @@ function print(txt, x, y, color = white, size = 8, bg = true) {
 function shadow(w) {
   oval(0, 0, w, Math.floor(w * 0.4), '#16213561')
 }
-function frog(kind, phase, dir = 1, coat = '', weapon = '', hat = '', profile) {
+function frog(kind, phase, dir = 1, coat = '', weapon = '', hat = '', profile, motion = {}) {
   const hero = kind === 'pip' || kind === 'twin'
   const skin =
     hero && profile
@@ -90,15 +90,35 @@ function frog(kind, phase, dir = 1, coat = '', weapon = '', hat = '', profile) {
     kind === 'twin' ? '#69bfff' : kind === 'granny' ? '#bb8bd8' : kind === 'tad' ? '#f77751' : '#ffb52e'
   c.save()
   c.scale(dir, 1)
-  let bob = Math.round(Math.sin(phase) * 0.8)
+  const {
+    step = 0,
+    walk = false,
+    jump = 0,
+    land = 0,
+    inflate = 0,
+    reach = 0,
+    mine = 0,
+    carry,
+    look = 0,
+  } = motion
+  const stride = walk ? Math.sin(step) : 0
+  const lift = walk ? Math.abs(stride) * 2 : 0
+  const bob = Math.round(Math.sin(phase) * 0.8 - lift * 0.45)
+  c.translate(0, -lift * 0.6)
+  c.scale(1 + land * 0.13 - jump * 0.05, 1 - land * 0.16 + jump * 0.075)
+  c.rotate((stride * 0.047 + reach * 0.12 + mine * 0.12) * (1 - jump))
   if (hero && hat === 'shroud') stamp(c, 'shroud', 39, 0, 3 + bob)
   if (hero && profile) pack(profile.role, bob)
   // Flippers and belly.
-  for (let x of [-7, 7]) {
+  for (let side of [-1, 1]) {
+    const x = side * (7 + stride * 2.4 + jump * 3)
+    c.save()
+    c.translate(0, -Math.max(0, side * Math.cos(step)) * (walk ? 3 : 0) + jump * 2)
     oval(x, -4, 5, 4, ink)
     oval(x, -4, 4, 3, skin)
     box(x - 4, -2, 9, 2, ink)
     box(x - 3, -3, 7, 2, skin)
+    c.restore()
   }
   oval(0, -7, 9, 7, ink)
   oval(0, -7, 8, 6, { coat: '#d98c55', stars: '#af91df', rain: '#f4a12d' }[coat] || skin)
@@ -110,9 +130,14 @@ function frog(kind, phase, dir = 1, coat = '', weapon = '', hat = '', profile) {
   }
   c.translate(0, bob)
   if (hero) {
+    c.save()
+    c.translate(-9, -11)
+    c.rotate(0.24 * Math.sin(phase * 1.6) + stride * 0.45 + jump * 0.46)
+    c.translate(9, 11)
     box(-14, -13 + bob, 8, 4, ink)
     box(-16, -14 + bob, 5, 4, ink)
     box(-15, -13 + bob, 6, 2, scarf)
+    c.restore()
   }
   box(-9, -12, 18, 6, ink)
   box(-8, -11, 16, 4, scarf)
@@ -145,7 +170,12 @@ function frog(kind, phase, dir = 1, coat = '', weapon = '', hat = '', profile) {
     oval(x - 1, -23, 2, 1, '#eafa92')
   }
   oval(0, -14, width - 3, 3, '#fff2b7')
-  if (smile === 1) {
+  if (inflate > 0.1) {
+    oval(1, -12, 4 + inflate * 3, 3 + inflate * 3, ink)
+    oval(1, -12, 3 + inflate * 3, 2 + inflate * 3, '#fff6b8')
+    oval(0, -14, 2, 1, '#ad4b46')
+    box(3, -12, 2, 2, white)
+  } else if (smile === 1) {
     oval(0, -14, 4, 2, ink)
     box(-4, -16, 9, 2, ink)
     box(-2, -13, 5, 1, '#ff7789')
@@ -161,10 +191,12 @@ function frog(kind, phase, dir = 1, coat = '', weapon = '', hat = '', profile) {
     box(3, -15, 1, 1, ink)
   }
   for (const x of [-eyeGap, eyeGap]) {
-    if (phase % 12 < 0.22 && phase > 0) {
+    if ((phase % 8.9 < 0.24 && phase > 0) || land > 0.85) {
       box(x - 2, -19, 5, 1, ink)
     } else {
       oval(x, -20, 3.55, 3.95, '#fffde8')
+      c.save()
+      c.translate(-0.25, look)
       oval(x + 1, -20, 2.4, 3.3, ['#30211f', '#18465a', '#572d73', '#342251', '#2e2859'][eyes])
       box(x, -19, 2, 2, ['#954523', '#54cdd7', '#e684db', gold, '#9677d7'][eyes])
       if (eyes === 4) {
@@ -175,6 +207,7 @@ function frog(kind, phase, dir = 1, coat = '', weapon = '', hat = '', profile) {
         box(x, -23, 1, 5, white)
         box(x - 2, -21, 5, 1, white)
       } else box(x, -22, 2, 2, '#ffffff')
+      c.restore()
     }
     const cheek = x + Math.sign(x) * (head === 3 ? 3 : 1)
     if (blush === 4) {
@@ -273,6 +306,18 @@ function frog(kind, phase, dir = 1, coat = '', weapon = '', hat = '', profile) {
       box(x - 2, -6, 5, 1, gold)
     }
   }
+  for (const side of [-1, 1]) {
+    const x = side * (9 + jump * 3) + (side > 0 ? reach * 4 : 0)
+    const y = -6 + stride * side * 1.8 - jump * 4 - (side > 0 ? (reach + mine) * 3 : 0)
+    oval(x, y, 3, 2.6, ink)
+    oval(x, y, 2, 1.6, skin)
+    box(x - 1, y, 1, 1, '#fff4bd')
+  }
+  if (carry) stamp(c, carry, carry === 'rod' ? 21 : 14, 10, -3 + stride * 2)
+  c.save()
+  c.translate(10 + reach * 3, -6 - reach * 3)
+  c.rotate(motion.tool ? -0.8 + mine * 1.7 : reach * 0.74 + stride * 0.18)
+  c.translate(-10, 6)
   if (weapon && !stamp(c, weapon, weapon === 'kite' ? 21 : 18, 13, -1)) {
     box(10, -12, 2, 12, ink)
     box(11, -11, 1, 10, '#b3633a')
@@ -280,6 +325,7 @@ function frog(kind, phase, dir = 1, coat = '', weapon = '', hat = '', profile) {
     oval(11, -11, 3, 3, weapon === 'wand' ? '#64eee0' : weapon === 'chime' ? gold : '#e595ff')
     box(10, -13, 2, 2, white)
   }
+  c.restore()
   c.restore()
 }
 function flower(x, y, col = '#ff95ae') {
@@ -958,6 +1004,25 @@ export function warmMaps(s) {
   }
   if (s.zone === 'home') for (const d of [0, 1, 2]) sceneFor({ zone: 'dungeon', d })
   if (s.zone === 'gate' || s.zone === 'quarry') sceneFor({ zone: 'home' })
+}
+function resident(o, t, s, still) {
+  const r = o.routine,
+    walk = r.walk && !still
+  const motion = { walk, step: r.step, carry: !still && r.wait < 1.6 ? r.item : null }
+  const [kind, hat] =
+    o.type === 'keeper'
+      ? trips[s.zone].avatar
+      : o.type === 'surveyor'
+        ? [regions[s.zone].kind, regions[s.zone].hat]
+        : o.type === 'pilot'
+          ? ['tad', 'captain']
+          : o.type === 'shurik'
+            ? ['tad', 'cone']
+            : [o.kind || o.type, o.hat]
+  shadow(10)
+  if (kind === 'crab') {
+    stand(0, walk ? -Math.abs(Math.sin(r.step)) * 3 : 0, 1, () => crab(t, s.gates.includes('crown')))
+  } else frog(kind, t * 2 + r.seed, r.dir, '', '', hat, null, motion)
 }
 function thing(k, t, s) {
   if (abyssSprites[k]) {
@@ -1687,7 +1752,8 @@ export class Painter {
             const route = entrance(s, o.type) >= 0
             const locked = o.type === 'exit' && !!lockExit(g)
             const clock = opts.calm ? 1 : t
-            if (o.type === 'host') {
+            if (o.routine) resident(o, clock, s, opts.calm)
+            else if (o.type === 'host') {
               if (o.kind === 'bead') petSprite('bead', clock, true, 1)
               else frog(o.kind, clock * 3, 1, '', '', o.hat)
             } else if (drawDecor(c, o, clock)) {
@@ -1858,14 +1924,33 @@ export class Painter {
             0,
             -Math.abs(Math.sin(g.crossing.t * Math.PI * (g.crossing.role === 'scout' ? 2 : 5))) * 12,
           )
+        const arc = (start, duration) => Math.sin(Math.PI * clamp((t - start) / duration, 0, 1))
+        const reach = arc(g.swingTime, 0.31)
+        const work = g.mining
+        const tool = work ? (s.items.pick2 ? 'pick2' : 'pick1') : null
+        const motion = opts.calm
+          ? {}
+          : {
+              walk: p.walk && !g.jump,
+              step: p.step,
+              land: arc(g.landTime, 0.2),
+              jump: Math.sin((g.jump / 0.32) * Math.PI),
+              inflate: arc(g.callTime, 0.55),
+              reach,
+              tool,
+              mine: work ? Math.max(0, Math.sin((work.t / 0.52 - 0.46) * 2.46)) ** 3 : 0,
+              look: p.dy * 0.65,
+            }
+        const dir = work ? Math.sign(work.o.x - p.x) : reach > 0.01 ? g.swingDir : Math.sign(p.dx)
         frog(
           blue(s) ? 'twin' : 'pip',
-          opts.calm ? 1 : p.walk ? t * 20 : t * 2,
-          p.dx < 0 ? -1 : 1,
+          opts.calm ? 1 : t * 2,
+          dir || 1,
           s.wear,
-          s.hand,
+          tool || s.hand,
           s.hat,
           s.hero,
+          motion,
         )
       }),
     )

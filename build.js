@@ -28,6 +28,7 @@ const files = [
   'navigation.js',
   'rooms.js',
   'arenas.js',
+  'residents.js',
   'layers.js',
   'abyss.js',
   'minimap.js',
