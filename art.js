@@ -13,7 +13,7 @@ import { isHike, hikes } from './hikes.js'
 import { pets } from './pets.js'
 import { cameraFrame, scenery, wide, destination, trips, wandering } from './trails.js'
 // Pixel art drawn at a constant virtual resolution, independently of display density.
-import { labelOffset, visibility, approach } from './captions.js'
+import { labelOffset, visibility, approach, clearance } from './captions.js'
 import { skins, routes } from './hero.js'
 import { banks } from './village.js'
 import { blue, expedition, guardian } from './trials.js'
@@ -1566,7 +1566,7 @@ export class Painter {
       y: ((y * this.canvas.height) / this.zoom / innerHeight - this.cy) / U,
     }
   }
-  draw(g, place, opts) {
+  draw(g, place, opts, controls = []) {
     const { canvas } = this,
       s = g.inside ? { ...g.s, ...g.view } : g.s,
       p = g.p,
@@ -2062,7 +2062,16 @@ export class Painter {
               half,
               shown,
             })
-            const alpha = approach(this.labels.get(o.key), target, dt)
+            const free =
+              target &&
+              clearance(
+                controls,
+                (tx + cx) * factor,
+                (ly + cy) * factor,
+                half * factor,
+                (sz / 2 + 3) * factor,
+              )
+            const alpha = approach(this.labels.get(o.key), target * free, dt)
             this.labels.set(o.key, alpha)
             if (alpha > 0.025) labelsToDraw.push({ o, tx, ly, sel, sz, alpha, above: y < 0 })
           }),

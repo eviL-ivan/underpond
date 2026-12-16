@@ -21,7 +21,7 @@ export function windObjects(s, add) {
   if (id === 'honey') add('ridge', 24, 17.7, 'Долина ветра')
   if (id !== 'windvale') return
   add('balloon', 6.25, 20.15, s.shoreFrom === 'festival' ? 'На праздник' : 'На причал')
-  add('klepa', 12, 14.45, 'Клёпа')
+  add('klepa', 10.1, 16.25, 'Клёпа')
   add('ridge', 81.3, 21.5, 'В Медовку')
   if (!s.gates.includes('spool')) add('spool', 10, 34.8, 'Катушка')
   add('launch', 72, 14.05, kite(s) ? 'Воздушный змей' : 'Вишня')

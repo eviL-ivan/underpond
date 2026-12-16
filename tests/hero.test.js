@@ -18,7 +18,7 @@ import {
   routes,
 } from '../hero.js'
 import { history, victoryScene } from '../journal.js'
-import { approach, visibility, labelOffset } from '../captions.js'
+import { approach, visibility, labelOffset, clearance } from '../captions.js'
 import { beginRun } from '../trials.js'
 const mock = {
   opts: {},
@@ -254,4 +254,13 @@ test('The mirror keeps class, mode and story choices and accepts unstyled older 
   assert.ok(!restyle(s, { skin: 3, face: { ...s.hero.face, eyes: 4 } }))
   s.hero.face.head = -1
   assert.ok(!valid(s))
+})
+test('Phone controls mask the full width of a caption without moving its anchor', () => {
+  const map = { left: 216, right: 306, top: 125, bottom: 194 }
+  const pad = { left: 12, right: 90, top: 444, bottom: 522 }
+  assert.equal(clearance([map, pad], 167, 162, 28, 10), 1)
+  assert.equal(clearance([map, pad], 188, 162, 20, 10), 0.5)
+  assert.equal(clearance([map, pad], 190, 162, 32, 10), 0)
+  assert.equal(clearance([map, pad], 48, 436, 34, 10), 0)
+  assert.equal(clearance([map, pad], 48, 320, 34, 10), 1)
 })

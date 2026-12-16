@@ -85,6 +85,17 @@ const layer = $('layer'),
   start = $('start'),
   hud = $('hud'),
   painter = new Painter(world)
+// Measure after layout changes, never during the canvas loop. This also follows
+// the handedness setting, font size and the tall mine map.
+const controls = [...hud.querySelectorAll('button, #joy, #health')]
+let controlBounds = []
+function measureControls() {
+  controlBounds = controls.map((el) => el.getBoundingClientRect()).filter((r) => r.width && r.height)
+}
+if (typeof ResizeObserver !== 'undefined') {
+  const layouts = new ResizeObserver(measureControls)
+  for (const el of [hud, ...controls]) layouts.observe(el)
+}
 const opts = {
   mute: false,
   music: true,
@@ -136,6 +147,7 @@ function apply() {
   document.body.classList.toggle('lefty', opts.left)
   document.body.classList.toggle('big', opts.big)
   document.body.classList.toggle('calm', opts.calm)
+  requestAnimationFrame(measureControls)
   try {
     localStorage.setItem('underpond.settings', JSON.stringify(opts))
   } catch {}
@@ -1721,7 +1733,7 @@ function frame(now) {
     g.t += dt
     g.effects = g.effects.filter((v) => (v.life -= dt) > 0)
   }
-  painter.draw(g, placing, opts)
+  painter.draw(g, placing, opts, controlBounds)
   refresh()
 }
 requestAnimationFrame(frame)

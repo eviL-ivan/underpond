@@ -16,6 +16,17 @@ export function visibility({ x, y, width, height, hud, dx, dy, half, shown }) {
   const near = Math.max(ramp(Math.abs(dx) - half, 1, 16), ramp(Math.abs(dy - 19), 18, 33))
   return edge * (0.24 + 0.76 * near)
 }
+// Use the full label box, including text clamped to the edge of the screen.
+// Opacity trails the camera, so start fading just before it reaches a button.
+export function clearance(controls, x, y, half, height) {
+  let gap = 16
+  for (const r of controls) {
+    const space = Math.max(r.left - x - half, x - half - r.right, r.top - y - height, y - height - r.bottom)
+    if (space <= 0) return 0
+    gap = Math.min(gap, space)
+  }
+  return gap / 16
+}
 export function approach(previous, target, seconds) {
   return previous === undefined
     ? target
