@@ -1,9 +1,12 @@
+import { walkmaps } from './walkmaps.js'
+import { windGoal } from './wind.js'
 import { hall } from './arenas.js'
 import { isRegion } from './loot.js'
 import { hikes, hikeFrom, isHike, hikeObjects, hikeGoal, hikeAction, extent } from './hikes.js'
 // Coordinates are in tiles, backdrops in virtual pixels. The old centre and plot
 // grid stay put, including every building in existing saves.
 export const wildNames = {
+  windvale: 'Долина ветра',
   fern: hikes.fern.name,
   stream: hikes.stream.name,
   woods: 'Фонарный лес',
@@ -28,7 +31,8 @@ export function destination(s, key) {
   const index = key === 'trailWest' ? 0 : key === 'trailEast' ? 1 : -1
   return paths[s.zone]?.[index]
 }
-export const wide = (s) => isRegion(s) || s.zone === 'tokyo' || !!paths[s.zone] || s.zone === 'orchid'
+export const wide = (s) =>
+  isRegion(s) || s.zone === 'tokyo' || !!paths[s.zone] || s.zone === 'orchid' || !!walkmaps[s.zone]
 export function canWander(g) {
   return (
     !g.inside &&
@@ -54,7 +58,7 @@ export const vertical = (s) =>
             : wide(s)
               ? [-5, 17]
               : [3, 17]
-export const scenery = (s) => hall(s)?.rect || outdoor(s)
+export const scenery = (s) => hall(s)?.rect || walkmaps[s.zone]?.rect || outdoor(s)
 const outdoor = (s) =>
   s.zone === 'tokyo'
     ? [-295, -321, 1200, 936]
@@ -79,13 +83,14 @@ export function cameraFrame(s, w, h, x, y, last, dt) {
   const [left, top, width, height] = scenery(s)
   // Room edges need breathing space under the thumb controls and around the door.
   const pad = s.zone === 'indoors' ? Math.min(s.floor?.home ? 72 : 104, h * 0.2) : 0
+  const clouds = s.zone === 'windvale' ? Math.min(153, h * 0.25) : 0
   const aim = (offset, min, max, prev) => {
     const target = min > max ? (min + max) / 2 : Math.max(min, Math.min(offset, max))
     return prev === undefined ? target : prev + (target - prev) * -Math.expm1(-11 * dt)
   }
   return {
     x: aim(w / 2 - x * 24, w - left - width - pad * 0.44, -left + pad * 0.44, last?.x),
-    y: aim(h / 2 - y * 24, h - top - height - pad, -top, last?.y),
+    y: aim(h / 2 - y * 24, h - top - height - pad - clouds * 0.56, -top + clouds, last?.y),
   }
 }
 export const trips = {
@@ -141,6 +146,7 @@ export const remaining = (s, id) => [0, 1, 2].filter((i) => !s.gates.includes(pi
 export const completeTrails = (s) => Object.keys(trips).every((id) => s.gates.includes(doneKey(id)))
 export function trailObjects(s, add) {
   if (!wide(s) || isRegion(s) || s.zone === 'tokyo') return
+  if (walkmaps[s.zone]) return
   if (isHike(s)) return hikeObjects(s, add, roadNames)
   if (hikeFrom(s))
     add('hike', s.zone === 'woods' ? 8.1 : 16.2, 15.7, s.zone === 'woods' ? 'На тропу' : 'К ручью')
@@ -177,6 +183,7 @@ export function trailObjects(s, add) {
   if (!s.gates.includes('cache:' + id)) add('cache', isWild(s) ? -9 : -4, isWild(s) ? -3 : 13, 'Тайник')
 }
 export function trailGoal(s, target) {
+  if (s.zone === 'windvale') return windGoal(s, target)
   if (isHike(s)) return hikeGoal(s, target)
   const id = s.zone,
     q = trips[id]

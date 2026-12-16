@@ -1,3 +1,4 @@
+import { windObjects } from './wind.js'
 import { addDoors } from './rooms.js'
 import { beyond, halls, abyssObjects, abyssGoal } from './abyss.js'
 import { skyObjects, cityGoal } from './tokyo.js'
@@ -134,6 +135,7 @@ export function objects(s) {
       bank.goods.forEach((id, i) => add(id, bank.x, i ? 14.2 : 5.2, labels[id] + ' · ' + bank.name))
   }
   addDoors(s, add)
+  windObjects(s, add)
   trailObjects(s, add)
   return a
 }

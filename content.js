@@ -19,6 +19,7 @@ export const tasks = [
 ]
 export const fishTypes = ['gudgeon', 'perch', 'koi', 'moonfish', 'lantern', 'seahorse', 'loach']
 export const labels = {
+  klepa: 'Клёпа',
   ...Object.fromEntries(Object.entries({ ...seams, ...charms }).map(([k, [name]]) => [k, name])),
   shard: 'Осколок голоса',
   chorister: 'Певчий Квинт',

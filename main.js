@@ -3,6 +3,7 @@ import { cityMenu } from './tokyo.js'
 import { inventory, dressPreview } from './inventory.js'
 import { itemArt } from './treasures.js'
 import { regions, seams, isRegion, favors, prospect } from './loot.js'
+import { kiteChoices, flyKite } from './wind.js'
 import { destination, roadNames, trips, wandering } from './trails.js'
 import {
   createHero,
@@ -903,6 +904,12 @@ function bag(tab = 0, keep = false, view = {}) {
             (s.zone === 'home' ? full('Арена отражений', () => after(), true) : '')
         if (['home', 'festival'].includes(s.zone))
           main += full('Цветочная слобода', () => g.go('meadow'), true)
+        if (g.objs.some((o) => o.type === 'balloon'))
+          main += full(
+            s.zone === 'windvale' ? returnLabel(s) : 'На шаре в Долину ветра',
+            () => walkTo('balloon'),
+            true,
+          )
         if (s.zone === 'meadow')
           main +=
             full('Управлять слободой', () => visit('board'), true) +
@@ -1328,6 +1335,32 @@ function persist(state) {
     )
 }
 const ui = {
+  launch() {
+    menu('Письмо на ветру', () =>
+      scroll(
+        '<img class="windPostcard" src="./assets/windvale.webp" alt="Мост над облаками"><p>Бумажный змей расправил крылья. Что услышат внизу, когда зашуршит его хвост?</p>' +
+          kiteChoices
+            .map((k, i) =>
+              full(
+                (i ? 'Листик' : 'Ложечка') + ' · «' + k.title + '»',
+                () => {
+                  close()
+                  if (flyKite(g, k.key))
+                    dialog([
+                      ['Пип', k.note],
+                      [
+                        'Клёпа',
+                        'Летит! Я повешу маленького змея и у тебя в домике. А наш полетел в Медовку, прямо к старой вагонетке.',
+                      ],
+                    ])
+                },
+                !i,
+              ),
+            )
+            .join(''),
+      ),
+    )
+  },
   cottageAction(key) {
     return cottageAction(g, key, {
       menu,
@@ -1526,6 +1559,11 @@ function hudText(id, html) {
   }
 }
 function actionLabel(k) {
+  if (k === 'klepa') return 'Говорить'
+  if (k === 'balloon') return 'Лететь'
+  if (k === 'launch') return 'Змей'
+  if (k === 'ridge') return 'Идти'
+  if (k === 'spool') return 'Взять'
   if (isVenue(k)) return 'Войти'
   if (k === 'leave') return 'Выйти'
   if (k === 'host' || k === 'guest') return 'Говорить'

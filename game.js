@@ -1,3 +1,4 @@
+import { windAction, windArrival } from './wind.js'
 import { live } from './residents.js'
 import { hall, fit } from './arenas.js'
 import { beyond, prepareAbyss, abyssCall, abyssBattle, finishAbyss, canDescend } from './abyss.js'
@@ -110,6 +111,7 @@ export class Game {
     if (isRegion(s)) this.p.y = 15.8
     if (s.zone === 'tokyo') Object.assign(this.p, { x: 1.55, y: 15 })
     if (isHike(s)) Object.assign(this.p, camp(s))
+    Object.assign(this.p, windArrival(s.zone))
     if (s.hero && !s.hero.places.includes(placeId(s))) s.hero.places.push(placeId(s))
     this.crossing = null
     this.rebound = false
@@ -193,7 +195,8 @@ export class Game {
     return true
   }
   go(zone, d = 0, room = 0) {
-    const s = this.s
+    const s = this.s,
+      previous = s.zone
     if (zone === 'tokyo' || s.zone === 'tokyo') return
     if (beyond(s) && zone !== 'home' && zone !== 'chorus' && zone !== 'hush') return
     if (zone === 'chorus') {
@@ -249,6 +252,8 @@ export class Game {
     delete s.indoor
     if (zone === 'dungeon' && !s.seen.includes(roomId(s))) s.seen.push(roomId(s))
     this.load()
+    const arrive = windArrival(zone, previous)
+    if (arrive) this.changeFloor(arrive.x, arrive.y, 1)
     this.save()
     this.ui.enter()
   }
@@ -462,6 +467,7 @@ export class Game {
       }
       if (isVenue(k)) return this.enterRoom(k)
     }
+    if (windAction(this, k)) return
     const road = destination(s, k)
     if (road) return this.go(road)
     if (k === 'moonDoor') return this.go(s.zone === 'woods' ? 'orchid' : 'woods')

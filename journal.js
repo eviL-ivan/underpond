@@ -1,3 +1,4 @@
+import { kite } from './wind.js'
 import { guests, scenes } from './cottage.js'
 import { bestDepth, beyond } from './abyss.js'
 import { favors, isRegion } from './loot.js'
@@ -132,6 +133,7 @@ export function history(s) {
       art: scenes[s.cottage.wall].sheet,
       text: guests[id].memory,
     })
+  if (kite(s)) rows.push({ title: 'Змей · ' + kite(s).title, art: 'windvale', text: kite(s).note })
   return rows
 }
 const sun =
@@ -254,6 +256,15 @@ export function showJournal(
   function errands() {
     const bank = byWater(s)
     return (
+      row(
+        'Змей над облаками',
+        kite(s) ? '✓ ' + kite(s).title : 'В Долине ветра у мельницы живёт Клёпа. Ищи зелёный шар у дома.',
+        s.zone === 'windvale'
+          ? link(objective(g)[1]?.type)
+          : s.zone === 'honey'
+            ? link('ridge')
+            : link('balloon'),
+      ) +
       (lead
         ? row(
             lead.name,

@@ -1,3 +1,5 @@
+import { fit } from './arenas.js'
+import { walkmaps, footpath } from './walkmaps.js'
 import { porch } from './rooms.js'
 import { scenery } from './trails.js'
 import { regions, seams } from './loot.js'
@@ -263,6 +265,7 @@ for (const geo of Object.values(terrain)) {
   }
   geo.edges = geo.links.map(([i, j]) => [geo.nodes[i], geo.nodes[j]])
 }
+Object.assign(terrain, walkmaps)
 function nearest(geo, p) {
   let best = Infinity,
     foot,
@@ -284,6 +287,7 @@ function nearest(geo, p) {
 }
 export function onLand(s, p) {
   const geo = terrain[s.zone]
+  if (geo.rings) return fit(geo, p)
   if (geo.border) {
     const inside = geo.border.every(([a, b]) => (b.x - a.x) * (p.y - a.y) >= (p.x - a.x) * (b.y - a.y))
     return inside ? { x: p.x, y: p.y } : nearest({ edges: geo.border }, p).foot
@@ -293,6 +297,7 @@ export function onLand(s, p) {
   return { x: foot.x + ((p.x - foot.x) * geo.width) / d, y: foot.y + ((p.y - foot.y) * geo.width) / d }
 }
 export function routeTo(s, p, q) {
+  if (walkmaps[s.zone]) return footpath(walkmaps[s.zone], p, q)
   if (terrain[s.zone].plaza) return []
   const geo = terrain[s.zone],
     start = nearest(geo, p),
@@ -354,7 +359,7 @@ export function regionGoal(s, a, target) {
 let layer
 export function drawTerrain(c, s, t, bg) {
   const geo = terrain[s.zone]
-  if (!geo || s.zone === 'tokyo') return
+  if (!geo || geo.rings || s.zone === 'tokyo') return
   const [x0, y0, width, height] = scenery(s)
   if (layer?.id !== s.zone || (!layer.ready && bg.naturalWidth)) {
     const canvas = document.createElement('canvas')

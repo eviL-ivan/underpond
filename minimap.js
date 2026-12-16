@@ -11,6 +11,8 @@ import { regions } from './loot.js'
 const groups = ['Все', 'Пути', 'Жители', 'Добыча', 'Места']
 const colors = ['#ffc94b', '#78fded', '#ffadd6', '#c7f781', '#d6c3ff']
 const exits = [
+  'balloon',
+  'ridge',
   'leave',
   'airport',
   'bridge',
@@ -30,6 +32,7 @@ const exits = [
   'ferry',
 ]
 const people = [
+  'klepa',
   'host',
   'guest',
   ...npcs,
@@ -62,7 +65,7 @@ export function pins(g, filter = 0) {
     .sort((a, b) => b.active - a.active || a.d - b.d)
 }
 function bounds(s) {
-  if (hall(s) || isHike(s)) return scenery(s)
+  if (hall(s) || isHike(s) || terrain[s.zone]?.rings) return scenery(s)
   const [l, r] = wide(s) ? horizontal(s) : [1, 23]
   const [t, base] = vertical(s),
     b = docks[s.zone]?.[2] || base
@@ -111,7 +114,19 @@ function draw(canvas, g, img, list, full) {
     c.lineWidth = full ? 4 : 1.75
     c.stroke()
   }
-  if (geo || isHike(s)) {
+  if (geo?.rings) {
+    c.beginPath()
+    for (const ring of geo.rings) {
+      c.moveTo(...project(ring[0]))
+      for (const v of ring) c.lineTo(...project(v))
+      c.closePath()
+    }
+    c.fillStyle = geo.edge + '24'
+    c.fill('evenodd')
+    c.lineWidth = full ? 3 : 1.6
+    c.strokeStyle = geo.edge
+    c.stroke()
+  } else if (geo || isHike(s)) {
     c.beginPath()
     if (geo)
       for (const [a, b] of geo.border || geo.edges) {

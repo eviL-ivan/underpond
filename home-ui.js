@@ -210,7 +210,7 @@ function editHouse(g, ui) {
           : tab === 'front'
             ? roofs[draft.front] + ' · Вид с улицы'
             : finishes[draft.wall] + ' · ' + rugs[draft.rug])
-    const room = personalRoom({ cottage: draft })
+    const room = personalRoom({ cottage: draft, gates: s.gates })
     const saveText = !enough
       ? 'Не хватает'
       : pay

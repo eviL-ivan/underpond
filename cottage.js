@@ -1,3 +1,4 @@
+import { kite } from './wind.js'
 import { floorPlan } from './floorplans.js'
 // The editor changes a draft. Only an accepted design can cost materials.
 // The collection and guest history belong to the save slot, never to the draft.
@@ -327,5 +328,5 @@ export function personalRoom(s) {
   }
   const { floor, sheet } = scenes[h.wall]
   objects.push({ type: 'leave', key: 'cottage/leave', name: 'На улицу', ...floor.door })
-  return { id: 'cottage', floor, sheet, name: 'Мой домик', objects, home: h }
+  return { id: 'cottage', kite: kite(s)?.tint, floor, sheet, name: 'Мой домик', objects, home: h }
 }

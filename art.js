@@ -1,3 +1,4 @@
+import { sky, skyMargin, windSizes, windItem } from './wind-art.js'
 import { hall, paintHall } from './arenas.js'
 import { isVenue, drawDecor, roomBackdrop } from './rooms.js'
 import { depthQueue, stage } from './layers.js'
@@ -77,15 +78,17 @@ function frog(kind, phase, dir = 1, coat = '', weapon = '', hat = '', profile, m
         ? kind === 'twin'
           ? '#65e5cd'
           : '#acf240'
-        : kind === 'dot'
-          ? '#ffba87'
-          : kind === 'tad'
-            ? '#73ded5'
-            : kind === 'smith'
-              ? '#ffab60'
-              : kind === 'moss'
-                ? '#9ae172'
-                : '#b7d2ab'
+        : kind === 'klepa'
+          ? '#ffcd72'
+          : kind === 'dot'
+            ? '#ffba87'
+            : kind === 'tad'
+              ? '#73ded5'
+              : kind === 'smith'
+                ? '#ffab60'
+                : kind === 'moss'
+                  ? '#9ae172'
+                  : '#b7d2ab'
   const scarf =
     kind === 'twin' ? '#69bfff' : kind === 'granny' ? '#bb8bd8' : kind === 'tad' ? '#f77751' : '#ffb52e'
   c.save()
@@ -979,6 +982,7 @@ export function sceneFor(s) {
         stream: hikes.stream.ground,
         woods: 'woods',
         honey: 'honey',
+        windvale: 'windvale',
         reeds: 'reeds',
         orchid: 'meadow',
         beach: 'beach',
@@ -1000,7 +1004,7 @@ export function warmMaps(s) {
     if (zone) sceneFor({ zone })
   }
   if (['home', 'festival'].includes(s.zone)) {
-    for (const zone of ['gate', 'glade', 'beach', 'quarry', 'meadow']) sceneFor({ zone })
+    for (const zone of ['gate', 'glade', 'beach', 'quarry', 'meadow', 'windvale']) sceneFor({ zone })
   }
   if (s.zone === 'home') for (const d of [0, 1, 2]) sceneFor({ zone: 'dungeon', d })
   if (s.zone === 'gate' || s.zone === 'quarry') sceneFor({ zone: 'home' })
@@ -1581,6 +1585,8 @@ export class Painter {
         Math.min(innerWidth / 363, innerHeight / 440),
       )
     }
+    if (s.zone === 'windvale')
+      factor = Math.max(innerWidth / 850, innerHeight / 720, Math.min(innerWidth / 354, innerHeight / 520))
     if (g.inside) {
       const [, , w, h] = scenery(s)
       factor = g.inside.home
@@ -1658,6 +1664,7 @@ export class Painter {
       c.imageSmoothingEnabled = true
       if (isHike(s)) drawTrail(c, s, bg, cx, cy, W, H, opts.calm ? 1 : t)
       else c.drawImage(bg, ...scenery(s))
+      if (s.zone === 'windvale') skyMargin(c, cx, cy, W, H, scenery(s)[3], opts.calm ? 1 : t)
       if (s.zone === 'orchid') {
         const moon = c.createRadialGradient(U * 12, U * 5, 12, U * 12, U * 5, 730)
         moon.addColorStop(0, '#8468db68')
@@ -1810,10 +1817,11 @@ export class Painter {
         if (j % 9 === 0) oval(x, 2 + ((j * 73) % 421), 3 + ((time * 9 + j) % 7), 2, '#8bdfee5e')
       }
     }
+    if (s.zone === 'windvale') sky(c, cx, cy, W, H, opts.calm ? 1 : t, queue)
     if (!g.inside) {
       if (!chamber) shoreline(c, g, cx, cy, W, H, opts.calm ? 1 : t, queue)
       stage(c, g, cx, cy, W, H, opts.calm ? 1 : t, queue)
-      if (!isHike(s)) atmosphere(s, opts.calm ? 1 : t)
+      if (!isHike(s) && s.zone !== 'windvale') atmosphere(s, opts.calm ? 1 : t)
     }
     const roam = wandering(g)
     const tracked =
@@ -1932,6 +1940,7 @@ export class Painter {
             : o.type === 'smithHouse'
               ? 72
               : 0) ||
+          windSizes[o.type] ||
           landmarks[o.type] ||
           abyssSprites[o.type] ||
           resourceWidth(o.type) ||
@@ -1948,10 +1957,12 @@ export class Painter {
             const locked = o.type === 'exit' && !!lockExit(g)
             const clock = opts.calm ? 1 : t
             if (o.routine) resident(o, clock, s, opts.calm)
+            else if (o.type === 'klepa') frog('klepa', clock * 3, 1, '', '', 'straw')
             else if (o.type === 'host' || o.type === 'guest') {
               if (o.kind === 'bead') petSprite('bead', clock, true, 1)
               else frog(o.kind, clock * 3, 1, '', '', o.hat)
-            } else if (drawDecor(c, o, clock, s)) {
+            } else if (windSizes[o.type]) windItem(c, o, s, clock)
+            else if (drawDecor(c, o, clock, s)) {
               if (o.sprite === 4 || o.sprite === 8)
                 for (let i = 0; i < 3; i++) {
                   const v = (clock * 0.55 + i / 3) % 1
@@ -1983,6 +1994,7 @@ export class Painter {
             if (route) y = -(entranceSize(s, o.type) + 3)
             if (o.sprite !== undefined || o.piece) y = -55
             if (o.type === 'host' || o.type === 'guest') y = -48
+            if (windSizes[o.type]) y = -windSizes[o.type] - 4
             if (o.type === 'leave') y = -13
             if (o.type === 'cottage') y = -86
             else if (o.type === 'smithHouse') y = -73
@@ -1994,6 +2006,7 @@ export class Painter {
               !quieter &&
               (!roam || sel || dist(o, p) < 2.7) &&
               (sel ||
+                windSizes[o.type] ||
                 isVenue(o.type) ||
                 o.type === 'host' ||
                 o.type === 'guest' ||
@@ -2228,6 +2241,7 @@ export function portrait(who, hat = '', profile) {
     who = regions[who].kind
   }
   if (trips[who]) [who, hat] = trips[who].avatar
+  if (who === 'klepa') hat = 'straw'
   if (who === 'ulya') {
     who = 'dot'
     hat = 'mailCap'

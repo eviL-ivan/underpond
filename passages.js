@@ -1,3 +1,4 @@
+import { windSizes } from './wind-art.js'
 import { porch } from './rooms.js'
 import { isRegion } from './loot.js'
 import { abyssSprites } from './abyss.js'
@@ -92,6 +93,8 @@ export function entranceSize(s, k) {
   return 53
 }
 export function onEntrance(s, o, x, y) {
+  if (windSizes[o.type])
+    return Math.abs(o.x - x) < windSizes[o.type] / 44 && y > o.y - windSizes[o.type] / 20 && y < o.y + 0.3
   if (o.type === 'cottage') return Math.abs(o.x - x) < 2 && y > o.y - 4 && y < o.y + 0.4
   if (o.piece) return Math.abs(o.x - x) < 1.24 && y > o.y - 2.52 && y < o.y + 0.3
   if (o.sprite !== undefined || o.type === 'smithHouse' || porch[s.zone]?.some(([k]) => k === o.type))

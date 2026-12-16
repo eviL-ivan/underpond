@@ -1,5 +1,6 @@
 // Each entry occupies a single quadrant of the named sheet. The room key is
 // independent of plot coordinates so moving a shop cannot strand a visitor.
+import { flying } from './wind-art.js'
 import { image, trim, drawPiece, facade } from './cottage-art.js'
 import { personalRoom } from './cottage.js'
 import { interiorPlan } from './floorplans.js'
@@ -446,6 +447,10 @@ export function roomBackdrop(c, room, x, y, w, h, clock = 1) {
     c.scale(w / width, h / height)
     c.translate(-l, -top)
     trim(c, room, clock)
+    if (room.kite) {
+      c.translate(l + width * 0.62, top + height * 0.28)
+      flying(c, clock, room.kite)
+    }
     c.restore()
     return
   }
