@@ -382,3 +382,128 @@
   z-index: -1;
   image-rendering: pixelated;
 }
+
+#mini {
+  position: absolute;
+  top: calc(var(--t) + 112px);
+  right: var(--r);
+  border: 2px solid #142b30;
+  border-radius: 12px;
+  padding: 2px;
+  box-shadow:
+    0 2px 3px #16213488,
+    inset 0 0 0 1px #ffecad70;
+  background: #103637f0;
+  display: grid;
+  place-items: center;
+  gap: 0;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 1.3;
+  color: #ffefb5;
+}
+#mini canvas {
+  display: block;
+  width: clamp(82px, 24vw, 110px);
+  height: auto;
+  border-radius: 9px;
+}
+#mini span {
+  max-width: 96px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#hud.duel #journal {
+  visibility: hidden;
+}
+#hud.duel #mini {
+  width: 63px;
+  font-size: 10px;
+}
+#hud.duel #mini canvas {
+  width: 54px;
+}
+.mapView {
+  background: #153e43;
+  border: 3px solid #163335;
+  overflow: hidden;
+  border-radius: 14px;
+}
+.mapView canvas {
+  width: 100%;
+  display: block;
+  cursor: pointer;
+}
+.mapKey {
+  background: #153e43;
+  color: #fff;
+  display: block;
+  margin: -6px 6px 9px;
+  border-radius: 0 0 9px 9px;
+  padding: 4px;
+  text-align: center;
+  font-size: 13px;
+}
+.mapKey b {
+  color: #ffdc69;
+}
+.mapKey span {
+  color: #ff9591;
+}
+.mapFilters {
+  display: flex;
+  gap: 4px;
+  margin: 9px 0;
+}
+.panel .mapFilters button {
+  font-size: clamp(11px, 3.15vw, 14px);
+  padding: 4px 2px;
+  flex: auto;
+  min-width: 0;
+}
+.mapDot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #153233;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+@media (min-width: 940px) {
+  #mini {
+    top: var(--t);
+    right: calc(var(--r) + 118px);
+  }
+}
+@media (max-height: 550px) {
+  #mini {
+    top: var(--t);
+    right: calc(var(--r) + 118px);
+  }
+  #mini canvas {
+    width: 65px;
+  }
+  #mini span {
+    display: none;
+  }
+  #placeName {
+    display: none;
+  }
+}
+@media (max-height: 550px) and (max-width: 504px) {
+  #mini {
+    top: calc(var(--t) + 52px);
+    right: calc(var(--r) + 55px);
+  }
+  #mini canvas {
+    width: 48px;
+  }
+  #quest {
+    max-width: calc(100vw - 154px);
+  }
+  #hud.duel #mini {
+    top: calc(var(--t) + 103px);
+    right: var(--r);
+  }
+}

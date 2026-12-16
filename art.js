@@ -1447,6 +1447,7 @@ export class Painter {
         lily(x * U, y * U, 15, true)
     }
     if (s.zone === 'meadow') borders(s.village, opts.calm ? 0 : t)
+    drawTerrain(c, s, opts.calm ? 1 : t)
     if (trips[s.zone]) {
       const clock = opts.calm ? 1 : t
       for (const [x, y] of [
@@ -1470,7 +1471,6 @@ export class Painter {
             stand(x * U, y * U, 1.25, () => trailScenery('woods', clock + x, 1))
         })
     }
-    if (isRegion(s)) drawTerrain(c, s, opts.calm ? 1 : t)
     if (s.zone === 'tokyo') {
       const time = opts.calm ? 1 : t
       avenues(c, time)

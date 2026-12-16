@@ -64,7 +64,8 @@ import {
   validPlot,
 } from './rules.js'
 import { Game } from './game.js'
-import { Painter, portrait, warmMaps } from './art.js'
+import { showMap, updateMini } from './minimap.js'
+import { Painter, portrait, warmMaps, sceneFor } from './art.js'
 import { title, objective, objects, clamp, dist, roomId } from './world.js'
 import { openDB, save, valid, flushed, sameProgress } from './save.js'
 import { icon, logo } from './icons.js'
@@ -1321,6 +1322,10 @@ $('vitals').onclick = () => {
   if (playable()) friends()
 }
 $('quest').onclick = guide
+function localMap() {
+  if (playable()) showMap(g, sceneFor(s), { menu, scroll, btn, row, close })
+}
+$('mini').onclick = localMap
 $('pause').onclick = pause
 $('bag').onclick = () => bag()
 const playable = () => active && layer.hidden && !busy && !placing
@@ -1391,6 +1396,7 @@ window.addEventListener('keydown', (e) => {
   if (k === 'KeyQ') g.croak()
   if (k === 'KeyB') bag()
   if (k === 'KeyJ') diary()
+  if (k === 'KeyM') localMap()
   if (k === 'KeyF') openLake()
   if (k === 'KeyP') friends()
   if (playable()) held.add(k)
@@ -1454,6 +1460,8 @@ function actionLabel(k) {
 }
 let lastFace
 function refresh() {
+  $('mini').hidden = !!placing
+  if (!placing) updateMini($('mini'), g, sceneFor(s))
   for (const key of ['trailWest', 'trailEast']) {
     const road = destination(s, key),
       el = $(key)

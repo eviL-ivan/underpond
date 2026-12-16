@@ -2,7 +2,7 @@
 // written into base stats. This keeps swapping and loading an old save reversible.
 export const seams = {
   palladium: ['Палладий', 0, 'terraces'],
-  gold: ['Золото', 0, 'terraces'],
+  gold: ['Золотая руда', 0, 'terraces'],
   mercury: ['Ртуть', 1, 'mistfen'],
   mithril: ['Мифрил', 1, 'mistfen'],
   titanium: ['Титан', 2, 'glacier'],

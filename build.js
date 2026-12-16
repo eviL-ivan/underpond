@@ -24,6 +24,7 @@ const files = [
   'game.js',
   'loot.js',
   'biomes.js',
+  'minimap.js',
   'tokyo.js',
   'trials.js',
   'after.js',

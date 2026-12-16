@@ -1,9 +1,94 @@
-import { regions, isRegion, seams } from './loot.js'
+import { scenery } from './trails.js'
+import { regions, seams } from './loot.js'
 import { labels } from './content.js'
 import { plant } from './scenery.js'
 // Walkable ribbons define both the terrain artwork and the navigation graph.
 // All nodes live in tile coordinates. A branch can rejoin the path at any node.
 export const terrain = {
+  honey: {
+    width: 3.18,
+    ground: '#234124',
+    edge: '#ffca5c',
+    flora: 2,
+    points: [
+      [12, 13.5],
+      [12, 20],
+      [4, 15],
+      [-3, 18],
+      [-5, 10],
+      [-13, 9],
+      [-7, -1],
+      [-9, -3],
+      [5, 1],
+      [12, 10.3],
+      [21, 4],
+      [33, 1],
+      [37, 9],
+      [31, 15],
+      [23, 18],
+    ],
+    links: [
+      [0, 1],
+      [1, 2],
+      [2, 3],
+      [3, 4],
+      [4, 5],
+      [4, 6],
+      [6, 7],
+      [6, 8],
+      [8, 9],
+      [9, 0],
+      [9, 10],
+      [10, 11],
+      [11, 12],
+      [12, 13],
+      [13, 14],
+      [14, 1],
+    ],
+  },
+  reeds: {
+    width: 2.55,
+    ground: '#045568',
+    edge: '#b1f9da',
+    flora: 3,
+    points: [
+      [12, 13.5],
+      [12, 20],
+      [4, 15],
+      [-6, 16],
+      [-5, 10],
+      [-13, 9],
+      [-9, -3],
+      [7, -3],
+      [12, 10.3],
+      [21, 4],
+      [28, 4],
+      [37, 9],
+      [16.2, 15.7],
+      [4, 4],
+      [28, 15],
+      [35, 15],
+    ],
+    links: [
+      [0, 1],
+      [0, 2],
+      [2, 3],
+      [3, 4],
+      [4, 5],
+      [4, 6],
+      [4, 13],
+      [13, 7],
+      [7, 9],
+      [9, 10],
+      [10, 11],
+      [8, 13],
+      [8, 0],
+      [0, 12],
+      [12, 14],
+      [14, 15],
+      [15, 11],
+    ],
+  },
   tokyo: {
     width: 3.3,
     points: [
@@ -242,15 +327,22 @@ export function regionGoal(s, a, target) {
 let layer
 export function drawTerrain(c, s, t) {
   const geo = terrain[s.zone]
-  if (!isRegion(s)) return
+  if (!geo || s.zone === 'tokyo') return
+  const [x0, y0, width, height] = scenery(s)
   if (layer?.id !== s.zone) {
     const canvas = document.createElement('canvas')
-    canvas.width = 1320
-    canvas.height = 1020
+    canvas.width = width
+    canvas.height = height
     const ctx = canvas.getContext('2d')
-    ctx.translate(360, 288)
+    ctx.translate(-x0, -y0)
     ctx.fillStyle = geo.ground + 'b5'
-    ctx.fillRect(-360, -288, 1320, 1020)
+    ctx.fillRect(x0, y0, width, height)
+    let seed = 217
+    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+    for (let i = 0; i < 5300; i++) {
+      ctx.fillStyle = i % 2 ? geo.edge + '24' : geo.ground + '42'
+      ctx.fillRect(x0 + rand() * width, y0 + rand() * height, 4 + rand() * 18, 3)
+    }
     const path = new Path2D()
     for (const [a, b] of geo.edges) {
       path.moveTo(a.x * 24, a.y * 24)
@@ -266,12 +358,59 @@ export function drawTerrain(c, s, t) {
     ctx.globalCompositeOperation = 'destination-out'
     stroke('#fff', geo.width * 48 + 1)
     ctx.globalCompositeOperation = 'source-over'
-    stroke(geo.edge + '22', 39)
-    ctx.setLineDash([2, 10])
-    stroke('#ffffff88', 2)
+    // Vary the shoulders without moving nodes used for navigation.
+    for (const [a, b] of geo.edges) {
+      const length = distance(a, b) * 24,
+        angle = Math.atan2(b.y - a.y, b.x - a.x)
+      ctx.save()
+      ctx.translate(a.x * 24, a.y * 24)
+      ctx.rotate(angle)
+      for (let u = 0; u < length; u += 6) {
+        const y = 6 * Math.sin(u / 27) * Math.sin((u * Math.PI) / length)
+        if (s.zone === 'reeds') {
+          ctx.fillStyle = '#422f24be'
+          ctx.fillRect(u, -20, 7, 40)
+          ctx.fillStyle = u % 12 ? '#dca867' : '#d19157'
+          ctx.fillRect(u, -19 + rand() * 2, 5, 37)
+          ctx.fillStyle = '#6b472f'
+          ctx.fillRect(u + 1, 13, 2, 2)
+          ctx.fillRect(u + 1, -14, 2, 2)
+        } else {
+          ctx.fillStyle = geo.edge + '21'
+          ctx.beginPath()
+          ctx.ellipse(u, y, 10, 12 + rand() * 10, 0, 0, Math.PI * 2)
+          ctx.fill()
+          for (let n = 0; n < 5; n++) {
+            ctx.fillStyle = n % 2 ? '#ffffff4d' : geo.ground + '55'
+            ctx.fillRect(u + rand() * 7, y + rand() * 41 - 20, 1 + rand() * 6, 1 + rand() * 3)
+          }
+        }
+        for (const side of [-1, 1]) {
+          const tx = u / 24,
+            ty = side * (geo.width + 0.08)
+          const d = nearest(geo, {
+            x: a.x + tx * Math.cos(angle) - ty * Math.sin(angle),
+            y: a.y + tx * Math.sin(angle) + ty * Math.cos(angle),
+          }).d
+          if (d < geo.width - 0.1) continue
+          const v = ty * 24
+          ctx.fillStyle = geo.ground + '90'
+          ctx.beginPath()
+          ctx.ellipse(u, v, 8 + rand() * 6, 3 + rand() * 6, 0, 0, 2 * Math.PI)
+          ctx.fill()
+          ctx.fillStyle = geo.edge + 'bd'
+          ctx.fillRect(u, v - side * 6, rand() * 8 + 2, 2 + rand() * 3)
+          if (s.zone === 'honey' || s.zone === 'terraces') {
+            ctx.fillStyle = rand() < 0.4 ? '#fff5b9' : '#ffb634'
+            ctx.fillRect(u + 2, v + rand() * 7, 4, 4)
+          }
+        }
+      }
+      ctx.restore()
+    }
     layer = { id: s.zone, canvas }
   }
-  c.drawImage(layer.canvas, -360, -288)
+  c.drawImage(layer.canvas, x0, y0)
   for (let i = 0; i < 38; i++) {
     const x = ((i * 137) % 43) - 9,
       y = ((i * 91) % 31) - 6
