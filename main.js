@@ -3,7 +3,7 @@ import { cityMenu } from './tokyo.js'
 import { inventory, dressPreview } from './inventory.js'
 import { itemArt } from './treasures.js'
 import { regions, seams, isRegion, favors, prospect } from './loot.js'
-import { destination, roadNames, trips } from './trails.js'
+import { destination, roadNames, trips, wandering } from './trails.js'
 import {
   createHero,
   playerName,
@@ -84,6 +84,7 @@ const opts = {
   mute: false,
   music: true,
   slow: false,
+  roam: false,
   calm: matchMedia('(prefers-reduced-motion: reduce)').matches,
   left: false,
   big: false,
@@ -1355,7 +1356,10 @@ const ui = {
   opts,
   sound,
   enter,
-  guide,
+  guide() {
+    if (wandering(g)) return localMap()
+    guide()
+  },
   visit,
   map,
   swap,
@@ -1412,12 +1416,19 @@ $('help').onclick = help
 $('vitals').onclick = () => {
   if (playable()) friends()
 }
-$('quest').onclick = guide
+function toggleWalk() {
+  opts.roam = !opts.roam
+  g.focus = null
+  apply()
+  close()
+  toast(opts.roam ? 'Прогулка · Подойди поближе, чтобы увидеть название' : 'Подсказки включены')
+}
+$('quest').onclick = () => (wandering(g) ? toggleWalk() : guide())
 $('house').onclick = () => {
   if (playable()) myHome()
 }
 function localMap() {
-  if (playable()) showMap(g, sceneFor(s), { menu, scroll, btn, row, close })
+  if (playable()) showMap(g, sceneFor(s), { menu, scroll, btn, row, close, toggleWalk })
 }
 $('mini').onclick = localMap
 $('pause').onclick = pause
@@ -1523,7 +1534,7 @@ function actionLabel(k) {
   if (g.mining) return 'Добыча'
   if (k?.startsWith('statue') && !g.target) return 'Ква'
   if (g.enemies.length) return 'Чары'
-  if (!k) return 'К цели'
+  if (!k) return wandering(g) ? 'Карта' : 'К цели'
   if (k === 'pilot' || k === 'surveyor') return 'Говорить'
   if (k === 'keepsake') return 'Изучить'
   if (k.startsWith('shortcut'))
@@ -1560,15 +1571,16 @@ let lastFace
 function refresh() {
   world.classList.toggle('silent', s.zone === 'hush')
   hud.classList.toggle('silent', s.zone === 'hush')
+  const roam = wandering(g)
   $('house').hidden =
-    !!placing || !['home', 'festival'].includes(s.zone) || (!!g.inside && g.inside.id !== 'cottage')
+    roam || !!placing || !['home', 'festival'].includes(s.zone) || (!!g.inside && g.inside.id !== 'cottage')
   if (!$('house').hidden) hudText('house', houseBadge(s.cottage?.front) + (g.inside ? 'Чаепитие' : 'Домой'))
   $('mini').hidden = !!placing
   if (!placing) updateMini($('mini'), g, sceneFor(s))
   for (const key of ['trailWest', 'trailEast']) {
     const road = destination(g.view, key),
       el = $(key)
-    el.hidden = !road || !!placing
+    el.hidden = !road || !!placing || roam
     if (road) {
       const name = roadNames[road]
       const label =
@@ -1599,7 +1611,7 @@ function refresh() {
     $('vitals').setAttribute('aria-label', playerName(s) + ' · Питомцы и гардероб')
   }
   let txt = objective(g)[0]
-  hudText('quest', icon('star') + txt)
+  hudText('quest', roam ? icon('map') + 'К заданию' : icon('star') + txt)
   hudText(
     'numbers',
     '<b>' +

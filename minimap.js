@@ -2,7 +2,7 @@ import { hall, contour } from './arenas.js'
 import { roomBackdrop } from './rooms.js'
 import { docks } from './edges.js'
 import { title, objective, dist } from './world.js'
-import { scenery, destination, horizontal, vertical, wide } from './trails.js'
+import { scenery, destination, horizontal, vertical, wide, canWander, wandering } from './trails.js'
 import { hikes, isHike, point } from './hikes.js'
 import { terrain } from './biomes.js'
 import { npcs, deposits } from './content.js'
@@ -126,6 +126,19 @@ function draw(canvas, g, img, list, full) {
     c.lineWidth = size * (geo?.border ? 0.55 : 1.6)
     c.stroke()
   }
+  if (!full && g.goal && !isHike(s)) {
+    c.save()
+    c.beginPath()
+    for (const v of [g.p, ...(g.goal.path || []), g.goal]) c.lineTo(...project(v))
+    c.lineWidth = 5
+    c.strokeStyle = '#143738'
+    c.stroke()
+    c.setLineDash([3, 5])
+    c.strokeStyle = '#fff9b6'
+    c.lineWidth = 2.5
+    c.stroke()
+    c.restore()
+  }
   function mark(o, color, r, kind) {
     const [x, y] = project(o)
     c.save()
@@ -191,9 +204,20 @@ export function updateMini(el, g, img) {
       shortNames[s.zone] ||
       (s.zone === 'dungeon' ? 'Зал ' + (s.room + 1) + '/5' : title(s))
   if (el.lastElementChild.textContent !== name) el.lastElementChild.textContent = name
-  draw(el.firstElementChild, g, img, pins(g), false)
+  const list = pins(g)
+  draw(
+    el.firstElementChild,
+    g,
+    img,
+    wandering(g)
+      ? list
+          .filter((v) => v.d < 4 || v.o === g.goal?.object)
+          .map((v) => ({ ...v, active: v.o === g.goal?.object }))
+      : list,
+    false,
+  )
 }
-export function showMap(g, img, { menu, scroll, btn, row, close }, filter = 0) {
+export function showMap(g, img, { menu, scroll, btn, row, close, toggleWalk }, filter = 0) {
   const list = pins(g, filter),
     heading = g.inside?.name || title(g.s),
     goal = objective(g)[0]
@@ -206,12 +230,19 @@ export function showMap(g, img, { menu, scroll, btn, row, close }, filter = 0) {
       '<div class="mapView"><canvas width="640" height="406" aria-label="Карта местности"></canvas></div><div class="mapKey">➤ Ты　<b>◆ Цель</b>　<span>▲ Враг</span></div><small>' +
         goal +
         '</small>' +
+        (canWander(g)
+          ? btn(
+              wandering(g) ? 'Показывать все метки' : 'Гулять без меток',
+              toggleWalk,
+              'full' + (wandering(g) ? ' sun' : ''),
+            )
+          : '') +
         '<div class="mapFilters">' +
         groups
           .map((label, i) =>
             btn(
               label,
-              () => showMap(g, img, { menu, scroll, btn, row, close }, i),
+              () => showMap(g, img, { menu, scroll, btn, row, close, toggleWalk }, i),
               filter === i ? 'sun' : '',
             ),
           )

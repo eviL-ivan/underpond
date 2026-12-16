@@ -109,3 +109,29 @@ test('Following camera damps consistently at 30 and 60 fps, stays inside artwork
     }
   }
 })
+
+test('Wandering is optional. Room prompts, combat and explicit directions remain available', async () => {
+  const { canWander, wandering } = await import('../trails.js')
+  const opts = { roam: false }
+  const g = new Game(fresh(), { ...ui, opts })
+  assert.ok(canWander(g) && !wandering(g))
+  opts.roam = true
+  assert.ok(wandering(g))
+  walk(g, 'cottage')
+  assert.ok(!wandering(g))
+  g.leaveRoom()
+  assert.ok(wandering(g))
+  g.go('woods')
+  assert.ok(wandering(g))
+  g.enemies.push({})
+  assert.ok(!wandering(g))
+  g.enemies = []
+  g.boss = {}
+  assert.ok(!wandering(g))
+  g.boss = null
+  g.go('home')
+  g.s.items.wand = 1
+  g.s.hand = 'wand'
+  g.go('dungeon')
+  assert.ok(!wandering(g))
+})

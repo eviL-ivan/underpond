@@ -10,7 +10,7 @@ import { drawFind, resourceWidth, stamp } from './treasures.js'
 import { plant, drawTrail } from './scenery.js'
 import { isHike, hikes } from './hikes.js'
 import { pets } from './pets.js'
-import { cameraFrame, scenery, wide, destination, trips } from './trails.js'
+import { cameraFrame, scenery, wide, destination, trips, wandering } from './trails.js'
 // Pixel art drawn at a constant virtual resolution, independently of display density.
 import { labelOffset, visibility, approach } from './captions.js'
 import { skins, routes } from './hero.js'
@@ -1815,7 +1815,13 @@ export class Painter {
       stage(c, g, cx, cy, W, H, opts.calm ? 1 : t, queue)
       if (!isHike(s)) atmosphere(s, opts.calm ? 1 : t)
     }
-    const tracked = g.focus && g.t < g.focusUntil && g.objs.includes(g.focus) ? g.focus : objective(g)[1]
+    const roam = wandering(g)
+    const tracked =
+      g.focus && g.t < g.focusUntil && g.objs.includes(g.focus)
+        ? g.focus
+        : roam
+          ? g.goal?.object
+          : objective(g)[1]
     const near = g.nearest
     if (place) {
       const { id, x, y, plots } = place
@@ -1986,6 +1992,7 @@ export class Painter {
             const shown =
               !place &&
               !quieter &&
+              (!roam || sel || dist(o, p) < 2.7) &&
               (sel ||
                 isVenue(o.type) ||
                 o.type === 'host' ||

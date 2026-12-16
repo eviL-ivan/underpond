@@ -29,6 +29,15 @@ export function destination(s, key) {
   return paths[s.zone]?.[index]
 }
 export const wide = (s) => isRegion(s) || s.zone === 'tokyo' || !!paths[s.zone] || s.zone === 'orchid'
+export function canWander(g) {
+  return (
+    !g.inside &&
+    !g.boss &&
+    !g.enemies?.length &&
+    (wide(g.s) || ['meadow', 'beach', 'nursery', 'quarry'].includes(g.s.zone))
+  )
+}
+export const wandering = (g) => !!g.ui?.opts?.roam && canWander(g)
 export const vertical = (s) =>
   s.zone === 'indoors'
     ? [8.4, 16.75]
