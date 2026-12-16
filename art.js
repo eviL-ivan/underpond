@@ -1563,7 +1563,7 @@ export class Painter {
   }
   draw(g, place, opts) {
     const { canvas } = this,
-      s = g.inside ? { ...g.s, zone: 'indoors' } : g.s,
+      s = g.inside ? { ...g.s, ...g.view } : g.s,
       p = g.p,
       t = g.t
     let factor = Math.max(
@@ -1581,8 +1581,14 @@ export class Painter {
         Math.min(innerWidth / 363, innerHeight / 440),
       )
     }
-    if (g.inside)
-      factor = Math.max(innerWidth / 648, innerHeight / 528, Math.min(innerWidth / 337, innerHeight / 442))
+    if (g.inside) {
+      const [, , w, h] = scenery(s)
+      factor = Math.max(
+        innerWidth / Math.max(595, w),
+        innerHeight / Math.max(490, h),
+        Math.min(innerWidth / 337, innerHeight / 442),
+      )
+    }
     let W = Math.round(innerWidth / factor),
       H = Math.round(innerHeight / factor)
     const zoom = 2
@@ -1612,7 +1618,7 @@ export class Painter {
     this.camera = cameraFrame(s, W, H, x, y, resetCamera ? null : this.camera, dt)
     const cx = (this.cx = Math.round(this.camera.x * zoom) / zoom)
     const cy = (this.cy = Math.round(this.camera.y * zoom) / zoom)
-    c.fillStyle = '#175659'
+    c.fillStyle = g.inside ? '#25172a' : '#175659'
     c.fillRect(0, 0, W, H)
     c.save()
     c.translate(cx, cy)
@@ -1634,7 +1640,7 @@ export class Painter {
       }
       c.imageSmoothingEnabled = false
     }
-    const chamber = hall(s)
+    const chamber = g.inside ? null : hall(s)
     if (chamber) paintHall(c, chamber, opts.calm ? 1 : t)
     if (s.zone === 'dungeon') {
       const hue = wingLight[s.d],

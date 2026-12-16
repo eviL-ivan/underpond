@@ -4,6 +4,7 @@ import { Game } from '../game.js'
 import { fresh } from '../rules.js'
 import { valid } from '../save.js'
 import { objective, dist } from '../world.js'
+import { fit } from '../arenas.js'
 import { onLand } from '../biomes.js'
 import { purchase, visitCity, missingNotes } from '../tokyo.js'
 import { createHero } from '../hero.js'
@@ -22,7 +23,8 @@ function walk(g, key) {
   g.towards(o)
   for (let i = 0; i < 1200 && g.goal; i++) {
     g.tick(1 / 60, { x: 0, y: 0 })
-    if (g.s.zone === 'tokyo') assert.ok(dist(onLand(g.s, g.p), g.p) < 1e-6)
+    if (g.inside) assert.ok(dist(fit(g.inside.floor, g.p), g.p) < 1e-6)
+    else if (g.s.zone === 'tokyo') assert.ok(dist(onLand(g.s, g.p), g.p) < 1e-6)
   }
   if (key !== 'pilot' && key !== 'host' && key !== 'leave') {
     assert.equal(g.inside.id, key)

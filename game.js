@@ -61,9 +61,10 @@ export class Game {
   enterRoom(id, restoring = false) {
     if (this.inside || !isVenue(id) || !this.exterior.some((o) => o.type === id)) return false
     this.inside = makeRoom(id)
-    this.inside.view = { zone: 'indoors' }
+    const floor = this.inside.floor
+    this.inside.view = { zone: 'indoors', floor }
     this.s.indoor = id
-    this.changeFloor(12, 13, -1)
+    this.changeFloor(floor.door.x, floor.door.y - 2.65, -1)
     if (!restoring) {
       this.ui.sound('lily1')
       this.save()
@@ -273,10 +274,7 @@ export class Game {
       Math.hypot(x - this.buddy.x, y - this.buddy.y + 0.4) < 0.75
     )
       return this.ui.visit(this.buddy.id === 'bead' ? 'bead' : 'shelter')
-    if (this.inside)
-      return this.towards(
-        obj || { x: clamp(x, ...walkBounds(this.view)), y: clamp(y, ...vertical(this.view)) },
-      )
+    if (this.inside) return this.towards(obj || { x, y })
     const side = !obj && through(this.s, { x, y }, x - this.p.x, y - this.p.y, this.objs)
     if (side) return this.towards(this.objs.find((o) => o.type === side))
     if (hall(this.s) || terrain[this.s.zone]) return this.towards(obj || { x, y })
@@ -882,11 +880,8 @@ export class Game {
       p.dy = y / l
       this.mining = null
       const nx = p.x + (dt * x * speed) / Math.max(1, l)
-      if (this.inside) {
-        p.x = clamp(nx, ...walkBounds(this.view))
-        p.y = clamp(p.y + (dt * y * speed) / Math.max(1, l), ...vertical(this.view))
-      } else if (hall(s))
-        Object.assign(p, fit(hall(s), { x: nx, y: p.y + (dt * y * speed) / Math.max(1, l) }))
+      if (hall(this.view))
+        Object.assign(p, fit(hall(this.view), { x: nx, y: p.y + (dt * y * speed) / Math.max(1, l) }))
       else if (terrain[s.zone])
         Object.assign(p, onLand(s, { x: nx, y: p.y + (dt * y * speed) / Math.max(1, l) }))
       else if (isHike(s)) {
@@ -903,7 +898,8 @@ export class Game {
       }
       slide(p, { x: wasX, y: wasY }, this.objs)
       if (!this.goal) {
-        if (this.inside && p.y >= 16.6 && Math.abs(p.x - 12) < 1.25 && y > 0) return this.leaveRoom()
+        const door = this.inside?.floor.door
+        if (door && y > 0 && p.y >= door.y - 0.06 && Math.abs(p.x - door.x) < 1.25) return this.leaveRoom()
         if (!this.inside && y < -0.3) {
           const entry = porch[s.zone]?.find(([, px, py]) => Math.abs(p.x - px) < 1.38 && p.y <= py + 0.12)
           if (entry) return this.enterRoom(entry[0])
@@ -919,8 +915,8 @@ export class Game {
       }
     }
     follow(this, dt)
+    if (hall(this.view) && this.buddy) Object.assign(this.buddy, fit(hall(this.view), this.buddy))
     if (this.inside) return
-    if (hall(s) && this.buddy) Object.assign(this.buddy, fit(hall(s), this.buddy))
     if (terrain[s.zone] && this.buddy) Object.assign(this.buddy, onLand(s, this.buddy))
     if (this.mining) {
       const m = this.mining

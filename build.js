@@ -27,6 +27,7 @@ const files = [
   'edges.js',
   'navigation.js',
   'rooms.js',
+  'floorplans.js',
   'arenas.js',
   'residents.js',
   'layers.js',

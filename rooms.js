@@ -1,5 +1,7 @@
 // Each entry occupies a single quadrant of the named sheet. The room key is
 // independent of plot coordinates so moving a shop cannot strand a visitor.
+import { interiorPlan } from './floorplans.js'
+import { contour } from './arenas.js'
 const places = {}
 function room(sheet, cell, id, name, host, kind, hat, first, second, secret, service = id) {
   places[id] = { id, sheet, cell, name, host, kind, hat, first, second, secret, service }
@@ -403,19 +405,19 @@ const furniture = [
 ]
 export function makeRoom(id) {
   const def = places[id]
-  const { cell, first, second, host } = def
+  const { first, second, host } = def
+  const { floor, host: position, first: left, second: right } = interiorPlan(id)
   const objects = []
   function item(type, name, x, y, data = {}) {
     objects.push({ type, key: id + '/' + type, x, y, name, ...data })
   }
-  const side = cell % 2 ? 1 : -1
-  item('host', host, 12 + side * 0.7, 9.45, { kind: def.kind, hat: def.hat })
+  item('host', host, ...position, { kind: def.kind, hat: def.hat })
   function prop(type, sprite, x, y) {
     item(type, furniture[sprite], x, y, { sprite, base: { w: 1.04, back: 1.02, front: 0.26 } })
   }
-  prop('feature', first, 12 + side * 4, cell < 2 ? 11.2 : 13.6)
-  prop('detail', second, 12 - side * 4.4, cell % 2 ? 13.5 : 10.6)
-  item('leave', 'На улицу', 12, 16.65)
+  prop('feature', first, ...left)
+  prop('detail', second, ...right)
+  item('leave', 'На улицу', floor.door.x, floor.door.y)
   const tip = {
     6: 'У приёмника на шкале две одинаковые частоты. На второй слышен мой голос.',
     7: 'Всё ещё горячие. Надо спросить, когда будет следующая партия.',
@@ -428,7 +430,7 @@ export function makeRoom(id) {
     14: 'Кто-то выложил из пёрышек сердечко.',
     15: 'На самой крупной ягоде отпечатались крошечные зубки.',
   }[second]
-  return { ...def, objects, tip, line: def.service.line }
+  return { ...def, floor, objects, tip, line: def.service.line }
 }
 const pictures = {}
 function image(id) {
@@ -442,11 +444,50 @@ export function roomBackdrop(c, room, x, y, w, h) {
   const im = image(room.sheet)
   if (im?.naturalWidth) {
     const n = im.naturalWidth / 2
-    c.drawImage(im, (room.cell % 2) * n + 3, Math.floor(room.cell / 2) * n + 3, n - 6, n - 6, x, y, w, h)
+    const sx = (room.cell % 2) * n + 3,
+      sy = Math.floor(room.cell / 2) * n + 3
+    const [, top, , height] = room.floor.rect
+    const split = (h * (24 * Math.min(...room.floor.vertices.map((p) => p.y)) - top)) / height
+    const wall = Math.round((n - 6) * 0.38)
+    c.drawImage(im, sx, sy, n - 6, wall, x, y, w, split + 0.5)
+    c.drawImage(im, sx, sy + wall, n - 6, n - 6 - wall, x, y + split, w, h - split)
   } else {
     c.fillStyle = '#653d36'
     c.fillRect(x, y, w, h)
   }
+  const { floor } = room
+  const [l, t, width, height] = floor.rect
+  c.save()
+  c.translate(x, y)
+  c.scale(w / width, h / height)
+  c.translate(-l, -t)
+  const back = 24 * Math.min(...floor.vertices.map((p) => p.y))
+  const shade = c.createLinearGradient(0, back - 20, 0, t + height)
+  shade.addColorStop(0, '#2c142700')
+  shade.addColorStop(0.38, '#34172b79')
+  shade.addColorStop(1, '#180f22dd')
+  c.save()
+  contour(c, floor)
+  c.rect(l, t, width, height)
+  c.clip('evenodd')
+  c.fillStyle = shade
+  c.fillRect(l, t, width, height)
+  c.restore()
+  c.lineJoin = 'round'
+  contour(c, floor)
+  c.strokeStyle = '#5729369c'
+  c.lineWidth = 5
+  c.stroke()
+  c.strokeStyle = ['#ffd891c4', '#d8ffd2bb', '#ffbb94d9', '#ffeabdcc'][room.cell]
+  c.lineWidth = 2
+  c.stroke()
+  for (const p of floor.vertices) {
+    c.fillStyle = '#653637'
+    c.fillRect(p.x * 24 - 4, p.y * 24 - 4, 8, 8)
+    c.fillStyle = '#ffe8a6'
+    c.fillRect(p.x * 24 - 2, p.y * 24 - 2, 4, 4)
+  }
+  c.restore()
 }
 const mats = new Set(
   Object.values(porch)

@@ -98,7 +98,7 @@ function start(g, o) {
   let stops = routes[g.s.zone]?.[o.type]
   if (o.type === 'host' && o.kind !== 'bead') {
     const [a, b] = g.objs.slice(1, 3)
-    const spot = (p, item) => [p.x + Math.sign(12 - p.x) * 1.58, p.y + 0.3, item]
+    const spot = (p, item) => [p.x + (p.x > 12 ? -1 : 1) * 1.58, p.y + 0.3, item]
     stops = [spot(a, wares[g.inside.id] || 'berry'), spot(b, 'note')]
   }
   if (o.type === 'surveyor')

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { Game } from '../game.js'
 import { fresh } from '../rules.js'
 import { newVillage, townKeys } from '../village.js'
+import { fit } from '../arenas.js'
 import { isVenue, porch } from '../rooms.js'
 import { atPier } from '../guild.js'
 import { objects, dist, objective } from '../world.js'
@@ -21,7 +22,8 @@ function walk(g, id) {
   return o
 }
 test('Every door has an interior, two inspectable pieces, working service and a way home after reload', () => {
-  const seen = new Set()
+  const seen = new Set(),
+    plans = new Set()
   const village = { ...newVillage(), land: 2 }
   townKeys.forEach((id, plot) => (village.houses[id] = { plot, level: 1 }))
   for (const zone of [...Object.keys(porch), 'meadow', 'tokyo', 'orchid']) {
@@ -40,6 +42,11 @@ test('Every door has an interior, two inspectable pieces, working service and a 
       walk(g, id)
       assert.equal(g.inside?.id, id, o.key)
       seen.add(g.inside.sheet + '/' + g.inside.cell)
+      const floor = g.inside.floor
+      const { x, y } = floor.vertices[0]
+      plans.add(JSON.stringify(floor.vertices.map((p) => [p.x - x, p.y - y])))
+      for (const p of [g.p, ...g.objs]) assert.ok(dist(p, fit(floor, p)) < 0.00001, id + ' outside')
+      assert.ok(!g.objs.some((b) => overlaps(g.p, b)), id + ' spawn')
       assert.equal(atPier(g), false)
       g = new Game(structuredClone(g.s), ui)
       assert.equal(g.inside?.id, id)
@@ -56,6 +63,7 @@ test('Every door has an interior, two inspectable pieces, working service and a 
     }
   }
   assert.equal(seen.size, 28)
+  assert.equal(plans.size, 28)
 })
 test('Stepping up to Plop opens his door and conversation starts the quest without granting fishing', () => {
   const s = { ...fresh(), zone: 'glade', shoreFrom: 'festival' }

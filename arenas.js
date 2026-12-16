@@ -224,6 +224,8 @@ function floor(kind, index, points) {
 for (const [kind, row] of Object.entries(shapes)) shapes[kind] = row.map((v, i) => floor(kind, i, v))
 export function hall(s) {
   switch (s.zone) {
+    case 'indoors':
+      return s.floor
     case 'dungeon':
       return shapes[['mill', 'archive', 'tower'][s.d]][s.room]
     case 'arena':

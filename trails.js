@@ -69,7 +69,7 @@ export function horizontal(s) {
 export function cameraFrame(s, w, h, x, y, last, dt) {
   const [left, top, width, height] = scenery(s)
   const aim = (offset, min, max, prev) => {
-    const target = Math.max(min, Math.min(offset, max))
+    const target = min > max ? (min + max) / 2 : Math.max(min, Math.min(offset, max))
     return prev === undefined ? target : prev + (target - prev) * -Math.expm1(-11 * dt)
   }
   return {

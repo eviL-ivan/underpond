@@ -101,7 +101,7 @@ function draw(canvas, g, img, list, full) {
     c.globalAlpha = 1
   }
   c.lineCap = c.lineJoin = 'round'
-  if (hall(s)) {
+  if (hall(s) && !g.inside) {
     const chamber = hall(s)
     contour(c, chamber, project)
     c.fillStyle = chamber.colors[1] + '55'
