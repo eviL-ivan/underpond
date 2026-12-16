@@ -13,6 +13,7 @@ function group(keys, w, back, front) {
 const mineable = ['stone', ...deposits]
 group(mineable, 0.74, 0.82, 0.25)
 group(['quarry', 'bridge', 'kiln', 'minecart', 'choir', 'ferry', 'nest', 'wagon'], 1.04, 0.94, 0.36)
+group(['cottage'], 1.52, 1.52, 0.41)
 group(['temple', 'smithHouse'], 1.3, 1.5, 0.4)
 group(['post'], 0.59, 0.7, 0.23)
 group(

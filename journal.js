@@ -1,3 +1,4 @@
+import { guests, scenes } from './cottage.js'
 import { bestDepth, beyond } from './abyss.js'
 import { favors, isRegion } from './loot.js'
 import { missingNotes, cityGoal } from './tokyo.js'
@@ -125,6 +126,12 @@ export function history(s) {
       art: 'hush',
       text: 'Под короной была маленькая испуганная лягушка. Много лет она собирала песни, чтобы не сидеть в тишине. Я оставил ей приёмник Юдзу.',
     })
+  for (const id of s.cottage?.visits || [])
+    rows.push({
+      title: 'Чай в гостиной · ' + guests[id].name,
+      art: scenes[s.cottage.wall].sheet,
+      text: guests[id].memory,
+    })
   return rows
 }
 const sun =
@@ -228,7 +235,7 @@ export function showJournal(
           '</div>'
         : '') +
       '<div class="nextStep"><small>Сейчас · ' +
-      locations[placeForGame(s)][0] +
+      (g.inside?.name || locations[placeForGame(s)][0]) +
       '</small>' +
       full(goal, go(guide), true) +
       '</div>' +
@@ -321,6 +328,18 @@ export function showJournal(
           ? '✓ Жемчужная корона'
           : 'Ракушечный пляж · ' + ['starA', 'starB', 'starC'].filter(has).length + '/3',
         s.zone === 'beach' ? link('crab') : bank && !has('crown') ? btn('К воде', trails) : '',
+      ) +
+      row(
+        'Друзья за чаем · ' + (s.cottage?.visits.length || 0) + '/4',
+        s.cottage?.visits.includes('granny')
+          ? 'В гостиной найдётся чашка для каждого друга.'
+          : 'Поставь чайный стол и папоротник. Бабушка принесёт первый подарок.',
+        g.inside?.id === 'cottage'
+          ? btn(
+              'К столу',
+              go(() => g.ui.cottageAction('tea')),
+            )
+          : link('cottage'),
       ) +
       row(
         'Цветочная слобода',

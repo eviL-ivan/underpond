@@ -67,6 +67,8 @@ import {
 } from './rules.js'
 import { Game } from './game.js'
 import { showMap, updateMini } from './minimap.js'
+import { cottageAction, houseBadge } from './home-ui.js'
+import { pieces } from './cottage.js'
 import { Painter, portrait, warmMaps, sceneFor, previewHero } from './art.js'
 import { title, objective, objects, clamp, dist, roomId } from './world.js'
 import { openDB, save, valid, flushed, sameProgress } from './save.js'
@@ -346,8 +348,14 @@ function swap() {
     )
   }, 1410)
 }
+function myHome(editor = false) {
+  if (g.inside?.id === 'cottage') return ui.cottageAction(editor ? 'desk' : 'tea')
+  if (s.zone === 'home' || s.zone === 'festival') walkTo('cottage')
+  else toast('Домик у Камышового причала')
+}
 function guide() {
   let [txt, o] = objective(g)
+  if (o === 'decorate') return myHome(true)
   if (o === 'craft') {
     bag(1)
     return
@@ -1175,7 +1183,7 @@ function help() {
         ) +
         row(
           'В гостях',
-          'Коснись дома или коврика со стрелкой. Внутри можно осмотреть вещи и поговорить с хозяином. Чтобы выйти, пройди по нижнему коврику или выбери «Выйти на улицу» в меню паузы.',
+          'На празднике и у причала кнопка «Домой» ведёт к твоему домику. Нажми «Обустроить домик» внутри или клавишу H. Перетаскивай вещи или выбери предмет и нажми на «+». Загляни в «Чаепитие» за подарками. Коснись дома или коврика со стрелкой. Внутри можно осмотреть вещи и поговорить с хозяином. Чтобы выйти, пройди по нижнему коврику или выбери «Выйти на улицу» в меню паузы.',
         ) +
         row(
           'Действие · E',
@@ -1216,6 +1224,10 @@ function pause() {
         '</p>' +
         full('Продолжить', close, true) +
         (g.inside ? full('Выйти на улицу', () => g.leaveRoom()) : '') +
+        (['festival', 'home'].includes(s.zone)
+          ? full(g.inside?.id === 'cottage' ? 'Обустроить домик' : 'Мой домик', () => myHome(true))
+          : '') +
+        (g.inside?.id === 'cottage' ? full('Чаепитие', () => myHome()) : '') +
         full('Дневник', diary) +
         heroActions() +
         (s.zone === 'meadow'
@@ -1315,6 +1327,21 @@ function persist(state) {
     )
 }
 const ui = {
+  cottageAction(key) {
+    return cottageAction(g, key, {
+      menu,
+      btn,
+      scroll,
+      full,
+      dialog,
+      close,
+      sound,
+      toast,
+      diary,
+      portrait,
+      friends,
+    })
+  },
   floor() {
     close()
     const name = g.inside?.name || title(s)
@@ -1386,6 +1413,9 @@ $('vitals').onclick = () => {
   if (playable()) friends()
 }
 $('quest').onclick = guide
+$('house').onclick = () => {
+  if (playable()) myHome()
+}
 function localMap() {
   if (playable()) showMap(g, sceneFor(s), { menu, scroll, btn, row, close })
 }
@@ -1460,6 +1490,7 @@ window.addEventListener('keydown', (e) => {
   if (k === 'KeyQ') g.croak()
   if (k === 'KeyB') bag()
   if (k === 'KeyJ') diary()
+  if (k === 'KeyH') myHome(true)
   if (k === 'KeyM') localMap()
   if (k === 'KeyF') openLake()
   if (k === 'KeyP') friends()
@@ -1486,7 +1517,8 @@ function hudText(id, html) {
 function actionLabel(k) {
   if (isVenue(k)) return 'Войти'
   if (k === 'leave') return 'Выйти'
-  if (k === 'host') return 'Говорить'
+  if (k === 'host' || k === 'guest') return 'Говорить'
+  if (k?.startsWith('decor-')) return pieces[k.slice(6)].verb
   if (k === 'feature' || k === 'detail') return 'Осмотр'
   if (g.mining) return 'Добыча'
   if (k?.startsWith('statue') && !g.target) return 'Ква'
@@ -1528,6 +1560,9 @@ let lastFace
 function refresh() {
   world.classList.toggle('silent', s.zone === 'hush')
   hud.classList.toggle('silent', s.zone === 'hush')
+  $('house').hidden =
+    !!placing || !['home', 'festival'].includes(s.zone) || (!!g.inside && g.inside.id !== 'cottage')
+  if (!$('house').hidden) hudText('house', houseBadge(s.cottage?.front) + (g.inside ? 'Чаепитие' : 'Домой'))
   $('mini').hidden = !!placing
   if (!placing) updateMini($('mini'), g, sceneFor(s))
   for (const key of ['trailWest', 'trailEast']) {

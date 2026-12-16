@@ -153,6 +153,10 @@ export function objective(g) {
   const s = g.s,
     a = g.objs.filter((o) => !o.hidden)
   const target = (txt, t) => [txt, a.find((o) => o.type === t)]
+  if (g.inside?.id === 'cottage') {
+    const guest = a.find((o) => o.type === 'guest')
+    return guest ? ['Чай · ' + guest.name, guest] : ['Обустроить домик', 'decorate']
+  }
   if (g.inside)
     return g.inside.served ? target('Выйти на улицу', 'leave') : target('Подойти · ' + g.inside.host, 'host')
   if (s.zone === 'meadow')

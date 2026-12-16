@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="./style.css" />
     <link rel="stylesheet" href="./book.css" />
     <link rel="stylesheet" href="./gear.css" />
+    <link rel="stylesheet" href="./cottage.css" />
     <link rel="preload" as="image" href="assets/pond.webp" />
   </head>
   <body>
@@ -41,6 +42,7 @@
           <img id="face" alt="" /><span id="numbers"></span>
         </button>
         <button id="quest"></button>
+        <button id="house" hidden></button>
       </div>
       <div class="utility">
         <button id="bag" aria-label="Рюкзак" data-icon="bag"></button
@@ -50,7 +52,9 @@
       <button class="road" id="trailEast" hidden></button>
       <button id="journal" hidden aria-label="Дневник" data-icon="book"></button>
       <button id="fishButton" hidden aria-label="Рыбалка"></button>
-      <button id="mini" aria-label="Карта местности"><canvas width="208" height="118"></canvas><span></span></button>
+      <button id="mini" aria-label="Карта местности">
+        <canvas width="208" height="118"></canvas><span></span>
+      </button>
       <div id="health"></div>
       <div id="placeName"></div>
       <div id="joy"><i></i></div>

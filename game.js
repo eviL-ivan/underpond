@@ -3,7 +3,7 @@ import { hall, fit } from './arenas.js'
 import { beyond, prepareAbyss, abyssCall, abyssBattle, finishAbyss, canDescend } from './abyss.js'
 import { dockPoint, through } from './edges.js'
 import { makeRoom, isVenue, porch } from './rooms.js'
-import { plan, slide } from './navigation.js'
+import { plan, slide, overlaps } from './navigation.js'
 import { onLand, terrain } from './biomes.js'
 import { equipped, oreLevel, isRegion, regions } from './loot.js'
 import { camp, isHike, constrain, ahead } from './hikes.js'
@@ -60,7 +60,7 @@ export class Game {
   }
   enterRoom(id, restoring = false) {
     if (this.inside || !isVenue(id) || !this.exterior.some((o) => o.type === id)) return false
-    this.inside = makeRoom(id)
+    this.inside = makeRoom(id, this.s)
     const floor = this.inside.floor
     this.inside.view = { zone: 'indoors', floor }
     this.s.indoor = id
@@ -72,10 +72,22 @@ export class Game {
     }
     return true
   }
+  refreshCottage() {
+    if (this.inside?.id !== 'cottage') return
+    const previous = this.inside.floor
+    this.inside = makeRoom('cottage', this.s)
+    const { floor } = this.inside
+    this.inside.view = { zone: 'indoors', floor }
+    if (previous !== floor || this.objs.some((o) => overlaps(this.p, o)))
+      this.changeFloor(floor.door.x, floor.door.y - 2.65, -1)
+    else this.goal = this.focus = null
+    this.save()
+  }
   leaveRoom() {
     if (!this.inside) return
     const o = this.exterior.find((o) => o.type === this.inside.id)
     this.inside = null
+    if (this.s.cottage?.guest) this.s.cottage.guest = null
     delete this.s.indoor
     if (o) {
       const step = plan(this.s, o, { x: o.x, y: o.y + 0.96 }, this.objs)
@@ -233,6 +245,7 @@ export class Game {
       if (room === 4 || zone === 'arena' || beyond(s)) s.hp = hp(s)
       else if (zone === 'dungeon' && s.hero?.mode === 0) s.hp = Math.min(hp(s), s.hp + 6)
     }
+    if (s.cottage?.guest) s.cottage.guest = null
     delete s.indoor
     if (zone === 'dungeon' && !s.seen.includes(roomId(s))) s.seen.push(roomId(s))
     this.load()
@@ -436,6 +449,7 @@ export class Game {
       if (this.inside) {
         const room = this.inside
         if (k === 'leave') return this.leaveRoom()
+        if (room.id === 'cottage') return this.ui.cottageAction(o.piece || k)
         if (k === 'feature' || k === 'detail') {
           this.fx(k === 'detail' ? 'music' : 'spark', o, 0.9)
           this.ui.sound(k === 'detail' ? 'lily2' : 'lily0')

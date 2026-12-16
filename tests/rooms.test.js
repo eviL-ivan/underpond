@@ -36,7 +36,7 @@ test('Every door has an interior, two inspectable pieces, working service and a 
       bead: { nest: true, follow: false },
       built: { choir: { x: 14, y: 8, rotation: 0 } },
     }
-    for (const o of objects(state).filter((o) => isVenue(o.type))) {
+    for (const o of objects(state).filter((o) => isVenue(o.type) && o.type !== 'cottage')) {
       const id = o.type
       let g = new Game(structuredClone(state), ui)
       walk(g, id)

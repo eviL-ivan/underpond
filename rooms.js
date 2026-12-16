@@ -1,5 +1,7 @@
 // Each entry occupies a single quadrant of the named sheet. The room key is
 // independent of plot coordinates so moving a shop cannot strand a visitor.
+import { image, trim, drawPiece, facade } from './cottage-art.js'
+import { personalRoom } from './cottage.js'
 import { interiorPlan } from './floorplans.js'
 import { contour } from './arenas.js'
 const places = {}
@@ -356,7 +358,7 @@ room(
   8,
   'Имена на афише написаны парами. В самом низу вижу своё.',
 )
-export const isVenue = (k) => Object.hasOwn(places, k)
+export const isVenue = (k) => k === 'cottage' || Object.hasOwn(places, k)
 export const porch = {
   home: [
     ['grannyHouse', -6.5, -4.55],
@@ -382,6 +384,7 @@ export const porch = {
   ],
 }
 export function addDoors(s, add) {
+  if (s.zone === 'home' || s.zone === 'festival') add('cottage', 7.75, 0.65, 'Мой домик')
   for (const [id, x, y] of porch[s.zone] || []) add(id, x, y, places[id].name)
   if (s.zone === 'home' && s.kills) add('smithHouse', 26.6, 0.35, places.smithHouse.name)
 }
@@ -403,7 +406,8 @@ const furniture = [
   'Гнёздышко',
   'Корзины',
 ]
-export function makeRoom(id) {
+export function makeRoom(id, s) {
+  if (id === 'cottage') return personalRoom(s)
   const def = places[id]
   const { first, second, host } = def
   const { floor, host: position, first: left, second: right } = interiorPlan(id)
@@ -432,16 +436,19 @@ export function makeRoom(id) {
   }[second]
   return { ...def, floor, objects, tip, line: def.service.line }
 }
-const pictures = {}
-function image(id) {
-  if (!pictures[id] && typeof Image !== 'undefined') {
-    const im = (pictures[id] = new Image())
-    im.src = './assets/' + id + '.webp'
-  }
-  return pictures[id]
-}
-export function roomBackdrop(c, room, x, y, w, h) {
+export function roomBackdrop(c, room, x, y, w, h, clock = 1) {
   const im = image(room.sheet)
+  if (room.home) {
+    if (im?.naturalWidth) c.drawImage(im, x, y, w, h)
+    const [l, top, width, height] = room.floor.rect
+    c.save()
+    c.translate(x, y)
+    c.scale(w / width, h / height)
+    c.translate(-l, -top)
+    trim(c, room, clock)
+    c.restore()
+    return
+  }
   if (im?.naturalWidth) {
     const n = im.naturalWidth / 2
     const sx = (room.cell % 2) * n + 3,
@@ -494,8 +501,16 @@ const mats = new Set(
     .flat()
     .map(([id]) => id),
 )
-export function drawDecor(c, o, t) {
+export function drawDecor(c, o, t, s) {
   const id = o.type
+  if (id === 'cottage') {
+    facade(c, s.cottage?.front || 0, t)
+    return true
+  }
+  if (o.piece) {
+    drawPiece(c, o.piece, t, s.cottage?.lights ?? true)
+    return true
+  }
   if (id === 'leave' || mats.has(id)) {
     const leave = id === 'leave'
     c.save()

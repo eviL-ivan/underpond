@@ -14,6 +14,10 @@ Tap a destination or drag the stick. Tap the active quest to walk to a marked ob
 
 Tap a shop, house or arrow on a doorstep to enter. The mini-map switches to a floor plan. Talk to the host to trade, board a flight or continue a quest. Inspect the furniture for small stories. Walk down over the exit mat or use Выйти на улицу in the pause menu. Reloading inside places Pip at the same room's entrance.
 
+Tap Домой at the festival or dock, or press H, to visit your cottage. Inside, tap Обустроить домик or press H again. Drag furniture, or select an item and tap a free spot. Two placed items can swap. The 13 positions follow the shape of the room when you change its decor. Materials are spent only after you confirm a paid design. Removing a crafted item keeps it in your collection. Both entrances lead to the same cottage within the current save slot.
+
+Open Чаепитие with the tea table and fern in place to host Grandma. Talk to her for a gift and a journal entry. The catch record, first mill victory and trip to Квакокио unlock more souvenirs.
+
 Residents run errands and wait when you select them as a destination. Reduced motion keeps them at rest. The two sides of Grandpa Plop's path lead to the forest and reed village. Tap beyond rocks and buildings to walk around their bases. A mined vein leaves a clear path.
 
 The 27 dungeon, trial and otherworld layouts include 11 boss arena variants. Follow the glowing edge and its matching outline on the mini-map. A warning above an enemy marks its attack wind-up. The circles on the floor show where it will hit.

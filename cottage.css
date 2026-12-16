@@ -1,0 +1,331 @@
+#house {
+  background: #143d37ed;
+  color: #ffecae;
+  padding: 3px 12px 3px 6px;
+  gap: 6px;
+  font-size: 14px;
+  min-height: 42px;
+  border-radius: 14px;
+}
+.cottageIcon,
+.decorIcon {
+  display: block;
+  background: url('./assets/homestead.webp') no-repeat;
+  background-size: 200% 200%;
+  width: 32px;
+  height: auto;
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+.decorIcon {
+  background-image: url('./assets/keepsakes.webp');
+  background-size: 400% 400%;
+}
+.teaGuest {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 0;
+  border-top: 2px dashed #dbb977;
+}
+.teaGuest > div {
+  flex: 1;
+}
+.teaGuest img,
+.teaGuest .fishIcon {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+.teaGuest button {
+  font-size: 14px;
+  padding: 8px;
+}
+.panel:has(#designer) {
+  width: min(100%, 520px);
+  height: min(100%, 850px);
+  padding: 12px;
+  gap: 6px;
+}
+.panel:has(#designer) header {
+  padding: 0 3px 0 6px;
+}
+.panel:has(#designer) .close {
+  min-height: 38px;
+  width: 40px;
+}
+#designer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  flex: auto;
+}
+.layoutPreview {
+  flex: none;
+  background: #193e3c;
+  border: 2px solid #142b30;
+  border-radius: 15px;
+  overflow: hidden;
+}
+.homeStage {
+  display: grid;
+  place-items: center;
+  height: clamp(157px, 37dvh, 336px);
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(45deg, #502a2b11 0 6px, #ffdfa110 6px 12px),
+    radial-gradient(ellipse, #ad7744, #47303b);
+  container-type: size;
+}
+.exteriorPreview,
+.dollhouse {
+  aspect-ratio: var(--ratio, 1);
+  position: relative;
+  width: min(100cqw, calc(100cqh * var(--ratio, 1)));
+}
+.exteriorPreview {
+  filter: drop-shadow(0 6px 6px #260b1f73);
+}
+.homeStage canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#designer .spot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  touch-action: none;
+  padding: 0;
+  width: min(16%, 16cqh);
+  aspect-ratio: 1;
+  min-height: 0;
+  background: transparent;
+  border: 2px dashed transparent;
+  border-radius: 29%;
+  box-shadow: none;
+  color: white;
+  font-size: 23px;
+  text-shadow: 0 1px 3px #153935;
+}
+#designer .spot.open {
+  border-color: #fffae5dc;
+  background: #1945366e;
+}
+#designer .spot.picked,
+#designer .spot:focus-visible {
+  border: 2px solid #ffef85;
+  box-shadow:
+    0 0 0 2px #8f481b,
+    0 0 8px #fff3a1;
+}
+.inHand {
+  position: fixed;
+  pointer-events: none;
+  transform: translate(-50%, -75%);
+  filter: drop-shadow(0 4px 3px #2f123086);
+  z-index: 2;
+}
+.inHand i {
+  width: 58px;
+}
+.designTip {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  color: #ffedbb;
+  font-size: 13px;
+  min-height: 39px;
+  padding: 3px 6px;
+  text-align: center;
+}
+#designer .designTip button {
+  min-height: 32px;
+  font-size: 12px;
+  padding: 5px 8px;
+  background: #a84a40;
+  box-shadow: none;
+}
+.samples {
+  flex: auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.designTabs,
+.homeSave {
+  display: flex;
+  gap: 4px;
+}
+#designer button {
+  padding: 5px;
+  border-radius: 11px;
+  min-height: 39px;
+  font-size: 14px;
+  gap: 3px;
+  flex: 1;
+}
+#designer .homeSave button.sun {
+  flex: 1.55;
+}
+.choices {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  flex: auto;
+  padding: 2px 2px 4px;
+  scrollbar-width: thin;
+}
+.decorList,
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+#designer .choice {
+  flex-direction: column;
+  border: 2px solid #d5ab67;
+  box-shadow: 0 2px #c2985b;
+  background: #ffe6ad;
+  position: relative;
+  color: #523a32;
+  line-height: 1;
+  font-size: clamp(10px, 2.9vw, 13px);
+  min-width: 0;
+  padding: 3px 1px 5px;
+  min-height: 64px;
+}
+#designer .choice.chosen {
+  background: #ffcf6a;
+  border-color: #985332;
+}
+#designer .choice i {
+  width: min(85%, 46px);
+}
+#designer .choice b {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  font-size: 12px;
+  width: 18px;
+  line-height: 18px;
+  border-radius: 50%;
+  color: #fff9bc;
+  background: #276051;
+}
+#designer .locked :is(i, canvas, img) {
+  filter: grayscale(0.8);
+  opacity: 0.64;
+}
+#designer .locked b {
+  background: #81403a;
+}
+#designer .wall img {
+  width: 94%;
+  height: 43px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.swatches.rug {
+  grid-template-columns: 1fr 1fr 1fr 1.15fr 0.9fr;
+  margin-top: 7px;
+}
+#designer .rug .choice {
+  font-size: clamp(9px, 2.6vw, 12px);
+  overflow-wrap: anywhere;
+}
+#designer .rug canvas {
+  width: 98%;
+}
+#designer .garland {
+  width: 100%;
+  margin-top: 8px;
+}
+#designer .front {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#designer .front .choice i {
+  width: min(88%, 68px);
+}
+.bill {
+  color: #24584a;
+  font-size: 12px;
+  text-align: center;
+  line-height: 1.35;
+}
+.bill span {
+  display: inline-block;
+  margin: 0 2px;
+}
+.bill .short {
+  color: #a73529;
+}
+@media (min-width: 740px), (orientation: landscape) and (max-height: 620px) {
+  .panel:has(#designer) {
+    width: min(100%, 920px);
+    height: min(100%, 590px);
+  }
+  #designer {
+    display: grid;
+    grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .layoutPreview {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .homeStage {
+    flex: auto;
+    min-height: 0;
+    height: 0;
+  }
+}
+@media (max-height: 600px) {
+  .panel:has(#designer) {
+    gap: 4px;
+    padding: 9px;
+  }
+  .panel:has(#designer) h2 {
+    font-size: 18px;
+  }
+  .panel:has(#designer) .close {
+    min-height: 33px;
+    width: 38px;
+  }
+  #designer button {
+    font-size: 12px;
+    min-height: 35px;
+  }
+  #designer .designTip {
+    font-size: 12px;
+    min-height: 34px;
+  }
+  #designer .choice {
+    font-size: 10px;
+  }
+  #designer .choice i {
+    width: min(82%, 40px);
+  }
+}
+
+.teaReward {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 12px;
+  border: 2px solid #d5ab67;
+  border-radius: 14px;
+  background: radial-gradient(ellipse, #fff9df, #ffe1a3);
+}
+.teaReward i {
+  width: 95px;
+}
+.teaReward canvas {
+  width: 130px;
+}

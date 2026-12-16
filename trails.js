@@ -68,13 +68,15 @@ export function horizontal(s) {
 }
 export function cameraFrame(s, w, h, x, y, last, dt) {
   const [left, top, width, height] = scenery(s)
+  // Room edges need breathing space under the thumb controls and around the door.
+  const pad = s.zone === 'indoors' ? Math.min(s.floor?.home ? 72 : 104, h * 0.2) : 0
   const aim = (offset, min, max, prev) => {
     const target = min > max ? (min + max) / 2 : Math.max(min, Math.min(offset, max))
     return prev === undefined ? target : prev + (target - prev) * -Math.expm1(-11 * dt)
   }
   return {
-    x: aim(w / 2 - x * 24, w - left - width, -left, last?.x),
-    y: aim(h / 2 - y * 24, h - top - height, -top, last?.y),
+    x: aim(w / 2 - x * 24, w - left - width - pad * 0.44, -left + pad * 0.44, last?.x),
+    y: aim(h / 2 - y * 24, h - top - height - pad, -top, last?.y),
   }
 }
 export const trips = {

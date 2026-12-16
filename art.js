@@ -1583,11 +1583,19 @@ export class Painter {
     }
     if (g.inside) {
       const [, , w, h] = scenery(s)
-      factor = Math.max(
-        innerWidth / Math.max(595, w),
-        innerHeight / Math.max(490, h),
-        Math.min(innerWidth / 337, innerHeight / 442),
-      )
+      factor = g.inside.home
+        ? innerHeight > innerWidth
+          ? Math.max(
+              innerWidth / Math.max(595, w),
+              innerHeight / (h + 74),
+              Math.min(innerWidth / 400, innerHeight / 688),
+            )
+          : Math.max(innerHeight / (h + 72), Math.min(innerWidth / w, innerHeight / 565))
+        : Math.max(
+            innerWidth / Math.max(595, w),
+            innerHeight / Math.max(490, h),
+            Math.min(innerWidth / 337, innerHeight / 442),
+          )
     }
     let W = Math.round(innerWidth / factor),
       H = Math.round(innerHeight / factor)
@@ -1625,7 +1633,26 @@ export class Painter {
     const bg = sceneFor(s)
     if (g.inside) {
       c.imageSmoothingEnabled = true
-      roomBackdrop(c, g.inside, ...scenery(s))
+      const [l, top, w, h] = scenery(s)
+      c.save()
+      c.fillStyle = '#321e29'
+      c.fillRect(-cx, -cy, W, H)
+      c.strokeStyle = '#492c35'
+      c.lineWidth = 2
+      c.beginPath()
+      for (let v = -H; v < W; v += 13) {
+        c.moveTo(v - cx, -cy)
+        c.lineTo(v + H - cx, H - cy)
+      }
+      c.stroke()
+      c.fillStyle = '#1f1623'
+      c.fillRect(l - 9, top - 8, w + 18, h + 20)
+      c.fillStyle = '#7e4940'
+      c.fillRect(l - 5, top - 4, w + 10, h + 11)
+      c.strokeStyle = '#ffcf8299'
+      c.strokeRect(l - 2, top - 2, w + 4, h + 4)
+      c.restore()
+      roomBackdrop(c, g.inside, ...scenery(s), opts.calm ? 1 : t)
       c.imageSmoothingEnabled = false
     } else if (bg.naturalWidth) {
       c.imageSmoothingEnabled = true
@@ -1892,7 +1919,13 @@ export class Painter {
         continue
       }
       const width =
-        ((o.sprite !== undefined ? 54 : o.type === 'smithHouse' ? 72 : 0) ||
+        ((o.sprite !== undefined || o.piece
+          ? 54
+          : o.type === 'cottage'
+            ? 88
+            : o.type === 'smithHouse'
+              ? 72
+              : 0) ||
           landmarks[o.type] ||
           abyssSprites[o.type] ||
           resourceWidth(o.type) ||
@@ -1909,10 +1942,10 @@ export class Painter {
             const locked = o.type === 'exit' && !!lockExit(g)
             const clock = opts.calm ? 1 : t
             if (o.routine) resident(o, clock, s, opts.calm)
-            else if (o.type === 'host') {
+            else if (o.type === 'host' || o.type === 'guest') {
               if (o.kind === 'bead') petSprite('bead', clock, true, 1)
               else frog(o.kind, clock * 3, 1, '', '', o.hat)
-            } else if (drawDecor(c, o, clock)) {
+            } else if (drawDecor(c, o, clock, s)) {
               if (o.sprite === 4 || o.sprite === 8)
                 for (let i = 0; i < 3; i++) {
                   const v = (clock * 0.55 + i / 3) % 1
@@ -1942,10 +1975,11 @@ export class Painter {
             if (o.type === 'keeper' || o.type === 'surveyor' || o.type === 'shurik') y = -48
             if (o.type === 'finish' && s.end >= 0) y = -43
             if (route) y = -(entranceSize(s, o.type) + 3)
-            if (o.sprite !== undefined) y = -55
-            if (o.type === 'host') y = -48
+            if (o.sprite !== undefined || o.piece) y = -55
+            if (o.type === 'host' || o.type === 'guest') y = -48
             if (o.type === 'leave') y = -13
-            if (o.type === 'smithHouse') y = -73
+            if (o.type === 'cottage') y = -86
+            else if (o.type === 'smithHouse') y = -73
             else if (isVenue(o.type) && !route && !landmarks[o.type]) y = -17
             const quieter = tracked && tracked === g.focus && tracked !== o && dist(o, tracked) < 3.3
             y = labelOffset(s.zone, o, y, route)
@@ -1955,6 +1989,7 @@ export class Painter {
               (sel ||
                 isVenue(o.type) ||
                 o.type === 'host' ||
+                o.type === 'guest' ||
                 o.type === 'leave' ||
                 o.type.startsWith('lot') ||
                 o.type.startsWith('shortcut') ||

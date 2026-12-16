@@ -31,6 +31,7 @@ const exits = [
 ]
 const people = [
   'host',
+  'guest',
   ...npcs,
   'granny',
   'pilot',
