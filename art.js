@@ -1,3 +1,6 @@
+import { regions, isRegion } from './loot.js'
+import { drawTerrain } from './biomes.js'
+import { drawFind, resourceWidth, stamp } from './treasures.js'
 import { plant, drawTrail } from './scenery.js'
 import { isHike, hikes } from './hikes.js'
 import { pets } from './pets.js'
@@ -91,7 +94,7 @@ function frog(kind, phase, dir = 1, coat = '', weapon = '', hat = '', profile) {
     box(x - 3, -3, 7, 2, skin)
   }
   oval(0, -7, 9, 7, ink)
-  oval(0, -7, 8, 6, { coat: '#d98c55', stars: '#af91df', rain: '#5ebbe1' }[coat] || skin)
+  oval(0, -7, 8, 6, { coat: '#d98c55', stars: '#af91df', rain: '#f4a12d' }[coat] || skin)
   oval(1, -6, 5, 4, coat ? gold : '#fff1ad')
   if (hero) {
     box(-10, -9, 6, 8, ink)
@@ -246,7 +249,24 @@ function frog(kind, phase, dir = 1, coat = '', weapon = '', hat = '', profile) {
     oval(0, -9, 6, 2, white)
     box(-2, -8, 5, 3, white)
   }
-  if (weapon) {
+  if (coat === 'coat')
+    for (let j = 0; j < 3; j++)
+      for (let i = -1; i < 2; i++) {
+        box(i * 3 - 1, -8 + j * 2, 3, 2, '#954528')
+        box(i * 3 - 1, -8 + j * 2, 2, 1, '#ffd392')
+      }
+  if (coat === 'rain') {
+    box(-6, -8, 12, 6, '#ffc635')
+    box(-1, -8, 2, 6, '#c45b2a')
+    box(1, -6, 2, 2, white)
+  }
+  if (coat === 'stars') {
+    for (const x of [-4, 3]) {
+      box(x, -8, 1, 5, white)
+      box(x - 2, -6, 5, 1, gold)
+    }
+  }
+  if (weapon && !stamp(c, weapon, weapon === 'kite' ? 21 : 18, 13, -1)) {
     box(10, -12, 2, 12, ink)
     box(11, -11, 1, 10, '#b3633a')
     oval(11, -11, 4, 4, ink)
@@ -861,26 +881,27 @@ function atmosphere(s, t) {
   c.restore()
 }
 const scenes = {}
-function sceneFor(s) {
-  const name =
-    {
-      festival: 'village',
-      meadow: 'meadow',
-      home: 'dock',
-      gate: 'mirror',
-      quarry: 'quarry',
-      glade: 'glade',
-      fern: hikes.fern.ground,
-      stream: hikes.stream.ground,
-      woods: 'woods',
-      honey: 'honey',
-      reeds: 'reeds',
-      orchid: 'meadow',
-      beach: 'beach',
-      nursery: 'nursery',
-      arena: 'arena',
-      dungeon: ['mill', 'archive', 'tower'][s.d],
-    }[s.zone] || 'dock'
+export function sceneFor(s) {
+  const name = isRegion(s)
+    ? s.zone
+    : {
+        festival: 'village',
+        meadow: 'meadow',
+        home: 'dock',
+        gate: 'mirror',
+        quarry: 'quarry',
+        glade: 'glade',
+        fern: hikes.fern.ground,
+        stream: hikes.stream.ground,
+        woods: 'woods',
+        honey: 'honey',
+        reeds: 'reeds',
+        orchid: 'meadow',
+        beach: 'beach',
+        nursery: 'nursery',
+        arena: 'arena',
+        dungeon: ['mill', 'archive', 'tower'][s.d],
+      }[s.zone] || 'dock'
   if (!scenes[name]) {
     scenes[name] = new Image()
     scenes[name].src = './assets/' + name + '.webp'
@@ -921,6 +942,10 @@ function thing(k, t, s) {
     for (let i = 0; i < 8; i++) box(i - 7, -6 + i, 16 - i * 2, 1, i % 2 ? '#fabe5f' : '#e9b46b')
     heart(0, 1)
     return
+  }
+  if (k === 'surveyor') {
+    const r = regions[s.zone]
+    return frog(r.kind, t * 3, 1, '', '', r.hat)
   }
   if (k === 'shurik') return frog('tad', t * 3, 1, '', '', 'cone')
   if (k === 'keeper') {
@@ -1431,7 +1456,8 @@ export class Painter {
             stand(x * U, y * U, 1.25, () => trailScenery('woods', clock + x, 1))
         })
     }
-    if (wide(s) && !isHike(s)) {
+    if (isRegion(s)) drawTerrain(c, s, opts.calm ? 1 : t)
+    if (wide(s) && !isHike(s) && !isRegion(s)) {
       const forest = s.zone === 'woods' || s.zone === 'orchid'
       for (const [x, y, i, w] of [
         [-5, -2, 0, 143],
@@ -1556,7 +1582,9 @@ export class Painter {
         const route = entrance(s, o.type) >= 0
         const locked = o.type === 'exit' && !!lockExit(g)
         const clock = opts.calm ? 1 : t
-        if (!route || !drawEntrance(c, s, o.type, clock, o === near, locked, opts.calm))
+        if (route) {
+          if (!drawEntrance(c, s, o.type, clock, o === near, locked, opts.calm)) thing(o.type, clock, s)
+        } else if (!drawFind(c, o.type, clock, g.mining?.o === o && !opts.calm ? g.mining : null))
           thing(o.type, clock, s)
         if (route && s.village) trimmings(s.village, o.type, clock)
         if (route && (sel || o === near)) ring(0, 4, 14, sel ? gold : white, 1.3)
@@ -1570,8 +1598,9 @@ export class Painter {
           : ['angler', 'exit', 'nest'].includes(o.type)
             ? 41
             : 33)
+        if (resourceWidth(o.type)) y = -resourceWidth(o.type) - 5
         if (o.type === 'snail') y = -74
-        if (o.type === 'keeper' || o.type === 'shurik') y = -48
+        if (o.type === 'keeper' || o.type === 'surveyor' || o.type === 'shurik') y = -48
         if (o.type === 'finish' && s.end >= 0) y = -43
         if (route) y = -(entranceSize(s, o.type) + 3)
         const quieter = tracked && tracked === g.focus && tracked !== o && dist(o, tracked) < 3.3
@@ -1587,6 +1616,8 @@ export class Painter {
             o === near ||
             [
               'snail',
+              'minecart',
+              'surveyor',
               'shurik',
               'keeper',
               'seal',
@@ -1762,6 +1793,10 @@ export function portrait(who, hat = '', profile) {
   c = temp.getContext('2d')
   c.fillStyle = '#459c8b'
   c.fillRect(0, 0, 64, 64)
+  if (regions[who]) {
+    hat = regions[who].hat
+    who = regions[who].kind
+  }
   if (trips[who]) [who, hat] = trips[who].avatar
   if (who === 'ulya') {
     who = 'dot'
@@ -1989,7 +2024,7 @@ function pack(role, bob) {
   c.restore()
 }
 // Character creation and the diary share the actual animated player sprite.
-export function previewHero(canvas, profile, t, hat = '', twin = false) {
+export function previewHero(canvas, profile, t, hat = '', twin = false, coat = '', weapon = '') {
   const previous = c
   c = canvas.getContext('2d')
   c.imageSmoothingEnabled = false
@@ -2003,7 +2038,7 @@ export function previewHero(canvas, profile, t, hat = '', twin = false) {
     flower(24, 0, '#ffdfa1')
     shadow(16)
     const bounce = profile.role === 'scout' ? Math.max(0, Math.sin(t * 3)) * 5 : 0
-    stand(0, -3 - bounce, 1.55, () => frog(twin ? 'twin' : 'pip', 1 + t * 3, 1, '', '', hat, profile))
+    stand(0, -3 - bounce, 1.55, () => frog(twin ? 'twin' : 'pip', 1 + t * 3, 1, coat, weapon, hat, profile))
     if (profile.role === 'singer')
       for (let j of [0, 1])
         drawNote(26 + Math.sin(t * 3 + j) * 3 + j * 10, -24 - j * 10 - Math.sin(t * 3) * 2)

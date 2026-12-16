@@ -1,3 +1,6 @@
+import { inventory, dressPreview } from './inventory.js'
+import { itemArt } from './treasures.js'
+import { regions, seams, isRegion, favors, prospect } from './loot.js'
 import { destination, roadNames, trips } from './trails.js'
 import {
   createHero,
@@ -33,8 +36,6 @@ import {
   relics,
   buildings,
   recipes,
-  weapons,
-  armor,
   skills,
   questLines,
   endings,
@@ -45,13 +46,11 @@ import {
   award,
   hp,
   need,
-  guard,
   points,
   pick,
   owned,
   count,
   craft,
-  recipe,
   cost,
   lock,
   enough,
@@ -533,11 +532,95 @@ function map() {
         .join('') +
         (s.built.ferry && s.seen.includes('0-4') ? full('Паром к Улитке', () => g.go('dungeon', 0, 4)) : '') +
         full('Каменоломня', () => g.go('quarry')) +
+        full('Рудные тропы', mineMenu) +
         full('Прогулки у воды', trails),
     ),
   )
 }
+function mineMenu() {
+  menu('Рудные тропы', () =>
+    scroll(
+      '<small>Помоги старателям · ' +
+        favors(s) +
+        '/4. Награда — Брошь четырёх земель. Новая смена начинается после возвращения на причал.</small>' +
+        Object.entries(regions)
+          .map(([id, r]) => {
+            const keys = Object.keys(r.want),
+              level = seams[keys[0]][1]
+            return (
+              '<div class="mineRow" style="background-image:linear-gradient(90deg,#122b33ed,#153039a3),url(assets/' +
+              id +
+              '.webp)">' +
+              row(
+                r.title,
+                keys.map((k) => labels[k]).join(' · ') +
+                  '<br>' +
+                  (s.gates.includes('prospect:' + id) ? '✓ ' : '') +
+                  (level > pick(s) ? 'Нужна ' + labels['pick' + level] : r.npc + ' · ' + r.task),
+                btn(
+                  s.zone === id ? 'К жителю' : 'Идти',
+                  () => (s.zone === id ? walkTo('surveyor') : g.go(id)),
+                  'sun',
+                ),
+              ) +
+              '</div>'
+            )
+          })
+          .join('') +
+        (s.zone !== 'home' ? full('На причал', () => g.go('home')) : ''),
+    ),
+  )
+}
+function survey() {
+  const r = regions[s.zone],
+    flag = 'asked:' + s.zone
+  if (!s.gates.includes(flag)) {
+    s.gates.push(flag)
+    g.save()
+  }
+  const done = s.gates.includes('prospect:' + s.zone),
+    needs = Object.entries(r.want)
+  menu(
+    r.npc,
+    () =>
+      scroll(
+        '<h3>' +
+          r.task +
+          '</h3><p>' +
+          (done ? r.reply : r.line) +
+          '</p>' +
+          (done
+            ? full('Рудные тропы', mineMenu)
+            : needs
+                .map(([k, n]) =>
+                  row(
+                    '<span class="recipeIcon">' + itemArt(k) + labels[k] + '</span>',
+                    count(s, k) + '/' + n,
+                    btn('Найти', g.objs.some((o) => o.type === k) ? () => walkTo(k) : null),
+                  ),
+                )
+                .join('') +
+              full(
+                'Передать материалы · +12 ракушек',
+                needs.every(([k, n]) => count(s, k) >= n)
+                  ? () => {
+                      if (!prospect(s)) return
+                      award(s, 18)
+                      g.save()
+                      sound('loot')
+                      survey()
+                      if (favors(s) === 4) toast('Брошь четырёх земель в рюкзаке!')
+                    }
+                  : null,
+                true,
+              )),
+      ),
+    { story: s.zone },
+  )
+}
 function visit(k) {
+  if (k === 'minecart') return mineMenu()
+  if (k === 'surveyor') return survey()
   if (k === 'shurik') return friends('paws')
   if (k === 'shelter') return friends(true)
   if (s.zone === 'meadow' && k !== 'bead')
@@ -732,7 +815,7 @@ function requests() {
 
   return main
 }
-function bag(tab = 0, keep = false) {
+function bag(tab = 0, keep = false, view = {}) {
   if (tab === 3) return diary()
   const tabs = ['Вещи', 'Крафт', 'Умения', 'Дневник']
   function redraw() {
@@ -745,15 +828,15 @@ function bag(tab = 0, keep = false) {
       let main = ''
       if (tab === 0) {
         main =
-          '<small>ОЗ ' +
-          s.hp +
-          '/' +
-          hp(s) +
-          ' · Защита ' +
-          guard(s) +
-          ' · ' +
-          ['Ракушечная кирка', 'Медная кирка', 'Сумеречная кирка'][pick(s)] +
-          '</small>'
+          inventory(g, view, {
+            btn,
+            icon,
+            change: (next, stay = false) => bag(0, stay, next),
+            crafting: () => bag(1),
+            startBuild,
+            friends,
+            sound,
+          }) + '<section class="travel"><h3>Быстрые переходы</h3>'
         if (s.end >= 0)
           main +=
             '<p>' +
@@ -766,6 +849,7 @@ function bag(tab = 0, keep = false) {
           main +=
             full('Управлять слободой', () => visit('board'), true) +
             full(s.villageFrom === 'home' ? 'На причал' : 'На праздник', () => g.go(s.villageFrom))
+        if (s.zone === 'home' || s.zone === 'quarry' || isRegion(s)) main += full('Рудные тропы', mineMenu)
         if (s.zone === 'home') main += full('Постройки · найти или перенести', projects, true)
         if (destination(s, 'hike'))
           main += full('Идти · ' + roadNames[destination(s, 'hike')], () => walkTo('hike'), true)
@@ -777,42 +861,7 @@ function bag(tab = 0, keep = false) {
             main += full(s.items.boat ? 'К лодке' : 'На верфь', () => walkTo(s.items.boat ? 'boat' : 'yard'))
           main += full('К мосткам', () => walkTo('fishing')) + full('Прогулки у воды', trails)
         }
-        if (!Object.values(s.items).some(Boolean))
-          main += '<p>Здесь появятся находки. Нажми на задание, и герой пойдёт к цели.</p>'
-        for (const [k, n] of Object.entries(s.items)) {
-          if (!n || !Object.hasOwn(labels, k)) continue
-          const slot = weapons.includes(k) ? 'hand' : armor.includes(k) ? 'wear' : ''
-          let ctrl = slot
-            ? btn(
-                s[slot] === k ? 'Надето' : 'Надеть',
-                s[slot] === k
-                  ? null
-                  : () => {
-                      s[slot] = k
-                      redraw()
-                    },
-              )
-            : ['bun', 'soup'].includes(k)
-              ? btn(
-                  'Съесть',
-                  s.hp < hp(s)
-                    ? () => {
-                        s.hp = Math.min(hp(s), s.hp + (k === 'bun' ? 12 : 20))
-                        s.items[k]--
-                        sound('loot')
-                        redraw()
-                      }
-                    : null,
-                )
-              : buildings.includes(k)
-                ? btn('Поставить', s.zone === 'home' ? () => startBuild(k) : null)
-                : ''
-          main += row(
-            (fishTypes.includes(k) ? fishIcon(k) : '') + labels[k] + ' × ' + n,
-            recipe(k)?.[3] || (fishTypes.includes(k) ? 'Можно продать Хвостику или сварить уху' : 'Материал'),
-            ctrl,
-          )
-        }
+        main += '</section>'
       } else if (tab === 1) {
         main =
           '<small>' +
@@ -850,7 +899,7 @@ function bag(tab = 0, keep = false) {
                     })
                   : ''
           main += row(
-            labels[k],
+            '<span class="recipeIcon">' + itemArt(k) + labels[k] + '</span>',
             info + '<br><b>' + (made ? 'Готово' : needs) + '</b>' + (reason && !made ? '<br>' + reason : ''),
             controls,
           )
@@ -888,6 +937,12 @@ function bag(tab = 0, keep = false) {
     },
     { keep },
   )
+  const panel = layer.querySelector('.panel')
+  panel.classList.add('packPanel')
+  if (tab === 0) {
+    dressPreview(s)
+    panel.querySelector('.inspection')?.scrollIntoView({ block: 'nearest' })
+  }
 }
 function projects() {
   menu('Постройки', () =>
@@ -1104,7 +1159,7 @@ function pause() {
         (byWater(s) ? full('Прогулки у воды', trails) : '') +
         full('Как играть', help) +
         full('Настройки', settings) +
-        (['quarry', 'dungeon', 'arena'].includes(s.zone)
+        (isRegion(s) || ['quarry', 'dungeon', 'arena'].includes(s.zone)
           ? full('Вернуться на причал', () => g.go('home'))
           : '') +
         full('В главное меню', () => {
@@ -1369,7 +1424,7 @@ function actionLabel(k) {
   if ([...npcs, 'granny', 'angler', 'crab'].includes(k)) return 'Говорить'
   if (['rushes', 'pad', 'bell', 'book'].includes(k)) return 'Ква'
   if (k === 'float' || k.startsWith('star') || ['reed', 'berry', 'pie', ...relics].includes(k)) return 'Взять'
-  if (metals.includes(k) || k === 'stone') return 'Добыть'
+  if (metals.includes(k) || seams[k] || k === 'stone') return 'Добыть'
   if (k === 'fishing') return !canFish(s) ? 'Удочка' : biteWindow(s).wait ? 'Отлив' : 'Ловить'
   if (k === 'ferry') return 'Паром'
   if (k === 'post') return 'Почта'

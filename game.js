@@ -1,3 +1,5 @@
+import { onLand, routeTo } from './biomes.js'
+import { equipped, oreLevel, isRegion, regions } from './loot.js'
 import { camp, isHike, constrain, ahead } from './hikes.js'
 import { helpInBattle, protect, findEgg } from './pets.js'
 import { wide, vertical, destination, trailAction, completeTrails } from './trails.js'
@@ -39,6 +41,7 @@ export class Game {
       dx: 0,
       dy: -1,
     }
+    if (isRegion(s)) this.p.y = 15.8
     if (isHike(s)) Object.assign(this.p, camp(s))
     if (s.hero && !s.hero.places.includes(placeId(s))) s.hero.places.push(placeId(s))
     this.crossing = null
@@ -46,6 +49,7 @@ export class Game {
     this.objs = objects(s)
     this.buddy = positionBuddy(this)
     this.petWait = 0
+    this.pearlUsed = false
     this.bossHint = ''
     this.boss = null
     this.enemies = []
@@ -124,7 +128,7 @@ export class Game {
       zone = s.shoreFrom
       delete s.shoreFrom
     }
-    if (zone === 'home' && ['quarry', 'dungeon'].includes(s.zone)) nextDay(s, true)
+    if (zone === 'home' && (isRegion(s) || ['quarry', 'dungeon'].includes(s.zone))) nextDay(s, true)
     if (zone === 'home') home(s)
     else {
       Object.assign(s, { zone, d, room })
@@ -146,7 +150,14 @@ export class Game {
       .sort((a, b) => dist(a, this.p) - dist(b, this.p))[0]
   }
   towards(o) {
-    if (o) this.goal = { x: o.x, y: o.y, object: o.type ? o : null }
+    if (!o) return
+    const dest = isRegion(this.s) ? onLand(this.s, o) : o
+    this.goal = {
+      x: dest.x,
+      y: dest.y,
+      object: o.type ? o : null,
+      path: isRegion(this.s) ? routeTo(this.s, this.p, dest) : [],
+    }
   }
   tap(x, y) {
     if (this.crossing) return
@@ -170,6 +181,7 @@ export class Game {
       Math.hypot(x - this.buddy.x, y - this.buddy.y + 0.4) < 0.75
     )
       return this.ui.visit(this.buddy.id === 'bead' ? 'bead' : 'shelter')
+    if (isRegion(this.s)) return this.towards(obj || { x, y })
     this.towards(
       obj ||
         (isHike(this.s)
@@ -216,9 +228,17 @@ export class Game {
     const s = this.s,
       song = s.hero?.role === 'singer' ? 2 : 0,
       p = this.p,
-      rad = song + (s.skills[1] >= 2 ? 5 : 3) + (this.buddy?.id === 'bead' && hearts(s) === 4 ? 2 : 0)
-    this.cd = 2
-    this.echo = { x: p.x, y: p.y, left: 6 + song + (s.skills[1] ? 2 : 0) + (s.wear === 'stars' ? 1 : 0) }
+      rad =
+        (equipped(s, 'sunpin') ? 3 : 0) +
+        song +
+        (s.skills[1] >= 2 ? 5 : 3) +
+        (this.buddy?.id === 'bead' && hearts(s) === 4 ? 2 : 0)
+    this.cd = equipped(s, 'hourglass') ? 1.5 : 2
+    this.echo = {
+      x: p.x,
+      y: p.y,
+      left: 6 + (equipped(s, 'sunpin') ? 2 : 0) + song + (s.skills[1] ? 2 : 0) + (s.wear === 'stars' ? 1 : 0),
+    }
     this.fx('pulse', p, 0.8, '#a4ffef')
     this.ui.sound('croak')
     this.scan = 5
@@ -374,8 +394,9 @@ export class Game {
           this.go('home')
         },
       )
-    } else if (metals.includes(k) || k === 'stone') {
-      if (metals.indexOf(k) > pick(s)) return this.ui.toast('Нужна ' + labels['pick' + metals.indexOf(k)])
+    } else if (oreLevel(k, metals) >= 0 || k === 'stone') {
+      const level = oreLevel(k, metals)
+      if (level > pick(s)) return this.ui.toast('Нужна ' + labels['pick' + level])
       if (!this.mining) this.mining = { o, t: 0, n: 0 }
     } else if (['berry', 'reed', ...relics].includes(k)) {
       this.fx('line', { ...this.p }, 0.2, '#ff9792')
@@ -415,7 +436,8 @@ export class Game {
     this.castcd = bell ? 0.9 : 0.6
     this.ui.sound('cast')
     this.scan = 3
-    const extra = (this.bonus ? (blue(this.s) ? 5 : 3) : 0) + 3 * buff(this.s, 0)
+    const extra =
+      Number(equipped(this.s, 'signet')) + (this.bonus ? (blue(this.s) ? 5 : 3) : 0) + 3 * buff(this.s, 0)
     this.bonus = false
     if (bell) {
       for (let v of [this.p, this.echo])
@@ -488,6 +510,14 @@ export class Game {
     this.immune = 0.85
     this.ping('−' + loss, this.p, '#ffa6a1')
     this.ui.sound('hurt')
+    if (this.s.hp <= 0 && !this.pearlUsed && equipped(this.s, 'pearl')) {
+      this.pearlUsed = true
+      this.s.hp = 8
+      this.immune = 1.5
+      this.fx('pulse', this.p, 0.8, '#e7d2ff')
+      this.ping('Жемчужина · 8 ОЗ')
+      this.ui.sound('loot')
+    }
     if (this.s.hp <= 0) {
       let s = this.s,
         k = expedition(s) ? 'arena/' + this.boss.warden : roomId(s)
@@ -671,13 +701,18 @@ export class Game {
           return
         }
       } else {
-        const to = isHike(s) ? ahead(s, p, this.goal) : this.goal
+        const path = this.goal.path
+        if (path?.length && dist(p, path[0]) < 0.2) path.shift()
+        const to = isHike(s) ? ahead(s, p, this.goal) : path?.[0] || this.goal
         const distance = Math.max(0.001, dist(p, to))
         x = (to.x - p.x) / distance
         y = (to.y - p.y) / distance
       }
     }
-    let speed = this.sticky > 0 ? 2.5 : (wide(s) ? 6.25 : 4.7) * (1 + 0.12 * buff(s, 2))
+    let speed =
+      this.sticky > 0
+        ? 2.5
+        : (wide(s) ? 6.25 : 4.7) * (1 + 0.12 * buff(s, 2) + (equipped(s, 'plume') ? 0.12 : 0))
     if (this.jump > 0) {
       x = this.flight.x
       y = this.flight.y
@@ -704,7 +739,8 @@ export class Game {
       p.dy = y / l
       this.mining = null
       const nx = p.x + (dt * x * speed) / Math.max(1, l)
-      if (isHike(s)) {
+      if (isRegion(s)) Object.assign(p, onLand(s, { x: nx, y: p.y + (dt * y * speed) / Math.max(1, l) }))
+      else if (isHike(s)) {
         Object.assign(p, constrain(s, { x: nx, y: p.y + (dt * y * speed) / Math.max(1, l) }))
       } else {
         p.x = clamp(nx, ...walkBounds(s))
@@ -717,9 +753,14 @@ export class Game {
       }
     }
     follow(this, dt)
+    if (isRegion(s) && this.buddy) Object.assign(this.buddy, onLand(s, this.buddy))
     if (this.mining) {
       const m = this.mining
-      m.t += dt * (s.hero?.role === 'maker' ? 4 / 3 : 1) * (s.skills[2] >= 1 ? 1.333 : 1)
+      m.t +=
+        dt *
+        (equipped(s, 'compass') ? 1.25 : 1) *
+        (s.hero?.role === 'maker' ? 4 / 3 : 1) *
+        (s.skills[2] >= 1 ? 1.333 : 1)
       if (m.t > 0.52) {
         m.t = 0
         m.n++

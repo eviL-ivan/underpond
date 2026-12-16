@@ -1,3 +1,4 @@
+import { seams, charms, charmPlans } from './loot.js'
 export const areas = ['Колокольная мельница', 'Затопленный архив', 'Дождевая звонница']
 export const rooms = [
   ['Камышовый причал', 'Медные жилы', 'Обратное колесо', 'Шлюз', 'Зал Улитки'],
@@ -7,6 +8,7 @@ export const rooms = [
 export const bosses = ['Улитка Звонка', 'Хранитель страниц', 'Пустой хор']
 export const creatures = ['Илистый прыгун', 'Стеклянная мошка', 'Чернильник', 'Моль', 'Тик', 'Певун']
 export const metals = ['copper', 'iron', 'moon']
+export const deposits = [...metals, ...Object.keys(seams)]
 export const tasks = [
   'Два пирога',
   'Подержи калитку',
@@ -17,6 +19,7 @@ export const tasks = [
 ]
 export const fishTypes = ['gudgeon', 'perch', 'koi', 'moonfish', 'lantern', 'seahorse', 'loach']
 export const labels = {
+  ...Object.fromEntries(Object.entries({ ...seams, ...charms }).map(([k, [name]]) => [k, name])),
   yard: 'Верфь',
   boat: 'Лодка',
   loach: 'Звёздный вьюн',
@@ -117,6 +120,7 @@ export const recipes = [
   ['mBar', { moon: 2 }, 2, 'Для лунных вещей и эстрады.'],
   ['kite', { mBar: 2 }, 2, 'Урон 8 каждые 0,6 с. Второй враг получает ещё 4.'],
   ['stars', { mBar: 2, reed: 2 }, 2, 'Защита 3. Эхо держится на секунду дольше.'],
+  ...charmPlans,
   ['choir', { mBar: 2 }, 2, 'Вместе с паромом и почтой соединяет оба пруда.'],
 ]
 export const questLines = [

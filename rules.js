@@ -1,3 +1,4 @@
+import { equipped, oreLevel, seams, isRegion } from './loot.js'
 import { fishTypes, recipes, armor, weapons, buildings, relics, metals, labels } from './content.js'
 export function fresh() {
   return {
@@ -34,7 +35,7 @@ export function fresh() {
 export const hp = (s) => 26 + s.level * 4
 export const need = (s) => 10 * (s.level + 1)
 export const points = (s) => s.level - 1 - s.skills.reduce((a, b) => a + b, 0)
-export const guard = (s) => armor.indexOf(s.wear) + 1
+export const guard = (s) => armor.indexOf(s.wear) + 1 + Number(equipped(s, 'aegis'))
 export const count = (s, id) => s.items[id] || 0
 export const owned = (s, id) => !!(s.built[id] || count(s, id))
 export const pick = (s) => (count(s, 'pick2') ? 2 : count(s, 'pick1') ? 1 : 0)
@@ -194,13 +195,14 @@ export function collect(s, o) {
     s.taken.push(o.key)
     return labels[id] + ' • Отнеси на причал'
   }
-  if (metals.indexOf(id) > pick(s)) return 'Нужна ' + labels['pick' + metals.indexOf(id)]
-  const ore = metals.includes(id),
-    n = ore ? (s.skills[2] >= 2 ? 4 : 3) : 2
+  const tier = oreLevel(id, metals)
+  if (tier > pick(s)) return 'Нужна ' + labels['pick' + tier]
+  const ore = tier >= 0,
+    n = ore ? (seams[id] ? 2 : 3) + Number(s.skills[2] >= 2) + Number(equipped(s, 'compass')) : 2
   s.items[id] = count(s, id) + n
   s.taken.push(o.key)
   if (ore && !s.known.includes(o.key)) {
-    award(s, 10)
+    award(s, seams[id] ? 3 : 10)
     s.known.push(o.key)
   }
   return labels[id] + '  +' + n
@@ -214,7 +216,7 @@ export function unlock(s, d) {
   return true
 }
 export function home(s) {
-  if (s.zone === 'dungeon' || s.zone === 'quarry') {
+  if (s.zone === 'dungeon' || s.zone === 'quarry' || isRegion(s)) {
     s.taken = []
     s.down = []
     s.bonus = true

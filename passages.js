@@ -1,3 +1,4 @@
+import { furnace, resourceWidth } from './treasures.js'
 import { destination, isWild } from './trails.js'
 // The same landmark represents a destination on the map, in the world and on arrival.
 const atlas = {
@@ -75,13 +76,15 @@ export function entranceSize(s, k) {
   if (atlas[k] >= 13 && atlas[k] <= 18) return 64
   if (k === 'post') return 37
   if (k === 'choir' || k === 'ferry') return 55
-  if (k === 'kiln') return 46
+  if (k === 'kiln') return 57
   if (k === 'door') return 25
   if (k === 'back' || k === 'boat') return 42
   if (k === 'exit' && s.room === 3) return 61
   return 53
 }
 export function onEntrance(s, o, x, y) {
+  if (resourceWidth(o.type))
+    return Math.abs(x - o.x) < 0.84 && y <= o.y && y > o.y - resourceWidth(o.type) * 0.041
   if (o.type === 'snail') return Math.abs(o.x - x) < 1.6 && y > o.y - 3.1 && y < o.y + 0.3
   if (entrance(s, o.type) < 0) return false
   const w = (entranceSize(s, o.type) * 1.21) / 24
@@ -155,6 +158,7 @@ function sprite(i) {
   return tile
 }
 export function drawEntrance(c, s, k, t, near, locked, calm) {
+  if (k === 'kiln' && furnace(c, entranceSize(s, k), t)) return true
   const i = entrance(s, k),
     img = sprite(i),
     w = entranceSize(s, k)

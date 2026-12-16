@@ -1,3 +1,4 @@
+import { isRegion } from './loot.js'
 import { hikes, hikeFrom, isHike, hikeObjects, hikeGoal, hikeAction, extent } from './hikes.js'
 // Coordinates are in tiles, backdrops in virtual pixels. The old centre and plot
 // grid stay put, including every building in existing saves.
@@ -26,26 +27,31 @@ export function destination(s, key) {
   const index = key === 'trailWest' ? 0 : key === 'trailEast' ? 1 : -1
   return paths[s.zone]?.[index]
 }
-export const wide = (s) => !!paths[s.zone] || s.zone === 'orchid'
+export const wide = (s) => isRegion(s) || !!paths[s.zone] || s.zone === 'orchid'
 export const vertical = (s) =>
-  isHike(s)
-    ? s.zone === 'stream'
-      ? [10 - hikes.stream.length, 10]
-      : [-2, 22]
-    : isWild(s)
-      ? [-7, 22]
-      : wide(s)
-        ? [-5, 17]
-        : [3, 17]
+  isRegion(s)
+    ? [-5, 24]
+    : isHike(s)
+      ? s.zone === 'stream'
+        ? [10 - hikes.stream.length, 10]
+        : [-2, 22]
+      : isWild(s)
+        ? [-7, 22]
+        : wide(s)
+          ? [-5, 17]
+          : [3, 17]
 export const scenery = (s) =>
-  isHike(s)
-    ? extent(s)
-    : isWild(s)
-      ? [-478, -396, 1532, 1150]
-      : wide(s)
-        ? [-378, -363, 1332, 978]
-        : [-36, -24, 648, 528]
+  isRegion(s)
+    ? [-360, -288, 1320, 1020]
+    : isHike(s)
+      ? extent(s)
+      : isWild(s)
+        ? [-478, -396, 1532, 1150]
+        : wide(s)
+          ? [-378, -363, 1332, 978]
+          : [-36, -24, 648, 528]
 export function horizontal(s) {
+  if (isRegion(s)) return [-10, 34]
   if (isHike(s)) return s.zone === 'fern' ? [12, 12 + hikes.fern.length] : [0, 24]
   if (isWild(s)) return [-14, 38]
   if (s.zone === 'glade') return [-10, 34]
@@ -115,7 +121,7 @@ const piece = (id, i) => id + ':' + i
 export const remaining = (s, id) => [0, 1, 2].filter((i) => !s.gates.includes(piece(id, i)))
 export const completeTrails = (s) => Object.keys(trips).every((id) => s.gates.includes(doneKey(id)))
 export function trailObjects(s, add) {
-  if (!wide(s)) return
+  if (!wide(s) || isRegion(s)) return
   if (isHike(s)) return hikeObjects(s, add, roadNames)
   if (hikeFrom(s))
     add('hike', s.zone === 'woods' ? 8.1 : 16.2, 15.7, s.zone === 'woods' ? 'На тропу' : 'К ручью')

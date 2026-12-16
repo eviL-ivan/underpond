@@ -1,3 +1,4 @@
+import { regions } from './loot.js'
 import { hikes } from './hikes.js'
 import { wildNames, trips, doneKey } from './trails.js'
 // Profile data stays optional so versions of the game before character creation still load.
@@ -124,6 +125,7 @@ export const routes = {
   ],
 }
 export const locations = {
+  ...Object.fromEntries(Object.entries(regions).map(([id, r]) => [id, [r.title, id]])),
   festival: ['Праздник первого дождя', 'village'],
   gate: ['Обратная сторона', 'mirror'],
   home: ['Лягушачий причал', 'dock'],

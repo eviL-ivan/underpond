@@ -1,3 +1,5 @@
+import { regions, isRegion, seams } from './loot.js'
+import { regionObjects, regionGoal } from './biomes.js'
 import { trailObjects } from './trails.js'
 import { heroObjects } from './hero.js'
 import { banks, district, villageObjects } from './village.js'
@@ -11,6 +13,7 @@ export const roomId = (s) => s.d + '-' + s.room
 export const title = (s) =>
   ({
     ...shores,
+    ...Object.fromEntries(Object.entries(regions).map(([id, r]) => [id, r.title])),
     meadow: district,
     arena: 'Арена отражений',
     festival: 'Праздник первого дождя',
@@ -28,6 +31,9 @@ export function objects(s) {
       a.push({ type, x, y, key, name, hidden })
   }
   heroObjects(s, add)
+  if (isRegion(s)) regionObjects(s, add)
+  if (s.zone === 'home') add('minecart', 4, 1, 'Рудные тропы')
+  if (s.zone === 'quarry') add('minecart', 5.3, 6.6, 'Рудные тропы')
   if (s.zone === 'meadow') villageObjects(s, add)
   if (s.zone === 'festival') add('meadow', 17.2, 8.3, 'Слобода')
   if (s.zone === 'home') {
@@ -146,6 +152,7 @@ export function objective(g) {
         ' зол. · Слобода',
       'board',
     )
+  if (isRegion(s)) return regionGoal(s, a, target)
   if (s.zone === 'arena') return [g.bossHint, g.boss]
   if (onShore(s)) return shoreGoal(s, target)
   if (s.zone === 'festival')
@@ -188,6 +195,7 @@ export function objective(g) {
       let missing = Object.entries(cost(s, s.pin)).find(([id, n]) => count(s, id) < n)
       if (!missing) return target('Сделай • ' + labels[s.pin], 'kiln')
       let k = missing[0]
+      if (seams[k]) return target(labels[k] + ' · ' + regions[seams[k][2]].short, 'minecart')
       return target(
         'Найди • ' + labels[k],
         a.find((o) => o.type === k)
