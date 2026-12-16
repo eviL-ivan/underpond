@@ -1,3 +1,4 @@
+import { hall, fit } from './arenas.js'
 import { beyond, prepareAbyss, abyssCall, abyssBattle, finishAbyss, canDescend } from './abyss.js'
 import { dockPoint, through } from './edges.js'
 import { makeRoom, isVenue, porch } from './rooms.js'
@@ -271,7 +272,7 @@ export class Game {
       )
     const side = !obj && through(this.s, { x, y }, x - this.p.x, y - this.p.y, this.objs)
     if (side) return this.towards(this.objs.find((o) => o.type === side))
-    if (terrain[this.s.zone]) return this.towards(obj || { x, y })
+    if (hall(this.s) || terrain[this.s.zone]) return this.towards(obj || { x, y })
     this.towards(
       obj ||
         (isHike(this.s)
@@ -299,6 +300,7 @@ export class Game {
     const [top, bottom] = vertical(this.view)
     const landing = { x: p.x + p.dx * 2, y: p.y + p.dy * 2 }
     if (
+      !hall(this.view) &&
       !terrain[this.view.zone] &&
       !through(this.view, landing, p.dx, p.dy, this.objs) &&
       !dockPoint(this.view, landing) &&
@@ -653,8 +655,7 @@ export class Game {
   strike(at, r, delay, kind = 0) {
     delay *= pacing(this.s).time
     this.hazards.push({
-      x: at.x,
-      y: at.y,
+      ...(hall(this.s) ? fit(hall(this.s), at) : { x: at.x, y: at.y }),
       r,
       kind,
       t: delay * (this.ui.opts.slow ? 2 : 1),
@@ -867,7 +868,9 @@ export class Game {
       if (this.inside) {
         p.x = clamp(nx, ...walkBounds(this.view))
         p.y = clamp(p.y + (dt * y * speed) / Math.max(1, l), ...vertical(this.view))
-      } else if (terrain[s.zone])
+      } else if (hall(s))
+        Object.assign(p, fit(hall(s), { x: nx, y: p.y + (dt * y * speed) / Math.max(1, l) }))
+      else if (terrain[s.zone])
         Object.assign(p, onLand(s, { x: nx, y: p.y + (dt * y * speed) / Math.max(1, l) }))
       else if (isHike(s)) {
         Object.assign(p, constrain(s, { x: nx, y: p.y + (dt * y * speed) / Math.max(1, l) }))
@@ -898,6 +901,7 @@ export class Game {
     }
     follow(this, dt)
     if (this.inside) return
+    if (hall(s) && this.buddy) Object.assign(this.buddy, fit(hall(s), this.buddy))
     if (terrain[s.zone] && this.buddy) Object.assign(this.buddy, onLand(s, this.buddy))
     if (this.mining) {
       const m = this.mining

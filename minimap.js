@@ -1,3 +1,4 @@
+import { hall, contour } from './arenas.js'
 import { roomBackdrop } from './rooms.js'
 import { docks } from './edges.js'
 import { title, objective, dist } from './world.js'
@@ -60,7 +61,7 @@ export function pins(g, filter = 0) {
     .sort((a, b) => b.active - a.active || a.d - b.d)
 }
 function bounds(s) {
-  if (isHike(s)) return scenery(s)
+  if (hall(s) || isHike(s)) return scenery(s)
   const [l, r] = wide(s) ? horizontal(s) : [1, 23]
   const [t, base] = vertical(s),
     b = docks[s.zone]?.[2] || base
@@ -100,6 +101,15 @@ function draw(canvas, g, img, list, full) {
     c.globalAlpha = 1
   }
   c.lineCap = c.lineJoin = 'round'
+  if (hall(s)) {
+    const chamber = hall(s)
+    contour(c, chamber, project)
+    c.fillStyle = chamber.colors[1] + '55'
+    c.fill()
+    c.strokeStyle = chamber.colors[2]
+    c.lineWidth = full ? 4 : 1.75
+    c.stroke()
+  }
   if (geo || isHike(s)) {
     c.beginPath()
     if (geo)

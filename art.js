@@ -1,3 +1,4 @@
+import { hall, paintHall } from './arenas.js'
 import { isVenue, drawDecor, roomBackdrop } from './rooms.js'
 import { depthQueue, stage } from './layers.js'
 import { shoreline } from './edges.js'
@@ -14,7 +15,7 @@ import { cameraFrame, scenery, wide, destination, trips } from './trails.js'
 import { labelOffset, visibility, approach } from './captions.js'
 import { skins, routes } from './hero.js'
 import { banks } from './village.js'
-import { blue, expedition } from './trials.js'
+import { blue, expedition, guardian } from './trials.js'
 import { entrance, entranceSize, drawEntrance } from './passages.js'
 import { lockExit, objective, clamp, dist, roomId } from './world.js'
 import { labels, metals, relics, npcs, buildings } from './content.js'
@@ -936,7 +937,7 @@ export function sceneFor(s) {
         orchid: 'meadow',
         beach: 'beach',
         nursery: 'nursery',
-        arena: 'arena',
+        arena: ['mill', 'arena', 'chorus', 'archive'][guardian(s)] || 'arena',
         dungeon: ['mill', 'archive', 'tower'][s.d],
       }[s.zone] || 'dock'
   if (!scenes[name]) {
@@ -1356,6 +1357,15 @@ export class Painter {
       1.14,
       Math.min(innerWidth / 263, innerHeight / 402),
     )
+    if (g.boss) {
+      const [, , w, h] = scenery(s)
+      factor = Math.max(
+        innerWidth / w,
+        innerHeight / h,
+        innerHeight / 545,
+        Math.min(innerWidth / 363, innerHeight / 440),
+      )
+    }
     if (g.inside)
       factor = Math.max(innerWidth / 648, innerHeight / 528, Math.min(innerWidth / 337, innerHeight / 442))
     let W = Math.round(innerWidth / factor),
@@ -1370,7 +1380,7 @@ export class Painter {
     c.imageSmoothingEnabled = false
     c.setTransform(zoom, 0, 0, zoom, 0, 0)
     const x = place ? place.x + 0.5 : p.x,
-      y = place ? place.y + 1 : p.y - (g.boss && innerHeight > 520 ? 1.55 : 0)
+      y = place ? place.y + 1 : g.boss ? p.y + clamp((g.boss.y - p.y) * 0.45 - 0.5, -3.85, 2.4) : p.y
     const dt = this.frameTime === undefined ? 0 : Math.max(0, t - this.frameTime)
     this.frameTime = t
     const resetCamera =
@@ -1409,53 +1419,16 @@ export class Painter {
       }
       c.imageSmoothingEnabled = false
     }
+    const chamber = hall(s)
+    if (chamber) paintHall(c, chamber, opts.calm ? 1 : t)
     if (s.zone === 'dungeon') {
       const hue = wingLight[s.d],
         clock = opts.calm ? 1 : t
-      if (s.room !== 1) {
-        const [left, y] = [
-          [8.4, 13],
-          [0, 0],
-          [5.3, 10],
-          [8.6, 6.6],
-          [5, 11],
-        ][s.room]
-        for (let x of [left, 24 - left]) stand(x * U, y * U, 1.15, () => landmark(s.d, clock, Math.floor(x)))
-      }
-      // Different landmarks for each room in the same wing.
-      if (s.room === 1) {
-        for (let [x, y] of [
-          [4, 10],
-          [6, 14],
-          [18, 6],
-          [19, 12],
-          [8, 5],
-          [16, 14],
-        ]) {
-          stand(x * U, y * U, 1.18, () => landmark(s.d, clock, x))
-        }
-      }
-      if (s.room === 2 || s.room === 4) {
-        c.globalAlpha = 0.52
-        for (let i = 0; i < 2; i++) ring(U * 12, U * 9.1, U * (s.room === 4 ? 5.8 : 4.7) + i * 4, hue, 1.5)
-        for (let k = 0; k < 12; k++) {
-          let a = (Math.PI * k) / 6,
-            r = U * (s.room === 4 ? 5.8 : 4.7)
-          const x = U * 12 + Math.cos(a) * r,
-            y = U * 9.1 + Math.sin(a) * r * 0.65
-          if (s.d === 0)
-            stand(x, y, 1, () => {
-              c.rotate(a)
-              box(-5, -3, 10, 6, hue)
-            })
-          else if (s.d === 1) {
-            box(x - 4, y - 4, 9, 9, hue)
-            box(x - 3, y - 3, 7, 7, ink)
-            box(x - 2, y - 2, 5, 1, hue)
-            box(x - 2, y, 4, 1, hue)
-          } else flower(x, y, hue)
-        }
-        c.globalAlpha = 1
+      // Set dressing stays beyond the actual edge and clear of combat targets.
+      for (const [j, v] of chamber.vertices.entries()) {
+        if (j % Math.ceil(chamber.vertices.length / 5)) continue
+        const a = Math.atan2(v.y - 10, v.x - 12)
+        stand(v.x * U + 48 * Math.cos(a), v.y * U + 48 * Math.sin(a), 1.05, () => landmark(s.d, clock, j))
       }
       if (s.room === 3) {
         const done = s.gates.includes(roomId(s))
@@ -1590,7 +1563,7 @@ export class Painter {
       }
     }
     if (!g.inside) {
-      shoreline(c, g, cx, cy, W, H, opts.calm ? 1 : t, queue)
+      if (!chamber) shoreline(c, g, cx, cy, W, H, opts.calm ? 1 : t, queue)
       stage(c, g, cx, cy, W, H, opts.calm ? 1 : t, queue)
       if (!isHike(s)) atmosphere(s, opts.calm ? 1 : t)
     }

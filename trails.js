@@ -1,3 +1,4 @@
+import { hall } from './arenas.js'
 import { isRegion } from './loot.js'
 import { hikes, hikeFrom, isHike, hikeObjects, hikeGoal, hikeAction, extent } from './hikes.js'
 // Coordinates are in tiles, backdrops in virtual pixels. The old centre and plot
@@ -44,7 +45,8 @@ export const vertical = (s) =>
             : wide(s)
               ? [-5, 17]
               : [3, 17]
-export const scenery = (s) =>
+export const scenery = (s) => hall(s)?.rect || outdoor(s)
+const outdoor = (s) =>
   s.zone === 'tokyo'
     ? [-295, -321, 1200, 936]
     : isRegion(s)

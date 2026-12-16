@@ -1,3 +1,4 @@
+import { hall, fit } from './arenas.js'
 import { onLand, terrain, routeTo } from './biomes.js'
 import { dockPoint } from './edges.js'
 import { seams } from './loot.js'
@@ -74,6 +75,7 @@ function clear(a, b, walls) {
   return true
 }
 function onMap(s, p) {
+  if (hall(s)) return dist(fit(hall(s), p), p) < 0.001
   if (terrain[s.zone]) return dist(onLand(s, p), p) < 0.001
   const [l, r] = walkBounds(s),
     [t, b] = vertical(s)
@@ -142,7 +144,7 @@ export function plan(s, from, target, objects) {
     ]
     return pads.find((p) => onMap(s, p) && !walls.some((m) => overlaps(p, m))) || v
   }
-  const dest = approach(terrain[s.zone] ? onLand(s, target) : target)
+  const dest = approach(hall(s) ? fit(hall(s), target) : terrain[s.zone] ? onLand(s, target) : target)
   const via = terrain[s.zone]
     ? routeTo(s, from, dest)
     : dockPoint(s, from) && from.y > 17 && !dockPoint(s, dest)

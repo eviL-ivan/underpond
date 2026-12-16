@@ -1,5 +1,5 @@
 import { beyond, abyssMenu, depths } from './abyss.js'
-import { cityMenu, shops } from './tokyo.js'
+import { cityMenu } from './tokyo.js'
 import { inventory, dressPreview } from './inventory.js'
 import { itemArt } from './treasures.js'
 import { regions, seams, isRegion, favors, prospect } from './loot.js'
