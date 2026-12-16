@@ -3,6 +3,8 @@ import { cityMenu } from './tokyo.js'
 import { inventory, dressPreview } from './inventory.js'
 import { itemArt } from './treasures.js'
 import { regions, seams, isRegion, favors, prospect } from './loot.js'
+import { concert } from './chime-ui.js'
+import { isCrystal } from './chimes.js'
 import { kiteChoices, flyKite } from './wind.js'
 import { destination, roadNames, trips, wandering } from './trails.js'
 import {
@@ -1335,6 +1337,9 @@ function persist(state) {
     )
 }
 const ui = {
+  chimeGame() {
+    concert(g, { menu, scroll, full, btn, sound, opts, close })
+  },
   launch() {
     menu('Письмо на ветру', () =>
       scroll(
@@ -1559,6 +1564,12 @@ function hudText(id, html) {
   }
 }
 function actionLabel(k) {
+  if (isCrystal(k)) return g.mining ? 'Добыча' : 'Добыть'
+  if (k === 'echoArch') return s.gates.includes('echoRide') ? 'Войти' : 'Ква'
+  if (k === 'echoCart') return 'Сесть'
+  if (k === 'skiff') return 'Плыть'
+  if (k === 'organ') return 'Играть'
+  if (k === 'sleepy') return 'Осмотр'
   if (k === 'klepa') return 'Говорить'
   if (k === 'balloon') return 'Лететь'
   if (k === 'launch') return 'Змей'
@@ -1640,6 +1651,7 @@ function refresh() {
     s.end +
     blue(s) +
     s.hero?.skin +
+    s.hero?.pack +
     s.hero?.role +
     JSON.stringify(s.hero?.face) +
     playerName(s)

@@ -1,3 +1,4 @@
+import { validMine } from './chimes.js'
 import { validCottage } from './cottage.js'
 import { validAbyss } from './abyss.js'
 import { validCharms, isRegion } from './loot.js'
@@ -57,6 +58,7 @@ export function valid(s) {
     return false
   if (
     !validCottage(s) ||
+    !validMine(s) ||
     !validAbyss(s) ||
     !validCharms(s) ||
     (s.zone === 'tokyo' && (!s.gates.includes('flew') || s.room !== 0 || s.d !== 0)) ||

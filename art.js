@@ -1,4 +1,4 @@
-import { sky, skyMargin, windSizes, windItem } from './wind-art.js'
+import { sticker, underground, cartTrack, sky, skyMargin, windSizes, windItem } from './wind-art.js'
 import { hall, paintHall } from './arenas.js'
 import { isVenue, drawDecor, roomBackdrop } from './rooms.js'
 import { depthQueue, stage } from './layers.js'
@@ -111,7 +111,7 @@ function frog(kind, phase, dir = 1, coat = '', weapon = '', hat = '', profile, m
   c.scale(1 + land * 0.13 - jump * 0.05, 1 - land * 0.16 + jump * 0.075)
   c.rotate((stride * 0.047 + reach * 0.12 + mine * 0.12) * (1 - jump))
   if (hero && hat === 'shroud') stamp(c, 'shroud', 39, 0, 3 + bob)
-  if (hero && profile) pack(profile.role, bob)
+  if (hero && profile) pack(profile, bob, phase, motion)
   // Flippers and belly.
   for (let side of [-1, 1]) {
     const x = side * (7 + stride * 2.4 + jump * 3)
@@ -983,6 +983,7 @@ export function sceneFor(s) {
         woods: 'woods',
         honey: 'honey',
         windvale: 'windvale',
+        chimes: 'chimes',
         reeds: 'reeds',
         orchid: 'meadow',
         beach: 'beach',
@@ -1585,7 +1586,7 @@ export class Painter {
         Math.min(innerWidth / 363, innerHeight / 440),
       )
     }
-    if (s.zone === 'windvale')
+    if (s.zone === 'windvale' || s.zone === 'chimes')
       factor = Math.max(innerWidth / 850, innerHeight / 720, Math.min(innerWidth / 354, innerHeight / 520))
     if (g.inside) {
       const [, , w, h] = scenery(s)
@@ -1817,11 +1818,13 @@ export class Painter {
         if (j % 9 === 0) oval(x, 2 + ((j * 73) % 421), 3 + ((time * 9 + j) % 7), 2, '#8bdfee5e')
       }
     }
+    if (s.zone === 'chimes') underground(c, cx, cy, W, H, opts.calm ? 1 : t, s)
+    if (s.zone === 'honey') cartTrack(c)
     if (s.zone === 'windvale') sky(c, cx, cy, W, H, opts.calm ? 1 : t, queue)
     if (!g.inside) {
       if (!chamber) shoreline(c, g, cx, cy, W, H, opts.calm ? 1 : t, queue)
       stage(c, g, cx, cy, W, H, opts.calm ? 1 : t, queue)
-      if (!isHike(s) && s.zone !== 'windvale') atmosphere(s, opts.calm ? 1 : t)
+      if (!isHike(s) && s.zone !== 'windvale' && s.zone !== 'chimes') atmosphere(s, opts.calm ? 1 : t)
     }
     const roam = wandering(g)
     const tracked =
@@ -1927,7 +1930,7 @@ export class Painter {
       this.map = s.zone
     }
     for (let o of g.objs) {
-      if (o.hidden || place?.id === o.type) continue
+      if (o.hidden || place?.id === o.type || (g.crossing?.toMine && o.type === 'echoCart')) continue
       if (o.x * U + cx < -130 || o.x * U + cx > W + 130 || o.y * U + cy < -90 || o.y * U + cy > H + 140) {
         this.labels.delete(o.key)
         continue
@@ -2128,7 +2131,8 @@ export class Painter {
         if (!opts.calm) c.translate(0, -Math.sin((g.jump / 0.32) * Math.PI) * 18)
         if (g.immune > 0 && Math.sin(t * 31) < 0) c.globalAlpha = 0.5
         if (blue(s) && g.bonus) ring(0, -2, 17, '#7bdcff', 2)
-        if (!opts.calm && g.crossing && g.crossing.role !== 'maker')
+        if (g.crossing?.toMine) c.translate(0, -11)
+        else if (!opts.calm && g.crossing && g.crossing.role !== 'maker')
           c.translate(
             0,
             -Math.abs(Math.sin(g.crossing.t * Math.PI * (g.crossing.role === 'scout' ? 2 : 5))) * 12,
@@ -2159,8 +2163,9 @@ export class Painter {
           tool || s.hand,
           s.hat,
           s.hero,
-          motion,
+          { ...motion, lit: s.gates.includes('chime:3') },
         )
+        if (g.crossing?.toMine) sticker(c, 4, 0, 15, 38)
       }),
     )
     queue.flush()
@@ -2442,7 +2447,59 @@ function drawNote(x, y) {
   box(x, y - 9, 2, 10, white)
   box(x, y - 9, 6, 3, gold)
 }
-function pack(role, bob) {
+function pack(profile, bob, t, motion) {
+  const role = profile.role
+  if (profile.pack && profile.pack !== 'base') {
+    c.save()
+    c.translate(-15, -6 + bob)
+    c.rotate(-0.08 + (motion.walk ? Math.sin(motion.step) * 0.12 : 0))
+    const honey = profile.pack === 'honey',
+      mail = profile.pack === 'mail'
+    const rim = honey ? '#9a4f28' : mail ? '#127282' : '#c35566'
+    const face = honey ? '#ffa72c' : mail ? '#38bbaa' : '#ff9da7'
+    const light = honey ? '#ffe87b' : mail ? '#8beac9' : '#ffe6ca'
+    if (honey) {
+      oval(-4, -9, 4, 4, ink)
+      oval(-4, -9, 3, 3, '#f8ffed')
+      oval(-7, -6, 4, 3, ink)
+      oval(-7, -6, 3, 2, '#bde3fc')
+    } else if (mail) {
+      box(-4, -13, 6, 9, ink)
+      box(-3, -12, 4, 7, '#ffeaba')
+    } else {
+      box(-3, -12, 4, 8, ink)
+      box(-2, -11, 2, 7, '#80e3ea')
+      oval(-1, -13, 2.5, 4, ink)
+      oval(-1, -13, 1.4, 3, '#fc985c')
+    }
+    box(-6, -7, 14, 13, ink)
+    box(-5, -8, 12, 15, ink)
+    box(-5, -6, 12, 11, rim)
+    box(-4, -7, 10, 9, face)
+    box(-3, -6, 9, 3, light)
+    box(-5, -2, 11, 1, ink)
+    if (honey) {
+      box(-5, 2, 11, 2, '#60352b')
+      const x = -2 + Math.round(Math.sin(t * 2) * 1.5)
+      oval(x, 2, 3, 3, ink)
+      oval(x, 2, 2, 2, gold)
+      box(x - 1, 1, 1, 1, white)
+      if (motion.lit)
+        for (const i of [1, 2]) {
+          const k = (i * 0.5 + t * 0.24) % 1
+          box(-10 + Math.cos(k * 10) * 3, 6 - k * 19, 1.8, 1.8, '#fff484')
+        }
+    } else if (mail) {
+      box(-5, -3, 9, 7, ink)
+      box(-4, -2, 7, 5, '#fff3bb')
+      box(-2, -1, 3, 3, '#e65d42')
+    } else {
+      oval(0, 0, 3.8, 3.8, '#fffbd9')
+      oval(0, 0, 2, 2, '#ffa33b')
+    }
+    c.restore()
+    return
+  }
   c.save()
   c.translate(-13, -7 + bob)
   if (role === 'scout') {

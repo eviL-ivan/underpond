@@ -1,0 +1,163 @@
+.trailEmblem {
+  display: inline-block;
+  width: 64px;
+  height: auto;
+  aspect-ratio: 1;
+  flex: none;
+  background: url('./assets/breeze.webp') no-repeat;
+  background-size: 400% 400%;
+}
+.mineBanner {
+  background:
+    linear-gradient(90deg, #2010362e, #21133286, #2010362e),
+    url('./assets/chimes.webp') 50% 24% / cover;
+  border: 3px solid #351f38;
+  border-radius: 14px;
+  padding: 7px;
+  display: flex;
+  justify-content: center;
+}
+.mineBanner .trailEmblem {
+  width: 88px;
+  filter: drop-shadow(0 3px 4px #321738);
+}
+#concert {
+  padding: 12px 8px;
+  border: 2px solid #36223b;
+  border-radius: 16px;
+  background:
+    linear-gradient(#12183199, #241333dd),
+    url('./assets/chimes.webp') center/cover;
+  color: #fff6cd;
+}
+#concert small {
+  color: #ffefb9;
+  text-align: center;
+  margin: 10px 0 0;
+}
+.chimeStatus {
+  text-align: center;
+  margin: 11px 0;
+  font-weight: 900;
+}
+.melody,
+.chimeKeys,
+.chimeOptions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.melody span {
+  display: grid;
+  place-items: center;
+  width: min(11vw, 42px);
+  aspect-ratio: 1;
+  border-radius: 9px;
+  font-size: clamp(16px, 5vw, 25px);
+  background: #1b1732;
+  border: 1px solid #847092;
+  color: var(--stone);
+}
+.melody .noteHit {
+  border: 2px solid #6affc8;
+  background: #114f51;
+}
+.melody .noteOn {
+  background: var(--stone);
+  color: #18263f;
+}
+#concert .chimeKeys button {
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 0;
+  background: #251c44;
+  font-size: clamp(11px, 3.8vw, 16px);
+  border: 2px solid var(--stone);
+  color: var(--stone);
+  opacity: 1;
+}
+#concert .chimeKeys .noteOn {
+  background: var(--stone);
+  color: #1b233e;
+  box-shadow: 0 0 14px var(--stone);
+}
+.chimeKeys i {
+  width: min(17vw, 80px);
+}
+.chimeOptions {
+  margin-top: 13px;
+}
+#concert .chimeOptions button {
+  font-size: 13px;
+  flex: 1;
+  padding: 4px;
+}
+@media (max-height: 515px) {
+  .chimeKeys i,
+  .mineBanner .trailEmblem {
+    width: 38px;
+  }
+}
+
+.packRow,
+.packTry {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 12px 0;
+  border-bottom: 2px dashed #d5ab67;
+}
+.packRow > div {
+  flex: 1;
+}
+.packRow strong {
+  overflow-wrap: anywhere;
+}
+.packRow button {
+  font-size: 13px;
+  padding: 6px;
+  min-height: 44px;
+}
+.packRow .trailEmblem,
+.packRow svg {
+  width: 53px;
+}
+.packRow svg {
+  height: 44px;
+  color: #427b64;
+}
+.packTry {
+  justify-content: center;
+  overflow: hidden;
+  padding: 7px;
+  background:
+    linear-gradient(90deg, #173e35af, #15413ef7),
+    url('./assets/windvale.webp') center/cover;
+  border-radius: 14px;
+  color: #fff4af;
+  border: 2px solid #193f37;
+}
+.packTry canvas {
+  max-width: 45%;
+  image-rendering: pixelated;
+}
+.panel .packTry small {
+  color: #fbf2da;
+}
+.mapView.verticalMap {
+  width: min(100%, 36dvh);
+  margin: auto;
+}
+#mini.verticalMap canvas {
+  width: clamp(54px, 16vw, 80px);
+}
+@media (max-height: 500px) {
+  .mapView.verticalMap {
+    width: min(90%, 57dvh);
+  }
+  #mini.verticalMap canvas {
+    width: 48px;
+  }
+}

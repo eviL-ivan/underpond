@@ -1,5 +1,5 @@
 import { regions } from './loot.js'
-import { hikes } from './hikes.js'
+import { hikes, mailCount } from './hikes.js'
 import { wildNames, trips, doneKey } from './trails.js'
 // Profile data stays optional so versions of the game before character creation still load.
 export const skins = [
@@ -170,6 +170,27 @@ export function cleanName(input) {
   return /[\p{L}\p{Nd}]/u.test(clipped) ? clipped.trim() : 'Пип'
 }
 const hasMode = (n) => [0, 1, 2].includes(n)
+export const packs = {
+  base: { name: 'Родной рюкзак', hint: 'Снаряжение героя', open: () => true },
+  mail: {
+    name: 'Почтальонский',
+    tile: 12,
+    hint: 'Доставь письмо Уле на одной из двух троп',
+    open: (s) => mailCount(s) > 0,
+  },
+  honey: {
+    name: 'Медовый',
+    tile: 13,
+    hint: 'Сыграй первую песню в Карманной шахте',
+    open: (s) => s.gates.includes('chime:1'),
+  },
+}
+export const canPack = (s, id) => typeof id === 'string' && Object.hasOwn(packs, id) && packs[id].open(s)
+export function wearPack(s, id) {
+  if (!s.hero || !canPack(s, id)) return false
+  s.hero.pack = id
+  return true
+}
 export function validHero(s) {
   const h = s.hero
   if (h === undefined) return true
@@ -187,6 +208,7 @@ export function validHero(s) {
     Object.hasOwn(roles, h.role) &&
     [0, 1, 2, 3].includes(h.skin) &&
     (h.face === undefined || validFace(s, h.face)) &&
+    (h.pack === undefined || canPack(s, h.pack)) &&
     hasMode(h.mode) &&
     ['', 'sun', 'name'].includes(h.mark) &&
     (h.lead === null || hasMode(h.lead)) &&

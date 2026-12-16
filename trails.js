@@ -7,6 +7,7 @@ import { hikes, hikeFrom, isHike, hikeObjects, hikeGoal, hikeAction, extent } fr
 // grid stay put, including every building in existing saves.
 export const wildNames = {
   windvale: 'Долина ветра',
+  chimes: 'Карманная шахта',
   fern: hikes.fern.name,
   stream: hikes.stream.name,
   woods: 'Фонарный лес',

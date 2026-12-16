@@ -30,6 +30,8 @@ export function windObjects(s, add) {
 }
 // Return by the matching landmark, including the first trip across the ridge.
 export function windArrival(zone, previous) {
+  if (zone === 'chimes') return at(461, 1250)
+  if (zone === 'honey' && previous === 'chimes') return { x: 16.5, y: 17.65 }
   if (zone === 'windvale') return previous === 'honey' ? at(1554, 406) : at(194, 382)
   if (previous === 'windvale') {
     if (zone === 'honey') return { x: 21, y: 18 }

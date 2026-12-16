@@ -1,3 +1,4 @@
+import { crystals } from './chimes.js'
 import { hall, contour } from './arenas.js'
 import { roomBackdrop } from './rooms.js'
 import { docks } from './edges.js'
@@ -11,6 +12,9 @@ import { regions } from './loot.js'
 const groups = ['Все', 'Пути', 'Жители', 'Добыча', 'Места']
 const colors = ['#ffc94b', '#78fded', '#ffadd6', '#c7f781', '#d6c3ff']
 const exits = [
+  'echoArch',
+  'echoCart',
+  'skiff',
   'balloon',
   'ridge',
   'leave',
@@ -49,7 +53,17 @@ const people = [
   'wagon',
   'chorister',
 ]
-const finds = [...deposits, 'rushes', 'reed', 'berry', 'stone', 'cache', 'pie', 'float']
+const finds = [
+  ...crystals.map((v) => v.id),
+  ...deposits,
+  'rushes',
+  'reed',
+  'berry',
+  'stone',
+  'cache',
+  'pie',
+  'float',
+]
 function group(s, k) {
   if (exits.includes(k) || destination(s, k)) return 1
   if (people.includes(k)) return 2
@@ -192,6 +206,7 @@ function draw(canvas, g, img, list, full) {
   return project
 }
 const shortNames = {
+  chimes: 'Шахта',
   home: 'Причал',
   festival: 'Праздник',
   tokyo: 'Квакокио',
@@ -220,6 +235,10 @@ export function updateMini(el, g, img) {
       (s.zone === 'dungeon' ? 'Зал ' + (s.room + 1) + '/5' : title(s))
   if (el.lastElementChild.textContent !== name) el.lastElementChild.textContent = name
   const list = pins(g)
+  const verticalMap = g.view.zone === 'chimes'
+  el.classList.toggle('verticalMap', verticalMap)
+  const h = verticalMap ? 243 : 118
+  if (el.firstElementChild.height !== h) el.firstElementChild.height = h
   draw(
     el.firstElementChild,
     g,
@@ -277,8 +296,12 @@ export function showMap(g, img, { menu, scroll, btn, row, close, toggleWalk }, f
           .join('') || '<p>Здесь таких меток пока нет.</p>'),
     ),
   )
-  const canvas = document.querySelector('.mapView canvas'),
-    project = draw(canvas, g, img, list, true)
+  const canvas = document.querySelector('.mapView canvas')
+  if (g.view.zone === 'chimes') {
+    canvas.parentElement.classList.add('verticalMap')
+    canvas.height = 862
+  }
+  const project = draw(canvas, g, img, list, true)
   canvas.onclick = (e) => {
     const rect = canvas.getBoundingClientRect()
     const nearest = list

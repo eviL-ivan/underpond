@@ -1,3 +1,4 @@
+import { mineAction, mineOpen, isCrystal, tuneCrystal, echoReady } from './chimes.js'
 import { windAction, windArrival } from './wind.js'
 import { live } from './residents.js'
 import { hall, fit } from './arenas.js'
@@ -197,6 +198,7 @@ export class Game {
   go(zone, d = 0, room = 0) {
     const s = this.s,
       previous = s.zone
+    if (zone === 'chimes' && (!mineOpen(s) || s.zone !== 'honey')) return
     if (zone === 'tokyo' || s.zone === 'tokyo') return
     if (beyond(s) && zone !== 'home' && zone !== 'chorus' && zone !== 'hush') return
     if (zone === 'chorus') {
@@ -364,6 +366,7 @@ export class Game {
       y: p.y,
       left: 6 + (equipped(s, 'sunpin') ? 2 : 0) + song + (s.skills[1] ? 2 : 0) + (s.wear === 'stars' ? 1 : 0),
     }
+    if (s.zone === 'honey' && echoReady(this) && this.ui.opts?.slow) this.echo.left = 20
     this.fx('pulse', p, 0.8, '#a4ffef')
     this.ui.sound('croak')
     this.scan = 5
@@ -467,7 +470,7 @@ export class Game {
       }
       if (isVenue(k)) return this.enterRoom(k)
     }
-    if (windAction(this, k)) return
+    if (mineAction(this, k) || windAction(this, k)) return
     const road = destination(s, k)
     if (road) return this.go(road)
     if (k === 'moonDoor') return this.go(s.zone === 'woods' ? 'orchid' : 'woods')
@@ -844,6 +847,7 @@ export class Game {
         this.crossing = null
         this.goal = null
         p.walk = false
+        if (trip.toMine) this.go('chimes')
       }
       return
     }
@@ -952,7 +956,8 @@ export class Game {
         this.fx('spark', m.o, 0.4)
         if (m.n === 3) {
           this.mining = null
-          this.gather(m.o)
+          if (isCrystal(m.o.type)) tuneCrystal(this, m.o)
+          else this.gather(m.o)
         }
       }
     }

@@ -1,3 +1,4 @@
+import { encore, songOrder } from './chimes.js'
 import { kite } from './wind.js'
 import { guests, scenes } from './cottage.js'
 import { bestDepth, beyond } from './abyss.js'
@@ -134,6 +135,12 @@ export function history(s) {
       text: guests[id].memory,
     })
   if (kite(s)) rows.push({ title: 'Змей · ' + kite(s).title, art: 'windvale', text: kite(s).note })
+  if (encore(s))
+    rows.push({
+      title: 'Песня из кармана',
+      art: 'chimes',
+      text: 'Под Медовкой не спят кристаллы. Я сыграл им три ноты, а они ответили голосом Капли. В ранце до сих пор звенит маленькое эхо.',
+    })
   return rows
 }
 const sun =
@@ -339,6 +346,17 @@ export function showJournal(
           ? '✓ Жемчужная корона'
           : 'Ракушечный пляж · ' + ['starA', 'starB', 'starC'].filter(has).length + '/3',
         s.zone === 'beach' ? link('crab') : bank && !has('crown') ? btn('К воде', trails) : '',
+      ) +
+      row(
+        'Карманная шахта',
+        s.gates.includes('echoRide')
+          ? 'Ноты · ' + songOrder(s).length + '/3 · Песни ' + encore(s) + '/3'
+          : 'В Медовке за аркой на юге слышен стук колёс.',
+        s.zone === 'honey'
+          ? link('echoCart')
+          : s.zone === 'chimes'
+            ? link(songOrder(s).length === 3 ? 'organ' : objective(g)[1]?.type)
+            : '',
       ) +
       row(
         'Друзья за чаем · ' + (s.cottage?.visits.length || 0) + '/4',

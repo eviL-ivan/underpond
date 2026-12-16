@@ -1,3 +1,4 @@
+import { crystals } from './chimes.js'
 import { hall, fit } from './arenas.js'
 import { onLand, terrain, routeTo } from './biomes.js'
 import { dockPoint } from './edges.js'
@@ -10,7 +11,7 @@ const footprints = new Map()
 function group(keys, w, back, front) {
   for (const key of keys) footprints.set(key, { w, back, front })
 }
-const mineable = ['stone', ...deposits]
+const mineable = ['stone', ...deposits, ...crystals.map((v) => v.id)]
 group(mineable, 0.74, 0.82, 0.25)
 group(['quarry', 'bridge', 'kiln', 'minecart', 'choir', 'ferry', 'nest', 'wagon'], 1.04, 0.94, 0.36)
 group(['cottage'], 1.52, 1.52, 0.41)

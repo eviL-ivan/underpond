@@ -36,7 +36,12 @@ test('All pins fit the map including both long trails and irregular streets', ()
     if (zone === 'tokyo') {
       Object.assign(g.p, { x: -1, y: 0 })
       g.fly()
+    } else if (zone === 'chimes') {
+      g.go('honey')
+      g.s.gates.push('echoRide')
+      g.go(zone)
     } else g.go(zone)
+    assert.equal(g.s.zone, zone)
     const project = projection(g.s, 208, 118)
     for (const { o } of pins(g)) {
       const [x, y] = project(o)

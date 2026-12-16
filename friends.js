@@ -1,8 +1,9 @@
 import { table } from './paws.js'
-import { petPreview } from './art.js'
+import { emblem } from './chime-ui.js'
+import { petPreview, previewHero } from './art.js'
 import { pets, activePet, ownsPet, choosePet } from './pets.js'
 import { mirror } from './hero-ui.js'
-import { playerName, restyle } from './hero.js'
+import { playerName, restyle, packs, wearPack } from './hero.js'
 import { blue } from './trials.js'
 import { hearts, outfits, bond, newSong, sing, positionBuddy } from './companion.js'
 import { objects } from './world.js'
@@ -108,12 +109,65 @@ export function openFriends(
       dress,
     )
   }
+  function bags() {
+    const worn = s.hero.pack || 'base'
+    menu('Рюкзаки', () =>
+      scroll(
+        '<div class="packTry"><canvas width="144" height="90" aria-label="Герой с рюкзаком"></canvas><div>' +
+          packs[worn].name +
+          '<small>Надето</small></div></div>' +
+          Object.entries(packs)
+            .map(([id, k]) => {
+              const ok = k.open(s)
+              return (
+                '<div class="packRow">' +
+                (k.tile ? emblem(k.tile) : icon('bag')) +
+                '<div><strong>' +
+                k.name +
+                '</strong><small>' +
+                (ok
+                  ? id === 'honey' && s.gates.includes('chime:3')
+                    ? 'Светящийся бубенчик'
+                    : k.hint
+                  : k.hint) +
+                '</small></div>' +
+                (ok
+                  ? btn(
+                      id === worn ? 'Надето' : 'Надеть',
+                      id === worn
+                        ? null
+                        : () => {
+                            if (wearPack(s, id)) {
+                              sound('lily1')
+                              g.save()
+                              bags()
+                            }
+                          },
+                      id === worn ? '' : 'sun',
+                    )
+                  : '') +
+                '</div>'
+              )
+            })
+            .join('') +
+          full('К герою', profile),
+      ),
+    )
+    const canvas = document.querySelector('.packTry canvas')
+    function render(ms) {
+      if (!canvas.isConnected) return
+      previewHero(canvas, s.hero, opts.calm ? 1 : ms / 1000, s.hat, blue(s), s.wear)
+      if (!opts.calm) requestAnimationFrame(render)
+    }
+    render(performance.now())
+  }
   function dress() {
     menu(
       'Гардероб',
       () =>
         scroll(
-          full('Сыграть с Шуршиком', playPaws) +
+          (s.hero ? full('Рюкзаки', bags, true) : '') +
+            full('Сыграть с Шуршиком', playPaws) +
             '<div class="wardrobe">' +
             outfits
               .map(([id, name, hint, open]) => {
@@ -152,6 +206,7 @@ export function openFriends(
         full('Питомцы' + (activePet(s) ? ' · ' + pets[activePet(s)].name : ''), petList, true) +
         (s.hero ? full('Мордочка · изменить внешность', customize) : '') +
         full('Гардероб', dress) +
+        (s.hero ? full('Рюкзаки', bags) : '') +
         full('Камень, ножницы, бумага', playPaws) +
         picture
       if (!b) {
