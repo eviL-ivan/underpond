@@ -1,3 +1,4 @@
+import { addDoors } from './rooms.js'
 import { beyond, halls, abyssObjects, abyssGoal } from './abyss.js'
 import { skyObjects, cityGoal } from './tokyo.js'
 import { regions, isRegion, seams } from './loot.js'
@@ -132,6 +133,7 @@ export function objects(s) {
     for (const bank of banks.slice(0, s.village?.land || 0))
       bank.goods.forEach((id, i) => add(id, bank.x, i ? 14.2 : 5.2, labels[id] + ' · ' + bank.name))
   }
+  addDoors(s, add)
   trailObjects(s, add)
   return a
 }
@@ -151,6 +153,8 @@ export function objective(g) {
   const s = g.s,
     a = g.objs.filter((o) => !o.hidden)
   const target = (txt, t) => [txt, a.find((o) => o.type === t)]
+  if (g.inside)
+    return g.inside.served ? target('Выйти на улицу', 'leave') : target('Подойти · ' + g.inside.host, 'host')
   if (s.zone === 'meadow')
     return target(
       (s.village.till ? 'Касса · ' + s.village.till : 'День ' + s.village.day) +

@@ -1,3 +1,4 @@
+import { porch } from './rooms.js'
 import { isRegion } from './loot.js'
 import { abyssSprites } from './abyss.js'
 import { landmarks } from './tokyo.js'
@@ -91,6 +92,13 @@ export function entranceSize(s, k) {
   return 53
 }
 export function onEntrance(s, o, x, y) {
+  if (o.sprite !== undefined || o.type === 'smithHouse' || porch[s.zone]?.some(([k]) => k === o.type))
+    return (
+      Math.abs(o.x - x) < (o.sprite !== undefined ? 1.25 : 1.9) &&
+      y > o.y - (o.sprite !== undefined ? 2.45 : 5) &&
+      y < o.y + 0.4
+    )
+  if (o.type === 'host') return Math.abs(o.x - x) < 0.9 && y < o.y && y > o.y - 1.6
   if (abyssSprites[o.type])
     return (
       Math.abs(o.x - x) < abyssSprites[o.type] / 45 && y > o.y - abyssSprites[o.type] / 24 && y < o.y + 0.3

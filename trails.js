@@ -29,19 +29,21 @@ export function destination(s, key) {
 }
 export const wide = (s) => isRegion(s) || s.zone === 'tokyo' || !!paths[s.zone] || s.zone === 'orchid'
 export const vertical = (s) =>
-  s.zone === 'tokyo'
-    ? [-5, 21]
-    : isRegion(s)
-      ? [-5, 24]
-      : isHike(s)
-        ? s.zone === 'stream'
-          ? [10 - hikes.stream.length, 10]
-          : [-2, 22]
-        : isWild(s)
-          ? [-7, 22]
-          : wide(s)
-            ? [-5, 17]
-            : [3, 17]
+  s.zone === 'indoors'
+    ? [8.4, 16.75]
+    : s.zone === 'tokyo'
+      ? [-5, 21]
+      : isRegion(s)
+        ? [-5, 24]
+        : isHike(s)
+          ? s.zone === 'stream'
+            ? [10 - hikes.stream.length, 10]
+            : [-2, 22]
+          : isWild(s)
+            ? [-7, 22]
+            : wide(s)
+              ? [-5, 17]
+              : [3, 17]
 export const scenery = (s) =>
   s.zone === 'tokyo'
     ? [-295, -321, 1200, 936]

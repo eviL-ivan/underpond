@@ -173,6 +173,7 @@ export function villageMenu(
     )
   }
   function locate(id) {
+    if (g.inside) g.leaveRoom()
     const o = g.objs.find((o) => o.type === id)
     close()
     g.focus = o

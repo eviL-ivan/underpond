@@ -1,3 +1,4 @@
+import { porch } from './rooms.js'
 import { vertical, destination, wide } from './trails.js'
 import { walkBounds } from './village.js'
 import { isHike, progress, hikes } from './hikes.js'
@@ -127,7 +128,13 @@ export function shoreline(c, g, cx, cy, W, H, t, queue) {
   const gates = g.objs.filter((o) => o.type === 'trailWest' || o.type === 'trailEast')
   const door = (x, y) => gates.some((o) => Math.abs(o.x - x) < 2 && openPath(s, o, y))
   const south = (x) => dock && Math.abs(x - dock[0]) < dock[1] + 0.3
-  edge([l, top], [r, top], 0, -1, (x) => id === 'glade' && x >= 27)
+  edge(
+    [l, top],
+    [r, top],
+    0,
+    -1,
+    (x) => (id === 'glade' && x >= 27) || porch[id]?.some(([, px]) => Math.abs(x - px) < 2.45),
+  )
   edge([l, bottom], [r, bottom], 0, 1, south)
   if (id !== 'meadow' || l === 2) edge([l, top], [l, bottom], -1, 0, door)
   if (id !== 'meadow' || r === 22) edge([r, top], [r, bottom], 1, 0, door)

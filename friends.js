@@ -26,7 +26,7 @@ export function openFriends(
     g.save()
     if (action === 'nest') {
       close()
-      return g.towards(g.objs.find((o) => o.type === 'nest'))
+      return walkTo('nest')
     }
     profile()
   }

@@ -23,6 +23,7 @@ import { villageMenu } from './district.js'
 import { expedition, blue, guardian, guides, tides, wardens, talent, tales } from './trials.js'
 import { afterStory } from './after.js'
 import { waterMenus } from './water.js'
+import { isVenue } from './rooms.js'
 import { atPier, canCast, biteWindow, points as fisherRep } from './guild.js'
 import { fishing, fishIcon } from './fishing.js'
 import { fishTypes } from './content.js'
@@ -223,7 +224,7 @@ function guild() {
 }
 let leaveLake
 function openLake() {
-  if (!playable() || !byWater(s)) return
+  if (!playable() || g.inside || !byWater(s)) return
   if (!atPier(g)) return toast('Подойди к удочке у воды')
   g.mining = null
   dismissNotice()
@@ -282,7 +283,11 @@ function dialog(lines, done = close) {
             ),
         ),
       {
-        story: name === 'Почтальонка Уля' ? 'ulya' : (trips[s.zone]?.keeper === name ? s.zone : who) || 'pip',
+        story:
+          name === 'Почтальонка Уля'
+            ? 'ulya'
+            : (trips[s.zone]?.keeper === name ? s.zone : g.inside?.host === name ? g.inside.kind : who) ||
+              'pip',
         fixed: true,
       },
     )
@@ -794,6 +799,7 @@ function order(k, id, buy, price) {
   )
 }
 function walkTo(id) {
+  if (g.inside && !g.objs.some((o) => o.type === id)) g.leaveRoom()
   const to = g.objs.find((o) => o.type === id)
   if (!to) return toast('Здесь пока никого нет')
   close()
@@ -1026,6 +1032,7 @@ function projects() {
   )
 }
 function locate(id) {
+  if (g.inside) g.leaveRoom()
   close()
   const o = g.objs.find((o) => o.type === id)
   if (!o) return
@@ -1036,6 +1043,7 @@ function locate(id) {
   toast(labels[id] + ' · ' + playerName(s) + ' идёт к постройке')
 }
 function startBuild(id) {
+  if (g.inside) g.leaveRoom()
   close()
   dismissNotice()
   g.focus = null
@@ -1200,9 +1208,10 @@ function pause() {
   menu('Привал', () =>
     scroll(
       '<p>' +
-        title(s) +
+        (g.inside?.name || title(s)) +
         '</p>' +
         full('Продолжить', close, true) +
+        (g.inside ? full('Выйти на улицу', () => g.leaveRoom()) : '') +
         full('Дневник', diary) +
         heroActions() +
         (s.zone === 'meadow'
@@ -1302,6 +1311,12 @@ function persist(state) {
     )
 }
 const ui = {
+  floor() {
+    close()
+    const name = g.inside?.name || title(s)
+    $('placeName').textContent = name
+    toast(name)
+  },
   choosePie,
   after,
   dialog,
@@ -1339,7 +1354,8 @@ function begin(data, selected = slot) {
   g = new Game(s, ui)
   warmMaps(s)
   g.save()
-  $('placeName').textContent = title(s)
+  $('placeName').textContent = g.inside?.name || title(s)
+  if (g.inside) return
   if (g.boss) enter()
   else if (!s.hero && !s.gates.includes('heroLater')) legacyIntro()
   else if (s.zone === 'festival' && s.hero && s.step === 1 && !s.hero.mark) choosePie()
@@ -1464,12 +1480,14 @@ function hudText(id, html) {
   }
 }
 function actionLabel(k) {
+  if (isVenue(k)) return 'Войти'
+  if (k === 'leave') return 'Выйти'
+  if (k === 'host') return 'Говорить'
+  if (k === 'feature' || k === 'detail') return 'Осмотр'
   if (g.mining) return 'Добыча'
   if (k?.startsWith('statue') && !g.target) return 'Ква'
   if (g.enemies.length) return 'Чары'
   if (!k) return 'К цели'
-  if (k === 'airport') return 'Лететь'
-  if (shops[k]) return 'Магазин'
   if (k === 'pilot' || k === 'surveyor') return 'Говорить'
   if (k === 'keepsake') return 'Изучить'
   if (k.startsWith('shortcut'))
@@ -1482,7 +1500,6 @@ function actionLabel(k) {
   if (k?.startsWith('letter')) return 'Забрать'
   if (k === 'snail') return 'Почта'
   if (k === 'shurik') return 'Играть'
-  if (k === 'shelter') return 'Питомцы'
   if (k === 'bead') return s.bead ? 'Бусинка' : 'Дружить'
   if ([...npcs, 'granny', 'angler', 'crab'].includes(k)) return 'Говорить'
   if (['rushes', 'pad', 'bell', 'book'].includes(k)) return 'Ква'
@@ -1510,7 +1527,7 @@ function refresh() {
   $('mini').hidden = !!placing
   if (!placing) updateMini($('mini'), g, sceneFor(s))
   for (const key of ['trailWest', 'trailEast']) {
-    const road = destination(s, key),
+    const road = destination(g.view, key),
       el = $(key)
     el.hidden = !road || !!placing
     if (road) {

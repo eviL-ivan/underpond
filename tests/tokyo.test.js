@@ -24,7 +24,12 @@ function walk(g, key) {
     g.tick(1 / 60, { x: 0, y: 0 })
     if (g.s.zone === 'tokyo') assert.ok(dist(onLand(g.s, g.p), g.p) < 1e-6)
   }
-  assert.ok(dist(g.p, o) < 1, key)
+  if (key !== 'pilot' && key !== 'host' && key !== 'leave') {
+    assert.equal(g.inside.id, key)
+    walk(g, 'host')
+    if (key !== 'airport') walk(g, 'leave')
+  }
+  if (key !== 'leave' && key !== 'airport') assert.ok(dist(g.p, o) < 1, key)
 }
 test('Tokyo requires boarding, the radio tour costs nothing, return flight works even broke', () => {
   const s = { ...fresh(), zone: 'home', coins: 0 }

@@ -1,0 +1,485 @@
+// Each entry occupies a single quadrant of the named sheet. The room key is
+// independent of plot coordinates so moving a shop cannot strand a visitor.
+const places = {}
+function room(sheet, cell, id, name, host, kind, hat, first, second, secret, service = id) {
+  places[id] = { id, sheet, cell, name, host, kind, hat, first, second, secret, service }
+}
+room(
+  'nooks',
+  0,
+  'anglerHut',
+  'Избушка Плюха',
+  'Дед Плюх',
+  'angler',
+  '',
+  9,
+  8,
+  'В аквариуме плавает один поплавок. Он дёргается в такт моему сердцу.',
+  'angler',
+)
+room(
+  'nooks',
+  1,
+  'tadHouse',
+  'Лавка Хвостика',
+  'Хвостик',
+  'tad',
+  '',
+  15,
+  7,
+  'Среди банок варенья стоит крошечная банка с надписью «Запах первого дождя».',
+  'tad',
+)
+room(
+  'nooks',
+  2,
+  'smithHouse',
+  'Кузница Осоки',
+  'Осока',
+  'smith',
+  '',
+  11,
+  6,
+  'На наковальне выцарапаны две маленькие короны. Одна из них перевёрнута.',
+  'smith',
+)
+room(
+  'nooks',
+  3,
+  'grannyHouse',
+  'Дом бабушки',
+  'Бабушка',
+  'granny',
+  '',
+  8,
+  13,
+  'В сахарнице два молочных зуба. Бабушка всегда говорила, что я потерял только один.',
+  'granny',
+)
+room(
+  'boulevard',
+  0,
+  'ramenBar',
+  'Лапшичная',
+  'Повар Сора',
+  'smith',
+  'straw',
+  4,
+  8,
+  'Вместо номера столика на палочках вырезана нота. Из кухни отвечают свистом.',
+)
+room(
+  'boulevard',
+  1,
+  'tech',
+  'Ток и Ква',
+  'Вольт',
+  'moss',
+  'goggles',
+  6,
+  11,
+  'Сквозь треск слышно, как кто-то называет по имени всех лягушат на причале.',
+)
+room(
+  'boulevard',
+  2,
+  'boutiqueSky',
+  'Сакура',
+  'Хана',
+  'dot',
+  'wreath',
+  5,
+  13,
+  'У этого шёлка две лицевые стороны. В одной отражается день, в другой — ночь.',
+)
+room(
+  'boulevard',
+  3,
+  'airport',
+  'Зал вылета',
+  'Стойка вылета',
+  'tad',
+  'captain',
+  6,
+  13,
+  'На табло на миг вспыхивает рейс в Зазеркалье. А потом снова только причал и Квакокио.',
+)
+room(
+  'hamlet',
+  0,
+  'tavern',
+  'Таверна',
+  'Хозяюшка Клюква',
+  'granny',
+  'berry',
+  4,
+  10,
+  'На подушке отпечаток крошечной короны. Кто же ночевал здесь вчера?',
+)
+room(
+  'hamlet',
+  1,
+  'boutique',
+  'Цветочная лавка',
+  'Витрина',
+  'dot',
+  'wreath',
+  5,
+  15,
+  'Кто-то аккуратно пришил к подкладке карман размером ровно с лягушонка.',
+)
+room(
+  'hamlet',
+  2,
+  'bakery',
+  'Пекарня',
+  'Булочка',
+  'smith',
+  'berry',
+  7,
+  8,
+  'Пирожки поднимаются, когда в печке поют. У самых пышных внутри спрятано эхо.',
+)
+room(
+  'hamlet',
+  3,
+  'observatory',
+  'Обсерватория',
+  'Звездочёт',
+  'moss',
+  'wizard',
+  12,
+  6,
+  'В окуляре вместо звёзд видно дно пруда. Под каждым камушком горит огонёк.',
+)
+room(
+  'hideaways',
+  0,
+  'garden',
+  'Оранжерея',
+  'Листик',
+  'dot',
+  'straw',
+  13,
+  15,
+  'Садовница привязала колокольчики к бутонам. По ночам здесь дают концерты.',
+)
+room(
+  'hideaways',
+  1,
+  'shelter',
+  'Дом друзей',
+  'Смотритель',
+  'tad',
+  'cone',
+  14,
+  10,
+  'В корзинке записка. «Если меня нет дома, я пошёл за тобой».',
+)
+room(
+  'hideaways',
+  2,
+  'nest',
+  'Домик Бусинки',
+  'Бусинка',
+  'bead',
+  '',
+  14,
+  9,
+  'В раковине тихо булькает. Бусинка прячет сюда самые красивые пузыри.',
+)
+room(
+  'hideaways',
+  3,
+  'skyTower',
+  'Студия над городом',
+  'Радиорубка',
+  'tad',
+  'goggles',
+  6,
+  12,
+  'В эфире слышен дождь. А над городом ни облачка.',
+)
+room(
+  'amber',
+  0,
+  'hive',
+  'Дом пасечницы',
+  'Ирис',
+  'dot',
+  'berry',
+  8,
+  13,
+  'Каждая капля янтаря в сотах гудит чуть иначе.',
+  'keeper',
+)
+room(
+  'amber',
+  1,
+  'letters',
+  'Почта Медовки',
+  'Конвертик',
+  'smith',
+  'captain',
+  6,
+  13,
+  'В ящике письмо от завтрашнего меня. Бумага ещё тёплая.',
+  { line: 'Письма в Зазеркалье я складываю адресом внутрь. Иначе они всё время возвращаются!' },
+)
+room(
+  'amber',
+  2,
+  'apples',
+  'Яблочный пресс',
+  'Сладкоежка',
+  'moss',
+  'straw',
+  15,
+  8,
+  'Яблоки в этой корзине умудрились созреть с одной стороны.',
+  { line: 'Слышишь, как скрипит пресс? Если под него подпевать, сок становится слаще.' },
+)
+room(
+  'amber',
+  3,
+  'studio',
+  'Осенняя мастерская',
+  'Кисточка',
+  'granny',
+  'wreath',
+  13,
+  5,
+  'На всех холстах нарисован один пруд. Только в одном из них отражаюсь я.',
+  { line: 'Я пишу портреты с закрытыми глазами. Так виднее, о ком ты скучаешь.' },
+)
+room(
+  'rushlight',
+  0,
+  'loom',
+  'Дом ткачихи',
+  'Иголка',
+  'granny',
+  'berry',
+  5,
+  14,
+  'Из-под станка торчит нитка. Она тянется до самого берега.',
+  { line: 'Когда мои утята плывут друг за другом, на воде остаётся узор. По нему и тку.' },
+)
+room(
+  'rushlight',
+  1,
+  'lantern',
+  'Фонарная',
+  'Тина',
+  'tad',
+  'straw',
+  13,
+  9,
+  'Вместо свечек в лампах спят светлячки.',
+  'keeper',
+)
+room(
+  'rushlight',
+  2,
+  'chart',
+  'Каютка картографа',
+  'Румб',
+  'smith',
+  'captain',
+  12,
+  9,
+  'На старой карте есть тропинка под водой. Она начинается под моим домом.',
+  { line: 'Отсюда на восток — Медовка. А по Серебряному ручью доберёшься до самого моря.' },
+)
+room(
+  'rushlight',
+  3,
+  'conservatory',
+  'Школа хора',
+  'Трель',
+  'dot',
+  'wreath',
+  6,
+  8,
+  'На полях нотной тетради два головастика играют в догонялки.',
+  { line: 'Пока все поют, я слушаю паузы. Вчера в одной из них кто-то крикнул «ау»!' },
+)
+room(
+  'burrows',
+  0,
+  'ranger',
+  'Лесная сторожка',
+  'Лютик',
+  'moss',
+  'wizard',
+  12,
+  13,
+  'Листья в гербарии дрожат в такт крыльям Сони.',
+  'keeper',
+)
+room(
+  'burrows',
+  1,
+  'twins',
+  'Наша комната',
+  'Капля',
+  'dot',
+  '',
+  10,
+  14,
+  'На спинке кровати зарубки. Мы с Каплей выросли ровно на один и тот же листик.',
+  'dot',
+)
+room(
+  'burrows',
+  2,
+  'glasshouse',
+  'Лунная оранжерея',
+  'Гнездо Искрика',
+  'moss',
+  'wreath',
+  14,
+  13,
+  'Сквозь потолок светит совсем другая луна.',
+)
+room(
+  'burrows',
+  3,
+  'choir',
+  'Зал хора',
+  'Мох',
+  'moss',
+  '',
+  6,
+  8,
+  'Имена на афише написаны парами. В самом низу вижу своё.',
+)
+export const isVenue = (k) => Object.hasOwn(places, k)
+export const porch = {
+  home: [
+    ['grannyHouse', -6.5, -4.55],
+    ['tadHouse', 31.7, -4.55],
+  ],
+  festival: [
+    ['grannyHouse', -7.5, -4.3],
+    ['twins', 31.6, -4.3],
+  ],
+  glade: [['anglerHut', 30.45, -3.68]],
+  woods: [['ranger', 14, -6.5]],
+  honey: [
+    ['hive', -9.4, -6.35],
+    ['letters', 4.6, -6.35],
+    ['apples', 20, -6.35],
+    ['studio', 35, -6.35],
+  ],
+  reeds: [
+    ['loom', -7, -6.45],
+    ['lantern', 14, -6.45],
+    ['chart', 21.5, -6.45],
+    ['conservatory', 34, -6.45],
+  ],
+}
+export function addDoors(s, add) {
+  for (const [id, x, y] of porch[s.zone] || []) add(id, x, y, places[id].name)
+  if (s.zone === 'home' && s.kills) add('smithHouse', 26.6, 0.35, places.smithHouse.name)
+}
+const furniture = [
+  '',
+  '',
+  '',
+  '',
+  'Лапша',
+  'Шёлк',
+  'Радио',
+  'Выпечка',
+  'Чаепитие',
+  'Аквариум',
+  'Кровать',
+  'Верстак',
+  'Телескоп',
+  'Папоротник',
+  'Гнёздышко',
+  'Корзины',
+]
+export function makeRoom(id) {
+  const def = places[id]
+  const { cell, first, second, host } = def
+  const objects = []
+  function item(type, name, x, y, data = {}) {
+    objects.push({ type, key: id + '/' + type, x, y, name, ...data })
+  }
+  const side = cell % 2 ? 1 : -1
+  item('host', host, 12 + side * 0.7, 9.45, { kind: def.kind, hat: def.hat })
+  function prop(type, sprite, x, y) {
+    item(type, furniture[sprite], x, y, { sprite, base: { w: 1.04, back: 1.02, front: 0.26 } })
+  }
+  prop('feature', first, 12 + side * 4, cell < 2 ? 11.2 : 13.6)
+  prop('detail', second, 12 - side * 4.4, cell % 2 ? 13.5 : 10.6)
+  item('leave', 'На улицу', 12, 16.65)
+  const tip = {
+    6: 'У приёмника на шкале две одинаковые частоты. На второй слышен мой голос.',
+    7: 'Всё ещё горячие. Надо спросить, когда будет следующая партия.',
+    8: 'Под блюдцем спрятан засушенный лист кувшинки.',
+    9: 'Рыбки собираются в стайку, стоит только поднести лапку к стеклу.',
+    10: 'Так и тянет свернуться калачиком и проспать до дождя.',
+    11: 'Здесь даже молотки лежат по росту.',
+    12: 'Кажется, с другого берега кто-то тоже смотрит в трубу.',
+    13: 'На нижнем листе спит крошечная улитка. Тише!',
+    14: 'Кто-то выложил из пёрышек сердечко.',
+    15: 'На самой крупной ягоде отпечатались крошечные зубки.',
+  }[second]
+  return { ...def, objects, tip, line: def.service.line }
+}
+const pictures = {}
+function image(id) {
+  if (!pictures[id] && typeof Image !== 'undefined') {
+    const im = (pictures[id] = new Image())
+    im.src = './assets/' + id + '.webp'
+  }
+  return pictures[id]
+}
+export function roomBackdrop(c, room, x, y, w, h) {
+  const im = image(room.sheet)
+  if (im?.naturalWidth) {
+    const n = im.naturalWidth / 2
+    c.drawImage(im, (room.cell % 2) * n + 3, Math.floor(room.cell / 2) * n + 3, n - 6, n - 6, x, y, w, h)
+  } else {
+    c.fillStyle = '#653d36'
+    c.fillRect(x, y, w, h)
+  }
+}
+const mats = new Set(
+  Object.values(porch)
+    .flat()
+    .map(([id]) => id),
+)
+export function drawDecor(c, o, t) {
+  const id = o.type
+  if (id === 'leave' || mats.has(id)) {
+    const leave = id === 'leave'
+    c.save()
+    c.fillStyle = '#4b2531'
+    c.beginPath()
+    c.roundRect(-22, -7, 44, 16, 5)
+    c.fill()
+    c.fillStyle = leave ? '#378d8a' : '#ae5538'
+    c.fillRect(-20, -5, 40, 12)
+    c.fillStyle = '#ffcd75'
+    for (const x of [-18, 16]) c.fillRect(x, -5, 2, 12)
+    c.translate(0, Math.sin(t * 3) * 1.4)
+    if (leave) c.scale(1, -1)
+    c.fillStyle = '#fff4ae'
+    for (let i = 0; i < 4; i++) c.fillRect(-2 - i * 2, -4 + i * 2, 4 + i * 4, 2)
+    c.restore()
+    return true
+  }
+  const i = id === 'smithHouse' ? 2 : o.sprite
+  if (i === undefined) return false
+  const im = image('furnishings')
+  if (im?.naturalWidth) {
+    const n = im.naturalWidth / 4,
+      w = id === 'smithHouse' ? 72 : 54
+    c.drawImage(im, (i % 4) * n + 5, Math.floor(i / 4) * n + 10, n - 10, n - 16, -w / 2, -w, w, w)
+  }
+  return true
+}

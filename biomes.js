@@ -1,3 +1,4 @@
+import { porch } from './rooms.js'
 import { scenery } from './trails.js'
 import { regions, seams } from './loot.js'
 import { labels } from './content.js'
@@ -246,6 +247,14 @@ export const terrain = {
   },
 }
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
+// Join each doorstep to its nearest branch, using the same vertices as movement.
+for (const [id, anchors] of Object.entries({ honey: [7, 8, 10, 11], reeds: [6, 7, 9, 10] })) {
+  const geo = terrain[id]
+  porch[id].forEach(([, x, y], i) => {
+    geo.links.push([anchors[i], geo.points.length])
+    geo.points.push([x, y])
+  })
+}
 for (const geo of Object.values(terrain)) {
   geo.nodes = geo.points.map(([x, y]) => ({ x, y }))
   if (geo.plaza) {
@@ -458,6 +467,14 @@ export function drawTerrain(c, s, t, bg) {
         }
       }
       ctx.restore()
+    }
+    if (village) {
+      const blend = ctx.createLinearGradient(0, -242, 0, -153)
+      blend.addColorStop(0, '#000')
+      blend.addColorStop(1, '#0000')
+      ctx.globalCompositeOperation = 'destination-out'
+      ctx.fillStyle = blend
+      ctx.fillRect(x0, y0, width, height)
     }
     layer = { id: s.zone, canvas, ready: !!bg.naturalWidth }
   }

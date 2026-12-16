@@ -12,6 +12,7 @@ function group(keys, w, back, front) {
 }
 group(['stone', ...metals, ...Object.keys(seams)], 0.74, 0.82, 0.25)
 group(['quarry', 'bridge', 'kiln', 'minecart', 'choir', 'ferry', 'nest', 'wagon'], 1.04, 0.94, 0.36)
+group(['temple', 'smithHouse'], 1.3, 1.5, 0.4)
 group(['post'], 0.59, 0.7, 0.23)
 group(
   [

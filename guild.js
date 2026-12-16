@@ -52,6 +52,7 @@ export function biteWindow(s, now = Date.now(), zone = s.zone) {
   return { wait, remaining: wait ? 0 : limit(s) - used }
 }
 export function atPier(game) {
+  if (game.inside) return false
   if (dockPoint(game.s, game.p)) return true
   return game.objs.some((o) => o.type === 'fishing' && Math.hypot(game.p.x - o.x, game.p.y - o.y) < 1.76)
 }

@@ -1,5 +1,6 @@
 import { beyond, prepareAbyss, abyssCall, abyssBattle, finishAbyss, canDescend } from './abyss.js'
 import { dockPoint, through } from './edges.js'
+import { makeRoom, isVenue, porch } from './rooms.js'
 import { plan, slide } from './navigation.js'
 import { onLand, terrain } from './biomes.js'
 import { equipped, oreLevel, isRegion, regions } from './loot.js'
@@ -34,7 +35,49 @@ export class Game {
   ping(txt, pos = this.p, col = '#ffe98c') {
     this.fx('text', pos, 1.3, col, txt)
   }
+  get objs() {
+    return this.inside?.objects ?? this.exterior
+  }
+  set objs(list) {
+    this.exterior = list
+  }
+  get view() {
+    return this.inside?.view ?? this.s
+  }
+  changeFloor(x, y, dy) {
+    this.p = { x, y, dx: 0, dy }
+    this.buddy = positionBuddy(this)
+    this.jump = 0
+    this.goal = this.mining = this.echo = this.focus = this.flight = null
+    this.effects = []
+  }
+  enterRoom(id, restoring = false) {
+    if (this.inside || !isVenue(id) || !this.exterior.some((o) => o.type === id)) return false
+    this.inside = makeRoom(id)
+    this.inside.view = { zone: 'indoors' }
+    this.s.indoor = id
+    this.changeFloor(12, 13, -1)
+    if (!restoring) {
+      this.ui.sound('lily1')
+      this.save()
+      this.ui.floor?.()
+    }
+    return true
+  }
+  leaveRoom() {
+    if (!this.inside) return
+    const o = this.exterior.find((o) => o.type === this.inside.id)
+    this.inside = null
+    delete this.s.indoor
+    if (o) {
+      const step = plan(this.s, o, { x: o.x, y: o.y + 0.96 }, this.objs)
+      this.changeFloor(step.x, step.y, 1)
+    } else this.load()
+    this.save()
+    this.ui.floor?.()
+  }
   load() {
+    this.inside = null
     const s = this.s,
       d = s.d,
       r = s.room
@@ -72,6 +115,7 @@ export class Game {
     this.bonus = false
     this.hazards = []
     this.flight = null
+    if (s.indoor && !this.enterRoom(s.indoor, true)) delete s.indoor
     if (beyond(s)) prepareAbyss(this)
     if (s.zone === 'arena') prepare(this)
     if (s.zone === 'dungeon') {
@@ -113,13 +157,14 @@ export class Game {
   }
   fly() {
     const s = this.s,
-      terminal = this.objs.find((o) => o.type === 'airport')
-    if (!terminal || dist(this.p, terminal) > 1.8) return false
+      terminal = this.exterior.find((o) => o.type === 'airport')
+    if (!terminal || (this.inside ? this.inside.id !== 'airport' : dist(this.p, terminal) > 1.8)) return false
     if (s.zone === 'home') {
       if (!s.gates.includes('flew')) s.gates.push('flew')
       Object.assign(s, { zone: 'tokyo', d: 0, room: 0 })
     } else if (s.zone === 'tokyo') home(s)
     else return false
+    delete s.indoor
     this.load()
     if (s.zone === 'home') Object.assign(this.p, { x: 0, y: 2 })
     this.save()
@@ -179,6 +224,7 @@ export class Game {
       if (room === 4 || zone === 'arena' || beyond(s)) s.hp = hp(s)
       else if (zone === 'dungeon' && s.hero?.mode === 0) s.hp = Math.min(hp(s), s.hp + 6)
     }
+    delete s.indoor
     if (zone === 'dungeon' && !s.seen.includes(roomId(s))) s.seen.push(roomId(s))
     this.load()
     this.save()
@@ -195,12 +241,12 @@ export class Game {
   }
   towards(o) {
     if (!o) return
-    this.goal = plan(this.s, this.p, o, this.objs)
+    this.goal = plan(this.view, this.p, o, this.objs)
   }
   tap(x, y) {
     if (this.crossing) return
     const obj = this.objs
-      .filter((o) => !o.hidden && (Math.hypot(o.x - x, o.y - y) < 1.07 || onEntrance(this.s, o, x, y)))
+      .filter((o) => !o.hidden && (Math.hypot(o.x - x, o.y - y) < 1.07 || onEntrance(this.view, o, x, y)))
       .sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0]
     const enemy = this.enemies.find((e) => Math.hypot(e.x - x, e.y - y) < 1.3)
     if (enemy && dist(enemy, this.p) < 5.5) {
@@ -219,6 +265,10 @@ export class Game {
       Math.hypot(x - this.buddy.x, y - this.buddy.y + 0.4) < 0.75
     )
       return this.ui.visit(this.buddy.id === 'bead' ? 'bead' : 'shelter')
+    if (this.inside)
+      return this.towards(
+        obj || { x: clamp(x, ...walkBounds(this.view)), y: clamp(y, ...vertical(this.view)) },
+      )
     const side = !obj && through(this.s, { x, y }, x - this.p.x, y - this.p.y, this.objs)
     if (side) return this.towards(this.objs.find((o) => o.type === side))
     if (terrain[this.s.zone]) return this.towards(obj || { x, y })
@@ -245,13 +295,13 @@ export class Game {
     const bounce = this.s.hero?.role === 'scout' && this.jump > 0 && this.jump < 0.27 && !this.rebound
     if (!bounce && (this.hopcd > 0 || this.jump > 0)) return
     const p = this.p
-    const [left, right] = walkBounds(this.s)
-    const [top, bottom] = vertical(this.s)
+    const [left, right] = walkBounds(this.view)
+    const [top, bottom] = vertical(this.view)
     const landing = { x: p.x + p.dx * 2, y: p.y + p.dy * 2 }
     if (
-      !terrain[this.s.zone] &&
-      !through(this.s, landing, p.dx, p.dy, this.objs) &&
-      !dockPoint(this.s, landing) &&
+      !terrain[this.view.zone] &&
+      !through(this.view, landing, p.dx, p.dy, this.objs) &&
+      !dockPoint(this.view, landing) &&
       (p.x + p.dx * 2 < left || p.x + p.dx * 2 > right || p.y + p.dy * 2 < top || p.y + p.dy * 2 > bottom)
     )
       return
@@ -298,6 +348,10 @@ export class Game {
     if (song) {
       this.fx('music', p, 1.3)
       if (this.nearest?.type.startsWith('shortcut')) this.cross(this.nearest)
+    }
+    if (this.inside) {
+      this.fx('heart', this.objs[0], 1.2)
+      return
     }
     if (shakeRushes(this)) this.objs = objects(s)
     for (let o of this.objs) if (o.hidden && dist(p, o) <= rad) o.hidden = false
@@ -367,9 +421,25 @@ export class Game {
     }
     this.ui.sound(s.hero.role === 'maker' ? 'mine' : s.hero.role === 'singer' ? 'lily0' : 'hop')
   }
-  interact(o) {
+  interact(o, serving = false) {
     const s = this.s,
       k = o.type
+    if (!serving) {
+      if (this.inside) {
+        const room = this.inside
+        if (k === 'leave') return this.leaveRoom()
+        if (k === 'feature' || k === 'detail') {
+          this.fx(k === 'detail' ? 'music' : 'spark', o, 0.9)
+          this.ui.sound(k === 'detail' ? 'lily2' : 'lily0')
+          return this.ui.dialog([['Пип', k === 'feature' ? room.secret : room.tip]])
+        }
+        if (k !== 'host') return
+        room.served = true
+        if (room.line) return this.ui.dialog([[room.host, room.line]])
+        return this.interact({ type: room.service }, true)
+      }
+      if (isVenue(k)) return this.enterRoom(k)
+    }
     const road = destination(s, k)
     if (road) return this.go(road)
     if (k === 'moonDoor') return this.go(s.zone === 'woods' ? 'orchid' : 'woods')
@@ -765,7 +835,7 @@ export class Game {
     let speed =
       this.sticky > 0
         ? 2.5
-        : (wide(s) ? 6.25 : 4.7) * (1 + 0.12 * buff(s, 2) + (equipped(s, 'plume') ? 0.12 : 0))
+        : (wide(this.view) ? 6.25 : 4.7) * (1 + 0.12 * buff(s, 2) + (equipped(s, 'plume') ? 0.12 : 0))
     if (this.jump > 0) {
       x = this.flight.x
       y = this.flight.y
@@ -794,7 +864,11 @@ export class Game {
       p.dy = y / l
       this.mining = null
       const nx = p.x + (dt * x * speed) / Math.max(1, l)
-      if (terrain[s.zone]) Object.assign(p, onLand(s, { x: nx, y: p.y + (dt * y * speed) / Math.max(1, l) }))
+      if (this.inside) {
+        p.x = clamp(nx, ...walkBounds(this.view))
+        p.y = clamp(p.y + (dt * y * speed) / Math.max(1, l), ...vertical(this.view))
+      } else if (terrain[s.zone])
+        Object.assign(p, onLand(s, { x: nx, y: p.y + (dt * y * speed) / Math.max(1, l) }))
       else if (isHike(s)) {
         Object.assign(p, constrain(s, { x: nx, y: p.y + (dt * y * speed) / Math.max(1, l) }))
       } else {
@@ -809,7 +883,12 @@ export class Game {
       }
       slide(p, { x: wasX, y: wasY }, this.objs)
       if (!this.goal) {
-        const edge = through(s, p, x, y, this.objs)
+        if (this.inside && p.y >= 16.6 && Math.abs(p.x - 12) < 1.25 && y > 0) return this.leaveRoom()
+        if (!this.inside && y < -0.3) {
+          const entry = porch[s.zone]?.find(([, px, py]) => Math.abs(p.x - px) < 1.38 && p.y <= py + 0.12)
+          if (entry) return this.enterRoom(entry[0])
+        }
+        const edge = through(this.view, p, x, y, this.objs)
         if (edge) return this.go(destination(s, edge))
       }
       if (Math.hypot(wasX - p.x, wasY - p.y) < 0.0001) {
@@ -818,6 +897,7 @@ export class Game {
       }
     }
     follow(this, dt)
+    if (this.inside) return
     if (terrain[s.zone] && this.buddy) Object.assign(this.buddy, onLand(s, this.buddy))
     if (this.mining) {
       const m = this.mining

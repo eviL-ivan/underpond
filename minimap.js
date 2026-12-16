@@ -1,3 +1,4 @@
+import { roomBackdrop } from './rooms.js'
 import { docks } from './edges.js'
 import { title, objective, dist } from './world.js'
 import { scenery, destination, horizontal, vertical, wide } from './trails.js'
@@ -9,6 +10,7 @@ import { regions } from './loot.js'
 const groups = ['Все', 'Пути', 'Жители', 'Добыча', 'Места']
 const colors = ['#ffc94b', '#78fded', '#ffadd6', '#c7f781', '#d6c3ff']
 const exits = [
+  'leave',
   'airport',
   'bridge',
   'minecart',
@@ -27,6 +29,7 @@ const exits = [
   'ferry',
 ]
 const people = [
+  'host',
   ...npcs,
   'granny',
   'pilot',
@@ -81,18 +84,19 @@ export function navigate(g, o) {
 function draw(canvas, g, img, list, full) {
   const c = canvas.getContext('2d'),
     { width: w, height: h } = canvas,
-    s = g.s,
+    s = g.view || g.s,
     project = projection(s, w, h)
   const size = full ? 11 : 5,
     geo = terrain[s.zone]
   c.fillStyle = '#153e43'
   c.fillRect(0, 0, w, h)
-  if (img?.naturalWidth) {
+  if (g.inside || img?.naturalWidth) {
     c.globalAlpha = full ? 0.57 : 0.47
     const [x, y, width, height] = scenery(s)
     const [l, t] = project({ x: x / 24, y: y / 24 }),
       [r, b] = project({ x: (x + width) / 24, y: (y + height) / 24 })
-    c.drawImage(img, l, t, r - l, b - t)
+    if (g.inside) roomBackdrop(c, g.inside, l, t, r - l, b - t)
+    else c.drawImage(img, l, t, r - l, b - t)
     c.globalAlpha = 1
   }
   c.lineCap = c.lineJoin = 'round'
@@ -171,6 +175,7 @@ export function updateMini(el, g, img) {
   time = g.t
   const s = g.s,
     name =
+      g.inside?.name ||
       regions[s.zone]?.short ||
       shortNames[s.zone] ||
       (s.zone === 'dungeon' ? 'Зал ' + (s.room + 1) + '/5' : title(s))
@@ -179,7 +184,7 @@ export function updateMini(el, g, img) {
 }
 export function showMap(g, img, { menu, scroll, btn, row, close }, filter = 0) {
   const list = pins(g, filter),
-    heading = title(g.s),
+    heading = g.inside?.name || title(g.s),
     goal = objective(g)[0]
   const go = (o) => {
     close()

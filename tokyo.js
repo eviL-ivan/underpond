@@ -143,7 +143,7 @@ export function cityMenu(g, k, { menu, scroll, full, walkTo, opts, sound }) {
     done = s.gates.includes('broadcast')
   const next = () => {
     const id = cityGoal(s, (_, id) => id)
-    return full('К следующей точке · ' + g.objs.find((o) => o.type === id).name, () => walkTo(id))
+    return full('К следующей точке · ' + g.exterior.find((o) => o.type === id).name, () => walkTo(id))
   }
   if (k === 'pilot' || k === 'skyTower') {
     const redeem = (item) => () => {

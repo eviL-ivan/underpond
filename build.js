@@ -26,6 +26,7 @@ const files = [
   'biomes.js',
   'edges.js',
   'navigation.js',
+  'rooms.js',
   'layers.js',
   'abyss.js',
   'minimap.js',

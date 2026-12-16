@@ -1,3 +1,4 @@
+import { isVenue, drawDecor, roomBackdrop } from './rooms.js'
 import { depthQueue, stage } from './layers.js'
 import { shoreline } from './edges.js'
 import { abyssSprites } from './abyss.js'
@@ -1346,7 +1347,7 @@ export class Painter {
   }
   draw(g, place, opts) {
     const { canvas } = this,
-      s = g.s,
+      s = g.inside ? { ...g.s, zone: 'indoors' } : g.s,
       p = g.p,
       t = g.t
     let factor = Math.max(
@@ -1355,6 +1356,8 @@ export class Painter {
       1.14,
       Math.min(innerWidth / 263, innerHeight / 402),
     )
+    if (g.inside)
+      factor = Math.max(innerWidth / 648, innerHeight / 528, Math.min(innerWidth / 337, innerHeight / 442))
     let W = Math.round(innerWidth / factor),
       H = Math.round(innerHeight / factor)
     const zoom = 2
@@ -1389,7 +1392,11 @@ export class Painter {
     c.save()
     c.translate(cx, cy)
     const bg = sceneFor(s)
-    if (bg.naturalWidth) {
+    if (g.inside) {
+      c.imageSmoothingEnabled = true
+      roomBackdrop(c, g.inside, ...scenery(s))
+      c.imageSmoothingEnabled = false
+    } else if (bg.naturalWidth) {
       c.imageSmoothingEnabled = true
       if (isHike(s)) drawTrail(c, s, bg, cx, cy, W, H, opts.calm ? 1 : t)
       else c.drawImage(bg, ...scenery(s))
@@ -1582,9 +1589,11 @@ export class Painter {
         if (j % 9 === 0) oval(x, 2 + ((j * 73) % 421), 3 + ((time * 9 + j) % 7), 2, '#8bdfee5e')
       }
     }
-    shoreline(c, g, cx, cy, W, H, opts.calm ? 1 : t, queue)
-    stage(c, g, cx, cy, W, H, opts.calm ? 1 : t, queue)
-    if (!isHike(s)) atmosphere(s, opts.calm ? 1 : t)
+    if (!g.inside) {
+      shoreline(c, g, cx, cy, W, H, opts.calm ? 1 : t, queue)
+      stage(c, g, cx, cy, W, H, opts.calm ? 1 : t, queue)
+      if (!isHike(s)) atmosphere(s, opts.calm ? 1 : t)
+    }
     const tracked = g.focus && g.t < g.focusUntil && g.objs.includes(g.focus) ? g.focus : objective(g)[1]
     const near = g.nearest
     if (place) {
@@ -1677,9 +1686,9 @@ export class Painter {
     }
     if (g.goal) ring(g.goal.x * U, g.goal.y * U, 8 + Math.sin(t * 6) * 2, white)
     const labelsToDraw = []
-    if (this.map !== s.zone || this.state !== s) {
+    if (this.map !== s.zone || this.state !== g.s) {
       this.labels.clear()
-      this.state = s
+      this.state = g.s
       this.map = s.zone
     }
     for (let o of g.objs) {
@@ -1689,7 +1698,8 @@ export class Painter {
         continue
       }
       const width =
-        (landmarks[o.type] ||
+        ((o.sprite !== undefined ? 54 : o.type === 'smithHouse' ? 72 : 0) ||
+          landmarks[o.type] ||
           abyssSprites[o.type] ||
           resourceWidth(o.type) ||
           (entrance(s, o.type) >= 0 ? entranceSize(s, o.type) : o.type === 'snail' ? 72 : 32)) * 1.21
@@ -1704,7 +1714,16 @@ export class Painter {
             const route = entrance(s, o.type) >= 0
             const locked = o.type === 'exit' && !!lockExit(g)
             const clock = opts.calm ? 1 : t
-            if (route) {
+            if (o.type === 'host') {
+              if (o.kind === 'bead') petSprite('bead', clock, true, 1)
+              else frog(o.kind, clock * 3, 1, '', '', o.hat)
+            } else if (drawDecor(c, o, clock)) {
+              if (o.sprite === 4 || o.sprite === 8)
+                for (let i = 0; i < 3; i++) {
+                  const v = (clock * 0.55 + i / 3) % 1
+                  oval(-7 + Math.sin(v * 6) * 2, -39 - v * 14, 1 + v * 1.5, 2, '#fff6d97a')
+                }
+            } else if (route) {
               if (!drawEntrance(c, s, o.type, clock, o === near, locked, opts.calm)) thing(o.type, clock, s)
             } else if (!drawFind(c, o.type, clock, g.mining?.o === o && !opts.calm ? g.mining : null))
               thing(o.type, clock, s)
@@ -1727,12 +1746,20 @@ export class Painter {
             if (o.type === 'keeper' || o.type === 'surveyor' || o.type === 'shurik') y = -48
             if (o.type === 'finish' && s.end >= 0) y = -43
             if (route) y = -(entranceSize(s, o.type) + 3)
+            if (o.sprite !== undefined) y = -55
+            if (o.type === 'host') y = -48
+            if (o.type === 'leave') y = -13
+            if (o.type === 'smithHouse') y = -73
+            else if (isVenue(o.type) && !route && !landmarks[o.type]) y = -17
             const quieter = tracked && tracked === g.focus && tracked !== o && dist(o, tracked) < 3.3
             y = labelOffset(s.zone, o, y, route)
             const shown =
               !place &&
               !quieter &&
               (sel ||
+                isVenue(o.type) ||
+                o.type === 'host' ||
+                o.type === 'leave' ||
                 o.type.startsWith('lot') ||
                 o.type.startsWith('shortcut') ||
                 abyssSprites[o.type] ||
