@@ -24,6 +24,16 @@ After joining Гильдия рыбаков, catch a fish, repair the net and bu
 
 After any ending, return to the bell or select Арена отражений in the dock backpack. Each scarf has a distinct ability and story. Fight four guardians with different puzzle mechanics, a changing tide, a choice of blessings and three difficulty settings. Progress between fights is saved.
 
+## Finding your way
+
+Tap the mini-map or press M. Pick an exit, character, material or landmark to walk there. A gold diamond marks the current objective. Hidden deposits appear after a nearby croak. The curved trails and the two marsh villages use the same path data for drawing, walking and routing.
+
+The dock has three new outings. Open the map and select Пути to find them.
+
+* Аэропорт goes to Квакокио. Fly with Юдзу and visit all three shops to restore the radio tower. The three notes and the return flight are free. The shop sells a rechargeable charm, a pair of glasses and ramen.
+* Рудные тропы leads to four mining areas. Start with gold ore and palladium, then use upgraded picks for mercury, mithril, titanium, orichalcum and obsidian. Return to the kiln to craft charms. Equip two in the backpack. Mining a new deposit grants three experience points once. Each surveyor pays 12 shells and 18 experience once, bringing the four errands and all 24 deposits to 144 experience together. Gold ore and the village treasury are separate.
+* Капелла лягушек opens after the mill. Sing with Квинт and defeat the king to reach the portal. The archive unlocks the first monochrome challenge. The second and third require a story ending and completion of the preceding depth. Replaying a depth awards voice shards up to a total of nine in the bag. Trade five for Квинт’s cloak at the radio tower. Boss currency and experience rewards are limited to first victories.
+
 ## Beyond the cove
 
 The side signs lead to Lantern Forest (Фонарный лес), the fishing village Тростинки and honey-coloured Медовка. Tap a sign to walk there, or walk through the corresponding gate. Help the three keepers to open a moon gate north of the forest. The pause menu can always take you back to your original shore.

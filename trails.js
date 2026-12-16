@@ -137,8 +137,11 @@ export function trailObjects(s, add) {
     add('berry', 24, 15)
   } else {
     const [l, r] = horizontal(s)
-    add('trailWest', l + 1, 9, roadNames[destination(s, 'trailWest')])
-    add('trailEast', r - 1, 9, roadNames[destination(s, 'trailEast')])
+    const [west, east] = { glade: [3.8, 4.1], woods: [6.5, 6.1], home: [3.2, 9.5], festival: [2.5, 3.8] }[
+      id
+    ] || [9, 9]
+    add('trailWest', l + 1, west, roadNames[destination(s, 'trailWest')])
+    add('trailEast', r - 1, east, roadNames[destination(s, 'trailEast')])
     if (id === 'woods' && completeTrails(s)) add('moonDoor', 12, -3, 'Лунный сад')
     const q = trips[id]
     if (['home', 'festival'].includes(id)) add('shelter', 12, -1, 'Дом друзей')

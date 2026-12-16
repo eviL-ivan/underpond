@@ -305,10 +305,20 @@ function towers() {
 export function avenues(c, t) {
   c.save()
   const bg = towers()
-  c.drawImage(bg, -238, -249, 520, 194)
-  c.drawImage(bg, 428, -245, 483, 181)
-  c.drawImage(bg, -287, 76, 216, 190)
-  c.drawImage(bg, 745, 15, 175, 216)
+  // The skyline meets the curb instead of ending halfway up the buildings.
+  c.save()
+  c.beginPath()
+  c.moveTo(-295, -325)
+  c.lineTo(905, -325)
+  c.lineTo(905, 109)
+  c.lineTo(720, 72)
+  c.lineTo(336, -72)
+  c.lineTo(-24, 24)
+  c.lineTo(-295, 77)
+  c.closePath()
+  c.clip()
+  for (let i = 0; i < 3; i++) c.drawImage(bg, -300 + i * 410, -304, 414, 430)
+  c.restore()
   for (const [x, y, a] of [
     [11, 8, 0.55],
     [19, 10, -0.62],

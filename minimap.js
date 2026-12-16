@@ -1,3 +1,4 @@
+import { docks } from './edges.js'
 import { title, objective, dist } from './world.js'
 import { scenery, destination, horizontal, vertical, wide } from './trails.js'
 import { hikes, isHike, point } from './hikes.js'
@@ -58,7 +59,8 @@ export function pins(g, filter = 0) {
 function bounds(s) {
   if (isHike(s)) return scenery(s)
   const [l, r] = wide(s) ? horizontal(s) : [1, 23]
-  const [t, b] = vertical(s)
+  const [t, base] = vertical(s),
+    b = docks[s.zone]?.[2] || base
   return [(l - 2) * 24, (t - 2) * 24, (r - l + 4) * 24, (b - t + 4) * 24]
 }
 export function projection(s, w, h) {
@@ -97,16 +99,16 @@ function draw(canvas, g, img, list, full) {
   if (geo || isHike(s)) {
     c.beginPath()
     if (geo)
-      for (const [a, b] of geo.edges) {
+      for (const [a, b] of geo.border || geo.edges) {
         c.moveTo(...project(a))
         c.lineTo(...project(b))
       }
     else for (let u = 0; u <= hikes[s.zone].length; u++) c.lineTo(...project(point(s, u)))
     c.strokeStyle = '#08283bcb'
-    c.lineWidth = size * 3.2
+    c.lineWidth = size * (geo?.border ? 1.2 : 3.2)
     c.stroke()
     c.strokeStyle = geo?.edge || '#eedcb0'
-    c.lineWidth = size * 1.6
+    c.lineWidth = size * (geo?.border ? 0.55 : 1.6)
     c.stroke()
   }
   function mark(o, color, r, kind) {

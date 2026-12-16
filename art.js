@@ -1,3 +1,5 @@
+import { depthQueue, stage } from './layers.js'
+import { shoreline } from './edges.js'
 import { abyssSprites } from './abyss.js'
 import { landmarks, drawSky, avenues } from './tokyo.js'
 import { regions, isRegion } from './loot.js'
@@ -1501,23 +1503,50 @@ export class Painter {
         lily(x * U, y * U, 15, true)
     }
     if (s.zone === 'meadow') borders(s.village, opts.calm ? 0 : t)
-    drawTerrain(c, s, opts.calm ? 1 : t)
+    drawTerrain(c, s, opts.calm ? 1 : t, bg)
+    const queue = depthQueue(c, p)
     if (trips[s.zone]) {
       const clock = opts.calm ? 1 : t
-      for (const [x, y] of [
-        [8.4, 11.6],
-        [15.4, 12.7],
-        [-10, 6],
-        [1, 1],
-        [9, -4],
-        [20, 19],
-        [27, 8],
-        [33, 2],
-        [36, 19],
-        [-6, 21],
-      ]) {
+      const corners = {
+        woods: [
+          [8.4, 11.6],
+          [15.4, 12.7],
+          [-10, 6],
+          [1, 1],
+          [9, -4],
+          [20, 19],
+          [27, 8],
+          [33, 2],
+          [36, 19],
+          [-6, 21],
+        ],
+        honey: [
+          [5, 17],
+          [8, 7],
+          [20, 6],
+          [27, 4],
+          [33, 14],
+          [-5, 6],
+          [-1, 19],
+        ],
+        reeds: [
+          [6, 5],
+          [2, 6],
+          [13, 15.5],
+          [21, 13.4],
+          [-5.8, 13.4],
+          [29, 6],
+          [11.3, -2.8],
+        ],
+      }
+      for (const [x, y] of corners[s.zone]) {
         if (Math.abs(x - p.x) > 16 || Math.abs(y - p.y) > 14) continue
-        stand(x * U, y * U, 1.3, () => trailScenery(s.zone, clock + x, x < 12 ? 1 : -1))
+        queue(
+          y * U,
+          () => stand(x * U, y * U, 1.3, () => trailScenery(s.zone, clock + x, x < 12 ? 1 : -1)),
+          x * U,
+          46,
+        )
       }
       if (s.zone === 'woods')
         trips.woods.points.forEach(([x, y], i) => {
@@ -1535,29 +1564,8 @@ export class Painter {
         if (j % 9 === 0) oval(x, 2 + ((j * 73) % 421), 3 + ((time * 9 + j) % 7), 2, '#8bdfee5e')
       }
     }
-    if (wide(s) && !isHike(s) && !isRegion(s) && s.zone !== 'tokyo') {
-      const forest = s.zone === 'woods' || s.zone === 'orchid'
-      for (const [x, y, i, w] of [
-        [-5, -2, 0, 143],
-        [4, -3, 1, 135],
-        [20, -3, 0, 144],
-        [29, -1, 1, 158],
-        [-6, 7, 3, 56],
-        [30, 6, 2, 67],
-        [2, 1, 4, 70],
-        [21, 1, 2, 57],
-        [-5, 18, forest ? 3 : 5, 79],
-        [25, 18, forest ? 2 : 6, 80],
-        [4, 20, forest ? 3 : 6, 60],
-        [20, 19, forest ? 4 : 5, 76],
-      ]) {
-        if (Math.abs(x - p.x) > 16 || Math.abs(y - p.y) > 15) continue
-        if (s.zone === 'woods' && x === -5 && y === -2) continue
-        if (s.zone === 'reeds' && x === 29 && y === -1) continue
-        if (s.zone === 'honey' && x === -5 && y === -2) continue
-        plant(c, i, x * U, y * U, w)
-      }
-    }
+    shoreline(c, g, cx, cy, W, H, opts.calm ? 1 : t, queue)
+    stage(c, g, cx, cy, W, H, opts.calm ? 1 : t, queue)
     if (!isHike(s)) atmosphere(s, opts.calm ? 1 : t)
     const tracked = g.focus && g.t < g.focusUntil && g.objs.includes(g.focus) ? g.focus : objective(g)[1]
     const near = g.nearest
@@ -1662,105 +1670,109 @@ export class Painter {
         this.labels.delete(o.key)
         continue
       }
-      stand(o.x * U, o.y * U, 1.21, () => {
-        const sel =
-          tracked === o ||
-          (o.type === 'seal' && !g.boss?.open && g.boss?.warden !== 3 && o === g.objs[g.boss?.mark])
-        if (entrance(s, o.type) < 0 && (o === near || sel)) ring(0, 0, 15, sel ? gold : white, 1.5)
-        const route = entrance(s, o.type) >= 0
-        const locked = o.type === 'exit' && !!lockExit(g)
-        const clock = opts.calm ? 1 : t
-        if (route) {
-          if (!drawEntrance(c, s, o.type, clock, o === near, locked, opts.calm)) thing(o.type, clock, s)
-        } else if (!drawFind(c, o.type, clock, g.mining?.o === o && !opts.calm ? g.mining : null))
-          thing(o.type, clock, s)
-        if (route && s.village) trimmings(s.village, o.type, clock)
-        if (route && (sel || o === near)) ring(0, 4, 14, sel ? gold : white, 1.3)
-        if (s.built[o.type] && o === tracked) ring(0, -12, 23 + Math.sin(clock * 4), gold, 1.3)
-        if (s.built[o.type]) {
-          let a = (s.built[o.type].rotation * Math.PI) / 2
-          flower(Math.sin(a) * 14, Math.cos(a) * -11 - 3, gold)
-        }
-        let y = -(o.type === 'pad' || o.type === 'seal'
-          ? 14
-          : ['angler', 'exit', 'nest'].includes(o.type)
-            ? 41
-            : 33)
-        if (resourceWidth(o.type)) y = -resourceWidth(o.type) - 5
-        if (abyssSprites[o.type]) y = -abyssSprites[o.type] - 6
-        if (landmarks[o.type]) y = -landmarks[o.type] * 0.92
-        if (o.type === 'snail') y = -74
-        if (o.type === 'keeper' || o.type === 'surveyor' || o.type === 'shurik') y = -48
-        if (o.type === 'finish' && s.end >= 0) y = -43
-        if (route) y = -(entranceSize(s, o.type) + 3)
-        const quieter = tracked && tracked === g.focus && tracked !== o && dist(o, tracked) < 3.3
-        y = labelOffset(s.zone, o, y, route)
-        const shown =
-          !place &&
-          !quieter &&
-          (sel ||
-            o.type.startsWith('lot') ||
-            o.type.startsWith('shortcut') ||
-            abyssSprites[o.type] ||
-            landmarks[o.type] ||
-            o.type === 'pilot' ||
-            o.type === 'keepsake' ||
-            (route && o.type !== 'door') ||
-            o === near ||
-            [
-              'snail',
-              'minecart',
-              'surveyor',
-              'shurik',
-              'keeper',
-              'seal',
-              'yard',
-              'sparkfish',
-              'bead',
-              'angler',
-              'crab',
-              'fishing',
-              'book',
-              'postBoss',
-              'back',
-              'quarry',
-              'bridge',
-              'exit',
-              'finish',
-              ...npcs,
-            ].includes(o.type))
-        const lx = o.x * U,
-          ly = o.y * U + y * 1.21,
-          sz = Math.max(8, 13 / factor)
-        c.font = '900 ' + sz + 'px Nunito, sans-serif'
-        const half = Math.ceil(c.measureText(o.name).width / 2) + 5
-        const tx = clamp(lx + cx, half, W - half) - cx
-        const target = visibility({
-          x: lx + cx,
-          y: ly + cy,
-          width: W,
-          height: H,
-          hud: (innerHeight < 500 ? 80 : 112) / factor,
-          dx: p.x * U - tx,
-          dy: p.y * U - ly,
-          half,
-          shown,
-        })
-        const alpha = approach(this.labels.get(o.key), target, dt)
-        this.labels.set(o.key, alpha)
-        if (alpha > 0.025) labelsToDraw.push({ o, tx, ly, sel, sz, alpha, above: y < 0 })
-        if (g.mining?.o === o) {
-          box(-13, 6, 26, 4, ink)
-          box(-12, 7, Math.floor((g.mining.n + g.mining.t / 0.52) * 8), 2, gold)
-        }
-      })
-    }
-    for (let { o, tx, ly, sel, sz, alpha, above } of labelsToDraw.sort((a, b) => a.sel - b.sel)) {
-      c.globalAlpha = alpha
-      print(o.name, tx, ly, sel ? gold : white, sz)
-      if (sel && above)
-        print('▼', tx, ly - 14 + (opts.calm ? 0 : Math.sin(t * 4) * 1.5), '#ffe06e', 10, false)
-      c.globalAlpha = 1
+      const width =
+        (landmarks[o.type] ||
+          abyssSprites[o.type] ||
+          resourceWidth(o.type) ||
+          (entrance(s, o.type) >= 0 ? entranceSize(s, o.type) : o.type === 'snail' ? 72 : 32)) * 1.21
+      queue(
+        o.y * U,
+        () =>
+          stand(o.x * U, o.y * U, 1.21, () => {
+            const sel =
+              tracked === o ||
+              (o.type === 'seal' && !g.boss?.open && g.boss?.warden !== 3 && o === g.objs[g.boss?.mark])
+            if (entrance(s, o.type) < 0 && (o === near || sel)) ring(0, 0, 15, sel ? gold : white, 1.5)
+            const route = entrance(s, o.type) >= 0
+            const locked = o.type === 'exit' && !!lockExit(g)
+            const clock = opts.calm ? 1 : t
+            if (route) {
+              if (!drawEntrance(c, s, o.type, clock, o === near, locked, opts.calm)) thing(o.type, clock, s)
+            } else if (!drawFind(c, o.type, clock, g.mining?.o === o && !opts.calm ? g.mining : null))
+              thing(o.type, clock, s)
+            if (route && s.village) trimmings(s.village, o.type, clock)
+            if (route && (sel || o === near)) ring(0, 4, 14, sel ? gold : white, 1.3)
+            if (s.built[o.type] && o === tracked) ring(0, -12, 23 + Math.sin(clock * 4), gold, 1.3)
+            if (s.built[o.type]) {
+              let a = (s.built[o.type].rotation * Math.PI) / 2
+              flower(Math.sin(a) * 14, Math.cos(a) * -11 - 3, gold)
+            }
+            let y = -(o.type === 'pad' || o.type === 'seal'
+              ? 14
+              : ['angler', 'exit', 'nest'].includes(o.type)
+                ? 41
+                : 33)
+            if (resourceWidth(o.type)) y = -resourceWidth(o.type) - 5
+            if (abyssSprites[o.type]) y = -abyssSprites[o.type] - 6
+            if (landmarks[o.type]) y = -landmarks[o.type] * 0.92
+            if (o.type === 'snail') y = -74
+            if (o.type === 'keeper' || o.type === 'surveyor' || o.type === 'shurik') y = -48
+            if (o.type === 'finish' && s.end >= 0) y = -43
+            if (route) y = -(entranceSize(s, o.type) + 3)
+            const quieter = tracked && tracked === g.focus && tracked !== o && dist(o, tracked) < 3.3
+            y = labelOffset(s.zone, o, y, route)
+            const shown =
+              !place &&
+              !quieter &&
+              (sel ||
+                o.type.startsWith('lot') ||
+                o.type.startsWith('shortcut') ||
+                abyssSprites[o.type] ||
+                landmarks[o.type] ||
+                o.type === 'pilot' ||
+                o.type === 'keepsake' ||
+                (route && o.type !== 'door') ||
+                o === near ||
+                [
+                  'snail',
+                  'minecart',
+                  'surveyor',
+                  'shurik',
+                  'keeper',
+                  'seal',
+                  'yard',
+                  'sparkfish',
+                  'bead',
+                  'angler',
+                  'crab',
+                  'fishing',
+                  'book',
+                  'postBoss',
+                  'back',
+                  'quarry',
+                  'bridge',
+                  'exit',
+                  'finish',
+                  ...npcs,
+                ].includes(o.type))
+            const lx = o.x * U,
+              ly = o.y * U + y * 1.21,
+              sz = Math.max(8, 13 / factor)
+            c.font = '900 ' + sz + 'px Nunito, sans-serif'
+            const half = Math.ceil(c.measureText(o.name).width / 2) + 5
+            const tx = clamp(lx + cx, half, W - half) - cx
+            const target = visibility({
+              x: lx + cx,
+              y: ly + cy,
+              width: W,
+              height: H,
+              hud: (innerHeight < 500 ? 80 : 112) / factor,
+              dx: p.x * U - tx,
+              dy: p.y * U - ly,
+              half,
+              shown,
+            })
+            const alpha = approach(this.labels.get(o.key), target, dt)
+            this.labels.set(o.key, alpha)
+            if (alpha > 0.025) labelsToDraw.push({ o, tx, ly, sel, sz, alpha, above: y < 0 })
+            if (g.mining?.o === o) {
+              box(-13, 6, 26, 4, ink)
+              box(-12, 7, Math.floor((g.mining.n + g.mining.t / 0.52) * 8), 2, gold)
+            }
+          }),
+        o.x * U,
+        width,
+      )
     }
     if (place) {
       const { x, y, id, rotation } = place
@@ -1772,65 +1784,81 @@ export class Painter {
       })
     }
     if (g.echo)
-      stand(g.echo.x * U, g.echo.y * U, 1.27, () => {
-        c.globalAlpha = g.echo.twin ? 1 : 0.6
-        frog('twin', t * 3, -1, '', '', g.echo.twin ? '' : s.hat, s.hero)
-        c.globalAlpha = 1
-        ring(0, 0, 15, '#a6fff7', 2)
-        if (!g.echo.twin) print(Math.ceil(g.echo.left), 0, -32, '#a6fff7')
-      })
+      queue(g.echo.y * U, () =>
+        stand(g.echo.x * U, g.echo.y * U, 1.27, () => {
+          c.globalAlpha = g.echo.twin ? 1 : 0.6
+          frog('twin', t * 3, -1, '', '', g.echo.twin ? '' : s.hat, s.hero)
+          c.globalAlpha = 1
+          ring(0, 0, 15, '#a6fff7', 2)
+          if (!g.echo.twin) print(Math.ceil(g.echo.left), 0, -32, '#a6fff7')
+        }),
+      )
     for (const e of g.enemies) {
       const rush = e.stage === 'charge' && e.wait < 0.36 ? Math.sin((e.wait / 0.36) * Math.PI) : 0
       const x = e.x + (rush ? (e.aim.x - e.x) * rush : 0),
         y = e.y + (rush ? (e.aim.y - e.y) * rush : 0)
-      stand(x * U, y * U, e.boss ? 2.1 : 1.28, () => {
-        shadow(12)
-        c.globalAlpha = e.flash > 0 ? 0.4 : e.kind === 1 && !e.boss && !g.scan ? 0.54 : 1
-        foe(e, opts.calm ? 1 : t)
-        c.globalAlpha = 1
-        if (e.boss && !e.open) ring(0, -10, 20, '#adfff7', 1)
-        box(-12, 5, 24, 3, ink)
-        box(-11, 6, Math.ceil((22 * e.hp) / e.max), 1, '#ff7663')
-      })
+      queue(y * U, () =>
+        stand(x * U, y * U, e.boss ? 2.1 : 1.28, () => {
+          shadow(12)
+          c.globalAlpha = e.flash > 0 ? 0.4 : e.kind === 1 && !e.boss && !g.scan ? 0.54 : 1
+          foe(e, opts.calm ? 1 : t)
+          c.globalAlpha = 1
+          if (e.boss && !e.open) ring(0, -10, 20, '#adfff7', 1)
+          box(-12, 5, 24, 3, ink)
+          box(-11, 6, Math.ceil((22 * e.hp) / e.max), 1, '#ff7663')
+        }),
+      )
     }
     const b = g.buddy
     if (b && !place)
-      stand(b.x * U, b.y * U, 1.1, () => {
-        shadow(9)
-        if (!opts.calm)
+      queue(b.y * U, () =>
+        stand(b.x * U, b.y * U, 1.1, () => {
+          shadow(9)
+          if (!opts.calm)
+            c.translate(
+              0,
+              b.joy ? -6 * Math.abs(Math.sin(b.joy * 9)) : b.moving ? -4 * Math.abs(Math.sin(b.step)) : 0,
+            )
+          petSprite(b.id, opts.calm ? 1 : t, b.joy > 0, b.dir)
+          if (g.enemies.length) {
+            const col = pets[b.id].color
+            box(-9, 2, 18, 3, ink)
+            box(-8, 3, 16 * Math.max(0, 1 - g.petWait / pets[b.id].cooldown), 1, col)
+            if (b.id === 'moth' && g.petWait === 0) ring(0, -12, 16, col)
+          }
+        }),
+      )
+    queue(p.y * U, () =>
+      stand(p.x * U, p.y * U, 1.31, () => {
+        if (place) c.globalAlpha = 0.35
+        shadow(11)
+        if (!opts.calm) c.translate(0, -Math.sin((g.jump / 0.32) * Math.PI) * 18)
+        if (g.immune > 0 && Math.sin(t * 31) < 0) c.globalAlpha = 0.5
+        if (blue(s) && g.bonus) ring(0, -2, 17, '#7bdcff', 2)
+        if (!opts.calm && g.crossing && g.crossing.role !== 'maker')
           c.translate(
             0,
-            b.joy ? -6 * Math.abs(Math.sin(b.joy * 9)) : b.moving ? -4 * Math.abs(Math.sin(b.step)) : 0,
+            -Math.abs(Math.sin(g.crossing.t * Math.PI * (g.crossing.role === 'scout' ? 2 : 5))) * 12,
           )
-        petSprite(b.id, opts.calm ? 1 : t, b.joy > 0, b.dir)
-        if (g.enemies.length) {
-          const col = pets[b.id].color
-          box(-9, 2, 18, 3, ink)
-          box(-8, 3, 16 * Math.max(0, 1 - g.petWait / pets[b.id].cooldown), 1, col)
-          if (b.id === 'moth' && g.petWait === 0) ring(0, -12, 16, col)
-        }
-      })
-    stand(p.x * U, p.y * U, 1.31, () => {
-      if (place) c.globalAlpha = 0.35
-      shadow(11)
-      if (!opts.calm) c.translate(0, -Math.sin((g.jump / 0.32) * Math.PI) * 18)
-      if (g.immune > 0 && Math.sin(t * 31) < 0) c.globalAlpha = 0.5
-      if (blue(s) && g.bonus) ring(0, -2, 17, '#7bdcff', 2)
-      if (!opts.calm && g.crossing && g.crossing.role !== 'maker')
-        c.translate(
-          0,
-          -Math.abs(Math.sin(g.crossing.t * Math.PI * (g.crossing.role === 'scout' ? 2 : 5))) * 12,
+        frog(
+          blue(s) ? 'twin' : 'pip',
+          opts.calm ? 1 : p.walk ? t * 20 : t * 2,
+          p.dx < 0 ? -1 : 1,
+          s.wear,
+          s.hand,
+          s.hat,
+          s.hero,
         )
-      frog(
-        blue(s) ? 'twin' : 'pip',
-        opts.calm ? 1 : p.walk ? t * 20 : t * 2,
-        p.dx < 0 ? -1 : 1,
-        s.wear,
-        s.hand,
-        s.hat,
-        s.hero,
-      )
-    })
+      }),
+    )
+    queue.flush()
+    for (let { o, tx, ly, sel, sz, alpha, above } of labelsToDraw.sort((a, b) => a.sel - b.sel)) {
+      c.globalAlpha = alpha
+      print(o.name, tx, ly, sel ? gold : white, sz)
+      if (sel && above)
+        print('▼', tx, ly - 14 + (opts.calm ? 0 : Math.sin(t * 4) * 1.5), '#ffe06e', 10, false)
+      c.globalAlpha = 1
+    }
     for (let f of g.effects) {
       let a = 1 - f.life / f.max,
         x = f.x * U,

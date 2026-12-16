@@ -90,6 +90,15 @@ export const terrain = {
     ],
   },
   tokyo: {
+    plaza: [
+      [-4, 17],
+      [-1, 1],
+      [14, -3],
+      [30, 3],
+      [30, 11],
+      [21, 20],
+      [6, 20],
+    ],
     width: 3.3,
     points: [
       [-1, 15],
@@ -239,6 +248,10 @@ export const terrain = {
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
 for (const geo of Object.values(terrain)) {
   geo.nodes = geo.points.map(([x, y]) => ({ x, y }))
+  if (geo.plaza) {
+    const corners = geo.plaza.map(([x, y]) => ({ x, y }))
+    geo.border = corners.map((p, i) => [p, corners[(i + 1) % corners.length]])
+  }
   geo.edges = geo.links.map(([i, j]) => [geo.nodes[i], geo.nodes[j]])
 }
 function nearest(geo, p) {
@@ -261,12 +274,17 @@ function nearest(geo, p) {
   return { d: best, foot, ends }
 }
 export function onLand(s, p) {
-  const geo = terrain[s.zone],
-    { d, foot } = nearest(geo, p)
+  const geo = terrain[s.zone]
+  if (geo.border) {
+    const inside = geo.border.every(([a, b]) => (b.x - a.x) * (p.y - a.y) >= (p.x - a.x) * (b.y - a.y))
+    return inside ? { x: p.x, y: p.y } : nearest({ edges: geo.border }, p).foot
+  }
+  const { d, foot } = nearest(geo, p)
   if (d <= geo.width) return { x: p.x, y: p.y }
   return { x: foot.x + ((p.x - foot.x) * geo.width) / d, y: foot.y + ((p.y - foot.y) * geo.width) / d }
 }
 export function routeTo(s, p, q) {
+  if (terrain[s.zone].plaza) return []
   const geo = terrain[s.zone],
     start = nearest(geo, p),
     finish = nearest(geo, q)
@@ -325,11 +343,11 @@ export function regionGoal(s, a, target) {
   return target(labels[k] + ' · ' + (s.items[k] || 0) + '/' + r.want[k], k)
 }
 let layer
-export function drawTerrain(c, s, t) {
+export function drawTerrain(c, s, t, bg) {
   const geo = terrain[s.zone]
   if (!geo || s.zone === 'tokyo') return
   const [x0, y0, width, height] = scenery(s)
-  if (layer?.id !== s.zone) {
+  if (layer?.id !== s.zone || (!layer.ready && bg.naturalWidth)) {
     const canvas = document.createElement('canvas')
     canvas.width = width
     canvas.height = height
@@ -337,6 +355,15 @@ export function drawTerrain(c, s, t) {
     ctx.translate(-x0, -y0)
     ctx.fillStyle = geo.ground + 'b5'
     ctx.fillRect(x0, y0, width, height)
+    const village = s.zone === 'honey' || s.zone === 'reeds'
+    if (village) {
+      const wash = ctx.createRadialGradient(284, 197, 95, 284, 197, 735)
+      wash.addColorStop(0, geo.ground + 'ff')
+      wash.addColorStop(0.7, geo.ground + 'db')
+      wash.addColorStop(1, geo.ground + '00')
+      ctx.fillStyle = wash
+      ctx.fillRect(x0, y0, width, height)
+    }
     let seed = 217
     const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
     for (let i = 0; i < 5300; i++) {
@@ -358,6 +385,30 @@ export function drawTerrain(c, s, t) {
     ctx.globalCompositeOperation = 'destination-out'
     stroke('#fff', geo.width * 48 + 1)
     ctx.globalCompositeOperation = 'source-over'
+    if (village && bg.naturalWidth) {
+      // A continuous grass surface under the new paths hides the old crossroads.
+      const tile = document.createElement('canvas'),
+        texture = tile.getContext('2d')
+      tile.width = 304
+      tile.height = 204
+      for (const i of [0, 1])
+        for (const j of [0, 1]) {
+          texture.setTransform(i ? -1 : 1, 0, 0, j ? -1 : 1, i * 304, j * 204)
+          texture.drawImage(
+            bg,
+            bg.naturalWidth * 0.3,
+            bg.naturalHeight * 0.34,
+            bg.naturalWidth * 0.111,
+            bg.naturalHeight * 0.073,
+            0,
+            0,
+            152,
+            102,
+          )
+        }
+      stroke(ctx.createPattern(tile, 'repeat'), geo.width * 48 + 2)
+      if (s.zone === 'honey') stroke('#efb451a9', 36)
+    }
     // Vary the shoulders without moving nodes used for navigation.
     for (const [a, b] of geo.edges) {
       const length = distance(a, b) * 24,
@@ -408,7 +459,7 @@ export function drawTerrain(c, s, t) {
       }
       ctx.restore()
     }
-    layer = { id: s.zone, canvas }
+    layer = { id: s.zone, canvas, ready: !!bg.naturalWidth }
   }
   c.drawImage(layer.canvas, x0, y0)
   for (let i = 0; i < 38; i++) {

@@ -1,3 +1,4 @@
+import { dockPoint } from './edges.js'
 import { canFish, count, award } from './rules.js'
 
 export const ports = {
@@ -51,6 +52,7 @@ export function biteWindow(s, now = Date.now(), zone = s.zone) {
   return { wait, remaining: wait ? 0 : limit(s) - used }
 }
 export function atPier(game) {
+  if (dockPoint(game.s, game.p)) return true
   return game.objs.some((o) => o.type === 'fishing' && Math.hypot(game.p.x - o.x, game.p.y - o.y) < 1.76)
 }
 export function canCast(game, now = Date.now()) {

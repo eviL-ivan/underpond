@@ -1,4 +1,5 @@
 import { beyond, prepareAbyss, abyssCall, abyssBattle, finishAbyss, canDescend } from './abyss.js'
+import { dockPoint, through } from './edges.js'
 import { onLand, routeTo, terrain } from './biomes.js'
 import { equipped, oreLevel, isRegion, regions } from './loot.js'
 import { camp, isHike, constrain, ahead } from './hikes.js'
@@ -198,7 +199,11 @@ export class Game {
       x: dest.x,
       y: dest.y,
       object: o.type ? o : null,
-      path: terrain[this.s.zone] ? routeTo(this.s, this.p, dest) : [],
+      path: terrain[this.s.zone]
+        ? routeTo(this.s, this.p, dest)
+        : dockPoint(this.s, this.p) && this.p.y > 17 && !dockPoint(this.s, dest)
+          ? [{ x: 12, y: 16.5 }]
+          : [],
     }
   }
   tap(x, y) {
@@ -223,12 +228,17 @@ export class Game {
       Math.hypot(x - this.buddy.x, y - this.buddy.y + 0.4) < 0.75
     )
       return this.ui.visit(this.buddy.id === 'bead' ? 'bead' : 'shelter')
+    const side = !obj && through(this.s, { x, y }, x - this.p.x, y - this.p.y, this.objs)
+    if (side) return this.towards(this.objs.find((o) => o.type === side))
     if (terrain[this.s.zone]) return this.towards(obj || { x, y })
     this.towards(
       obj ||
         (isHike(this.s)
           ? constrain(this.s, { x, y })
-          : { x: clamp(x, ...walkBounds(this.s)), y: clamp(y, ...vertical(this.s)) }),
+          : dockPoint(this.s, { x, y }) || {
+              x: clamp(x, ...walkBounds(this.s)),
+              y: clamp(y, ...vertical(this.s)),
+            }),
     )
   }
   action() {
@@ -246,7 +256,11 @@ export class Game {
     const p = this.p
     const [left, right] = walkBounds(this.s)
     const [top, bottom] = vertical(this.s)
-    if (p.x + p.dx * 2 < left || p.x + p.dx * 2 > right || p.y + p.dy * 2 < top || p.y + p.dy * 2 > bottom)
+    if (
+      !terrain[this.s.zone] &&
+      !dockPoint(this.s, { x: p.x + p.dx * 2, y: p.y + p.dy * 2 }) &&
+      (p.x + p.dx * 2 < left || p.x + p.dx * 2 > right || p.y + p.dy * 2 < top || p.y + p.dy * 2 > bottom)
+    )
       return
     this.goal = null
     this.rebound = bounce
@@ -781,6 +795,8 @@ export class Game {
     let l = Math.hypot(x, y)
     p.walk = l > 0.05
     if (p.walk) {
+      const wasX = p.x,
+        wasY = p.y
       p.dx = x / l
       p.dy = y / l
       this.mining = null
@@ -790,12 +806,21 @@ export class Game {
         Object.assign(p, constrain(s, { x: nx, y: p.y + (dt * y * speed) / Math.max(1, l) }))
       } else {
         p.x = clamp(nx, ...walkBounds(s))
-        if (nx !== p.x) {
-          this.goal = null
-          const road = destination(s, x < 0 ? 'trailWest' : 'trailEast')
-          if (road && Math.abs(p.y - 9) < 1.9) return this.go(road)
-        }
-        p.y = clamp(p.y + (dt * y * speed) / Math.max(1, l), ...vertical(s))
+        const ny = p.y + (dt * y * speed) / Math.max(1, l)
+        const dock = dockPoint(s, { x: p.x, y: ny })
+        if (dock) p.y = dock.y
+        else if (p.y > 17 && dockPoint(s, { x: wasX, y: p.y }) && ny > 17) {
+          p.x = wasX
+          p.y = dockPoint(s, { x: wasX, y: ny }).y
+        } else p.y = clamp(ny, ...vertical(s))
+      }
+      if (!this.goal) {
+        const edge = through(s, p, x, y, this.objs)
+        if (edge) return this.go(destination(s, edge))
+      }
+      if (Math.hypot(wasX - p.x, wasY - p.y) < 0.0001) {
+        p.walk = false
+        this.goal = null
       }
     }
     follow(this, dt)

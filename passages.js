@@ -176,7 +176,7 @@ export function drawEntrance(c, s, k, t, near, locked, calm) {
     y = -w + 6,
     col = colours[i] || '#ffcb69'
   if ((i === 2 || i === 9) && !calm) c.translate(0, 1.3 * Math.sin(t * 2.7))
-  c.globalAlpha = locked ? 0.76 : 1
+  c.globalAlpha *= locked ? 0.76 : 1
   c.imageSmoothingEnabled = true
   c.drawImage(img, x, y, w, w)
   c.imageSmoothingEnabled = false
