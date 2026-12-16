@@ -1,6 +1,7 @@
 import { beyond, prepareAbyss, abyssCall, abyssBattle, finishAbyss, canDescend } from './abyss.js'
 import { dockPoint, through } from './edges.js'
-import { onLand, routeTo, terrain } from './biomes.js'
+import { plan, slide } from './navigation.js'
+import { onLand, terrain } from './biomes.js'
 import { equipped, oreLevel, isRegion, regions } from './loot.js'
 import { camp, isHike, constrain, ahead } from './hikes.js'
 import { helpInBattle, protect, findEgg } from './pets.js'
@@ -194,17 +195,7 @@ export class Game {
   }
   towards(o) {
     if (!o) return
-    const dest = terrain[this.s.zone] ? onLand(this.s, o) : o
-    this.goal = {
-      x: dest.x,
-      y: dest.y,
-      object: o.type ? o : null,
-      path: terrain[this.s.zone]
-        ? routeTo(this.s, this.p, dest)
-        : dockPoint(this.s, this.p) && this.p.y > 17 && !dockPoint(this.s, dest)
-          ? [{ x: 12, y: 16.5 }]
-          : [],
-    }
+    this.goal = plan(this.s, this.p, o, this.objs)
   }
   tap(x, y) {
     if (this.crossing) return
@@ -756,7 +747,7 @@ export class Game {
     if (this.goal) {
       let l = dist(p, this.goal),
         obj = this.goal.object
-      if (l < (obj?.type === 'pad' || !obj ? 0.17 : 0.94)) {
+      if (l < 0.17 || (obj && obj.type !== 'pad' && dist(obj, p) < 0.94)) {
         this.goal = null
         if (obj) {
           this.interact(obj)
@@ -816,6 +807,7 @@ export class Game {
           p.y = dockPoint(s, { x: wasX, y: ny }).y
         } else p.y = clamp(ny, ...vertical(s))
       }
+      slide(p, { x: wasX, y: wasY }, this.objs)
       if (!this.goal) {
         const edge = through(s, p, x, y, this.objs)
         if (edge) return this.go(destination(s, edge))
