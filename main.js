@@ -3,6 +3,8 @@ import { cityMenu } from './tokyo.js'
 import { inventory, dressPreview } from './inventory.js'
 import { itemArt } from './treasures.js'
 import { regions, seams, isRegion, favors, prospect } from './loot.js'
+import { openAlbum } from './album.js'
+import { sketched } from './sketches.js'
 import { concert } from './chime-ui.js'
 import { isCrystal } from './chimes.js'
 import { kiteChoices, flyKite } from './wind.js'
@@ -1337,6 +1339,9 @@ function persist(state) {
     )
 }
 const ui = {
+  album(id, first) {
+    openAlbum(g, { menu, scroll, full, btn, close }, id, first)
+  },
   chimeGame() {
     concert(g, { menu, scroll, full, btn, sound, opts, close })
   },
@@ -1564,6 +1569,7 @@ function hudText(id, html) {
   }
 }
 function actionLabel(k) {
+  if (k === 'sketch') return sketched(s) ? 'Альбом' : 'Рисовать'
   if (isCrystal(k)) return g.mining ? 'Добыча' : 'Добыть'
   if (k === 'echoArch') return s.gates.includes('echoRide') ? 'Войти' : 'Ква'
   if (k === 'echoCart') return 'Сесть'

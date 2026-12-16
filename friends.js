@@ -128,7 +128,7 @@ export function openFriends(
                 (ok
                   ? id === 'honey' && s.gates.includes('chime:3')
                     ? 'Светящийся бубенчик'
-                    : k.hint
+                    : k.detail || k.hint
                   : k.hint) +
                 '</small></div>' +
                 (ok

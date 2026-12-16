@@ -1,3 +1,4 @@
+import { albumLink, openAlbum } from './album.js'
 import { encore, songOrder } from './chimes.js'
 import { kite } from './wind.js'
 import { guests, scenes } from './cottage.js'
@@ -409,6 +410,11 @@ export function showJournal(
     const fish = fishTypes.filter((id) => s.catchbook?.[id]?.total)
     const owned = outfits.filter(([id, , , unlock]) => id !== 'plain' && unlock(s))
     return (
+      btn(
+        albumLink(s),
+        () => openAlbum(g, { menu, scroll, full, btn, close }, null, false, open),
+        'albumLink',
+      ) +
       '<h3>Открытые места · ' +
       places.length +
       '/' +

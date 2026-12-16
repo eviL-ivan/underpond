@@ -1,3 +1,4 @@
+import { sketched } from './sketches.js'
 import { crystals } from './chimes.js'
 import { hall, contour } from './arenas.js'
 import { roomBackdrop } from './rooms.js'
@@ -73,7 +74,7 @@ function group(s, k) {
 export function pins(g, filter = 0) {
   const target = objective(g)[1]
   return g.objs
-    .filter((o) => !o.hidden)
+    .filter((o) => !o.hidden && (o.type !== 'sketch' || sketched(g.s)))
     .map((o) => ({ o, kind: group(g.s, o.type), active: target === o, d: dist(g.p, o) }))
     .filter((v) => !filter || v.kind === filter)
     .sort((a, b) => b.active - a.active || a.d - b.d)

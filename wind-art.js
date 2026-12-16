@@ -1,8 +1,10 @@
 import { crystals, mineOpen } from './chimes.js'
+import { sketched } from './sketches.js'
 import { kite } from './wind.js'
 import { image } from './cottage-art.js'
 
 export const windSizes = {
+  sketch: 39,
   echoCart: 52,
   echoArch: 63,
   organ: 52,
@@ -91,7 +93,8 @@ export function windItem(c, o, s, t) {
     c.fillStyle = '#fffcc5'
     c.fillRect(-r, -27, r * 2, 1.5)
     c.fillRect(-0.75, -27 - r, 1.5, r * 2)
-  } else if (k === 'echoCart') sticker(c, 4, 0, 6, w)
+  } else if (k === 'sketch') gust(c, s.zone, t, !sketched(s))
+  else if (k === 'echoCart') sticker(c, 4, 0, 6, w)
   else if (k === 'echoArch') {
     sticker(c, 5, 0, 4, w)
     if (mineOpen(s))
@@ -332,6 +335,155 @@ export function cartTrack(c) {
     c.fillRect(0, y, 86, 5)
     c.fillStyle = '#dec8ae'
     c.fillRect(0, y + 1, 86, 2)
+  }
+  c.restore()
+}
+
+// The same little gust poses for the album, in each landscape and (finally) at home.
+export function gust(c, zone, t, fresh = false) {
+  const edge = '#483255',
+    white = '#fffde3',
+    coral = '#ff7077'
+  c.save()
+  const bob = Math.sin(t * 2.7)
+  c.translate(0, -14 + bob * 2)
+  c.lineCap = c.lineJoin = 'round'
+  function shape(d, fill) {
+    const path = new Path2D(d)
+    c.strokeStyle = edge
+    c.lineWidth = 3.2
+    c.stroke(path)
+    c.fillStyle = fill
+    c.fill(path)
+  }
+  if (zone === 'glade' || zone === 'chimes') {
+    const light = c.createRadialGradient(0, 0, 2, 0, 0, 26 + bob * 2)
+    light.addColorStop(0, zone === 'glade' ? '#fff46a' : '#6ff0ff')
+    light.addColorStop(1, '#ffcee000')
+    oval(c, 0, 0, 29, 29, light)
+  }
+  if (zone === 'beach') {
+    shape('M-8 7Q-24 -6 -15 -10 Q-15 -18 -7 -15 Q0 -23 6 -16 Q14 -18 13 -10 Q21 -8 8 7Z', '#ff98ad')
+    for (let i = -1; i <= 1; i++)
+      line(
+        c,
+        [
+          [0, 5],
+          [i * 9, -11],
+        ],
+        '#ffd4bf',
+        2,
+      )
+  } else if (zone === 'honey') sticker(c, 3, -13, 1 + 2 * Math.cos(t * 4), 24)
+  else if (zone === 'windvale' || zone === 'home') {
+    c.save()
+    c.rotate(bob * 0.17)
+    shape('M0 4 Q10 1 11 -7 L19 -11 L18 -5 L21 -3 Q12 6 0 7Z', coral)
+    c.restore()
+  } else if (zone === 'woods') {
+    line(
+      c,
+      [
+        [6, 7],
+        [1, -14],
+      ],
+      edge,
+      2.4,
+    )
+    shape('M-16 -9 Q-5 -24 7 -16 L16 -9 Q9 -12 1 -10 Q-6 -14 -16 -9Z', '#8bdc66')
+    line(
+      c,
+      [
+        [-8, -13],
+        [1, -16],
+        [7, -14],
+      ],
+      '#e4f678',
+      1.8,
+    )
+  } else if (zone === 'glade') {
+    for (const dir of [-1, 1]) {
+      c.save()
+      c.rotate(dir * (0.4 + Math.sin(t * 12) * 0.35))
+      oval(c, dir * 8, -1, 4, 8, '#ffffe4da')
+      c.restore()
+    }
+  }
+  c.translate(zone === 'honey' ? 6 : 0, 0)
+  c.rotate(Math.sin(t * 3) * 0.07)
+  shape('M-9 2 Q-10 -6 -6 -7 Q-4 -11 -1 -7 Q3 -9 5 -10 Q9 -10 8 -5 Q12 6 3 8 Q-5 10 -12 5Z', white)
+  oval(c, 0, 5, 7.4, 2.7, zone === 'glade' ? '#ffde47' : '#b1e6e5')
+  if (zone === 'windvale' || zone === 'home') {
+    line(
+      c,
+      [
+        [-7, 4],
+        [0, 6],
+        [7, 4],
+      ],
+      coral,
+      3,
+    )
+    oval(c, 4.2, 6, 1.9, 1.9, '#ffbd50')
+  }
+  for (const d of [-1, 1]) {
+    const blink = zone === 'chimes' || Math.cos(t * 2.5) > 0.988
+    oval(c, d * 4, -2, blink ? 1.9 : 1.3, blink ? 0.65 : 2, edge)
+    oval(c, d * 6, 1, 1.8, 1, coral)
+  }
+  line(
+    c,
+    [
+      [-1.3, 0.5],
+      [0, 1.4],
+      [1.3, 0.5],
+    ],
+    edge,
+    1,
+  )
+  if (zone === 'beach') shape('M-12 5 Q0 8 11 4 Q11 9 0 11 Q-9 10 -12 5Z', '#ffbc9b')
+  if (zone === 'chimes') {
+    line(
+      c,
+      [
+        [10, -9],
+        [10, -15],
+        [15, -14],
+      ],
+      white,
+      1.8,
+    )
+    oval(c, 8, -9, 2.5, 1.8, white)
+  }
+  if (fresh) {
+    for (let j = 0; j < 3; j++) {
+      const radius = 2.8 + 1.6 * Math.cos(t * 3 + j * 2)
+      const x = [-16, 13, 1][j],
+        y = [-9, -16, -22][j] + bob * 2
+      for (const [color, w] of [
+        ['#a2464b', 3],
+        ['#fffabb', 1.8],
+      ]) {
+        line(
+          c,
+          [
+            [x - radius, y],
+            [x + radius, y],
+          ],
+          color,
+          w,
+        )
+        line(
+          c,
+          [
+            [x, y - radius],
+            [x, y + radius],
+          ],
+          color,
+          w,
+        )
+      }
+    }
   }
   c.restore()
 }

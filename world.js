@@ -1,4 +1,5 @@
 import { mineObjects, mineGoal } from './chimes.js'
+import { sketchObject } from './sketches.js'
 import { windObjects } from './wind.js'
 import { addDoors } from './rooms.js'
 import { beyond, halls, abyssObjects, abyssGoal } from './abyss.js'
@@ -138,6 +139,7 @@ export function objects(s) {
   addDoors(s, add)
   windObjects(s, add)
   mineObjects(s, add)
+  sketchObject(s, add)
   trailObjects(s, add)
   return a
 }

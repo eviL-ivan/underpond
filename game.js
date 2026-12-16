@@ -1,4 +1,6 @@
 import { mineAction, mineOpen, isCrystal, tuneCrystal, echoReady } from './chimes.js'
+import { breezeSpot } from './cottage.js'
+import { sketch } from './sketches.js'
 import { windAction, windArrival } from './wind.js'
 import { live } from './residents.js'
 import { hall, fit } from './arenas.js'
@@ -379,7 +381,12 @@ export class Game {
       if (this.nearest?.type.startsWith('shortcut')) this.cross(this.nearest)
     }
     if (this.inside) {
-      this.fx('heart', this.objs[0], 1.2)
+      if (this.inside.breeze) {
+        const spot = breezeSpot(this.inside, this.ui.opts?.calm ? 1 : this.t)
+        this.fx('heart', spot, 1.25)
+        this.ping(['Ква-а!', 'Кви-и!', 'Ква?..', 'Ква-ква!'][this.inside.calls || 0], spot)
+        this.inside.calls = ((this.inside.calls || 0) + 1) % 4
+      } else this.fx('heart', this.objs[0], 1.2)
       return
     }
     if (shakeRushes(this)) this.objs = objects(s)
@@ -470,6 +477,7 @@ export class Game {
       }
       if (isVenue(k)) return this.enterRoom(k)
     }
+    if (k === 'sketch') return sketch(this, o)
     if (mineAction(this, k) || windAction(this, k)) return
     const road = destination(s, k)
     if (road) return this.go(road)

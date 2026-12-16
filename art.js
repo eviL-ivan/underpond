@@ -2009,7 +2009,8 @@ export class Painter {
               !quieter &&
               (!roam || sel || dist(o, p) < 2.7) &&
               (sel ||
-                windSizes[o.type] ||
+                (windSizes[o.type] && o.type !== 'sketch') ||
+                (o.type === 'sketch' && g.scan > 0 && dist(o, p) < 6) ||
                 isVenue(o.type) ||
                 o.type === 'host' ||
                 o.type === 'guest' ||
@@ -2496,6 +2497,17 @@ function pack(profile, bob, t, motion) {
     } else {
       oval(0, 0, 3.8, 3.8, '#fffbd9')
       oval(0, 0, 2, 2, '#ffa33b')
+      if (motion.walk)
+        for (let j = 0; j < 3; j++) {
+          const a = (motion.step / (Math.PI * 2) + j / 3) % 1
+          box(
+            -7 - a * 10,
+            3 - a * 10 + Math.sin(j * 3 + a * 6) * 2,
+            2,
+            2,
+            ['#ffabab', '#99fbe0', '#ffe089'][j],
+          )
+        }
     }
     c.restore()
     return

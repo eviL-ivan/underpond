@@ -38,7 +38,19 @@ After any ending, return to the bell or select Арена отражений in 
 
 Tap the mini-map or press M. Pick an exit, character, material or landmark to walk there. A gold diamond marks the current objective. Hidden deposits appear after a nearby croak. The curved trails and the two marsh villages use the same path data for drawing, walking and routing.
 
-The dock has three new outings. Open the map and select Пути to find them.
+Select Гулять без меток on the map in a peaceful area to hide distant labels and the quest arrow. You can still pick a destination. Tap К заданию to return to the story.
+
+## Where the wind spends winter
+
+Take the balloon at the festival or dock to Долина ветра. Find Клёпа at the mill, follow the path to the sunflowers and cross to the cherry tree. The message on your kite goes into the journal. Look for the kite the next time you visit home.
+
+Beyond the ridge, inspect the cart in Медовка. Leave a croak at the nearby arch, then board while your echo is there. In Карманная шахта the order you mine the three crystals determines your song. Try playing it back at the gramophone. Visual cues, a replay button and unlimited attempts are available even with sound off.
+
+Open Дневник → Атлас → Альбом прогулок for hints about six little encounters. Tap the sparkling visitor in each place to draw it. Four drawings unlock a painter’s backpack. Finish the album to meet Ветерок at home. Try croaking! Tap your portrait and select Рюкзаки to swap between the original pack and rewards from the album, mail deliveries and music.
+
+## Other outings
+
+Open the map at the dock and select Пути to find these routes.
 
 * Аэропорт goes to Квакокио. Fly with Юдзу and visit all three shops to restore the radio tower. The three notes and the return flight are free. The shop sells a rechargeable charm, a pair of glasses and ramen.
 * Рудные тропы leads to four mining areas. Start with gold ore and palladium, then use upgraded picks for mercury, mithril, titanium, orichalcum and obsidian. Return to the kiln to craft charms. Equip two in the backpack. Mining a new deposit grants three experience points once. Each surveyor pays 12 shells and 18 experience once, bringing the four errands and all 24 deposits to 144 experience together. Gold ore and the village treasury are separate.

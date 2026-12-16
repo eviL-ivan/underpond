@@ -48,6 +48,8 @@ const files = [
   'chime-ui.js',
   'journey.css',
   'wind-art.js',
+  'sketches.js',
+  'album.js',
   'scenery.js',
   'hikes.js',
   'companion.js',

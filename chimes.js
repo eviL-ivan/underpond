@@ -37,7 +37,8 @@ export function mineGoal(g, target) {
   if (s.zone === 'honey') {
     if (g.crossing?.toMine) return ['Спуск под Медовку', null]
     if (!mineOpen(s) && echoReady(g)) return target('Скорее в вагонетку!', 'echoCart')
-    if (!mineOpen(s) && s.gates.includes('cartHint')) return target('Квакни у арки', 'echoArch')
+    if (!mineOpen(s) && s.gates.includes('cartHint') && Math.hypot(g.p.x - 17, g.p.y - 19) < 7)
+      return target('Квакни у арки', 'echoArch')
     return null
   }
   if (s.zone !== 'chimes') return null

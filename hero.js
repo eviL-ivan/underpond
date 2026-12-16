@@ -1,3 +1,4 @@
+import { artistAt, sketchCount } from './sketches.js'
 import { regions } from './loot.js'
 import { hikes, mailCount } from './hikes.js'
 import { wildNames, trips, doneKey } from './trails.js'
@@ -175,14 +176,23 @@ export const packs = {
   mail: {
     name: 'Почтальонский',
     tile: 12,
+    detail: 'С письмом для друга',
     hint: 'Доставь письмо Уле на одной из двух троп',
     open: (s) => mailCount(s) > 0,
   },
   honey: {
     name: 'Медовый',
     tile: 13,
+    detail: 'С крылышками и бубенчиком',
     hint: 'Сыграй первую песню в Карманной шахте',
     open: (s) => s.gates.includes('chime:1'),
+  },
+  artist: {
+    name: 'Художник',
+    tile: 14,
+    hint: 'Собери ' + artistAt + ' зарисовки в альбоме',
+    detail: 'С кисточкой и солнышком',
+    open: (s) => sketchCount(s) >= artistAt,
   },
 }
 export const canPack = (s, id) => typeof id === 'string' && Object.hasOwn(packs, id) && packs[id].open(s)

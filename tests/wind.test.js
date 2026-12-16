@@ -206,3 +206,54 @@ test('Backpacks stay cosmetic, persist between mirrors, and check progress befor
   assert.ok(!valid({ ...s, gates: [] }))
   assert.ok(wearPack(s, 'base'))
 })
+
+test('The six sketches are reachable by tap, secret until seen and remembered after a reload', async () => {
+  const { pages, sketchCount, artistAt, views } = await import('../sketches.js')
+  const { wearPack } = await import('../hero.js')
+  const seen = []
+  const watcher = {
+    ...ui,
+    album(id, first) {
+      seen.push({ id, first })
+    },
+  }
+  const s = fresh()
+  createHero(s)
+  s.gates.push('echoRide')
+  let g = new Game(s, watcher)
+  assert.ok(!wearPack(s, 'artist'))
+  for (const [i, id] of ['beach', 'glade', 'woods', 'windvale', 'honey', 'chimes'].entries()) {
+    g.go(id)
+    const o = g.objs.find((k) => k.type === 'sketch')
+    assert.ok(o, id)
+    assert.ok(!pins(g).some((k) => k.o === o))
+    g.tap(o.x, o.y - 0.8)
+    for (let n = 0; n < 2200 && g.goal; n++) g.tick(1 / 60, idle)
+    assert.deepEqual(seen.at(-1), { id, first: true })
+    assert.equal(sketchCount(g.s), i + 1)
+    assert.equal(wearPack(g.s, 'artist'), i + 1 >= artistAt)
+    assert.ok(valid(g.s))
+    g = new Game(structuredClone(g.s), watcher)
+    const again = pins(g).find((k) => k.o.type === 'sketch')
+    assert.equal(again.o.name, views[id].title)
+    walk(g, again.o)
+    assert.deepEqual(seen.at(-1), { id, first: false })
+    assert.equal(g.s.gates.filter((k) => k.startsWith('sketch:')).length, i + 1)
+  }
+  assert.equal(sketchCount(g.s), pages.length)
+  g.go('festival')
+  walk(g, 'cottage')
+  assert.ok(g.inside.breeze)
+  g = new Game(structuredClone(g.s), watcher)
+  assert.equal(g.s.hero.pack, 'artist')
+  assert.ok(g.inside.breeze)
+  g.croak()
+  assert.ok(g.effects.some((f) => f.txt === 'Ква-а!'))
+})
+test('Passing the cart can resume the village errand without opening the mine', () => {
+  const g = new Game({ ...fresh(), zone: 'honey', shoreFrom: 'home' }, ui)
+  walk(g, 'echoCart')
+  assert.equal(objective(g)[1].type, 'echoArch')
+  walk(g, { x: 12, y: 10.3 })
+  assert.notEqual(objective(g)[1]?.type, 'echoArch')
+})

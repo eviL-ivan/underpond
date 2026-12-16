@@ -1,3 +1,4 @@
+import { fullAlbum } from './sketches.js'
 import { kite } from './wind.js'
 import { floorPlan } from './floorplans.js'
 // The editor changes a draft. Only an accepted design can cost materials.
@@ -305,6 +306,14 @@ export function finishTea(s, id) {
   h.visits.push(id)
   return true
 }
+// Hang the two travel souvenirs above the first row, within the centre of a phone screen.
+export function breezeSpot(room, t) {
+  const wall = room.home.wall
+  return {
+    x: (wall === 2 ? 11.15 : 10.65) + Math.sin(t * 1.1) * 0.46,
+    y: scenes[wall].rows[0][0] - (wall === 2 ? 0.65 : 1.32) + Math.cos(t * 1.7) * 0.23,
+  }
+}
 export function personalRoom(s) {
   const h = cottage(s)
   const objects = Object.entries(h.layout).map(([id, i]) => ({
@@ -328,5 +337,14 @@ export function personalRoom(s) {
   }
   const { floor, sheet } = scenes[h.wall]
   objects.push({ type: 'leave', key: 'cottage/leave', name: 'На улицу', ...floor.door })
-  return { id: 'cottage', kite: kite(s)?.tint, floor, sheet, name: 'Мой домик', objects, home: h }
+  return {
+    id: 'cottage',
+    breeze: fullAlbum(s),
+    kite: kite(s)?.tint,
+    floor,
+    sheet,
+    name: 'Мой домик',
+    objects,
+    home: h,
+  }
 }

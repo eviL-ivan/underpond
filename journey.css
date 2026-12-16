@@ -161,3 +161,135 @@
     width: 48px;
   }
 }
+.albumLink,
+.albumGift {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  font-size: 17px;
+}
+.albumLink {
+  background: #295953;
+  margin-top: 5px;
+  padding: 6px;
+}
+.albumLink small {
+  display: block;
+  color: #ffe599;
+}
+.albumLink .trailEmblem {
+  width: 52px;
+}
+.albumGift {
+  font-size: 15px;
+  margin: 9px auto;
+}
+.albumList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 9px;
+  padding: 3px 1px 9px;
+}
+.panel button.albumCard {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
+  padding: 4px 4px 9px;
+  gap: 4px;
+  background: #ffedc5;
+  border: 2px dashed #b78043;
+  color: #664327;
+  box-shadow: none;
+  line-height: 1.2;
+  min-width: 0;
+  font-size: clamp(13px, 3.8vw, 16px);
+}
+.albumCard small {
+  font-size: 12px;
+  color: #7e5025;
+  margin: auto auto 0;
+}
+.panel button.albumCard.found,
+.albumPage {
+  color: #214940;
+  background: #fffaf0;
+  border: 1px solid #ecb671;
+  border-radius: 9px;
+  box-shadow: 0 3px #d19857;
+}
+.albumClue,
+.albumPhoto {
+  width: 100%;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1.55;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.albumPhoto {
+  background-size: 210% auto;
+  box-shadow: inset 0 0 12px #3a2c615e;
+}
+.albumClue {
+  filter: sepia(0.67);
+  box-shadow: inset 0 0 0 100vh #ffe9ae5a;
+}
+.albumClue b {
+  display: grid;
+  place-items: center;
+  width: 39px;
+  height: 39px;
+  border: 2px dashed #613b26;
+  border-radius: 50%;
+  color: #613b26;
+  background: #fff0d6;
+  font-size: 26px;
+  transform: rotate(-8deg);
+}
+.albumPhoto canvas {
+  width: 70%;
+  display: block;
+  filter: drop-shadow(0 3px 2px #40213358);
+}
+.albumPage {
+  padding: 8px;
+  margin: 4px 1px 14px;
+  text-align: center;
+}
+.albumPage .albumPhoto {
+  aspect-ratio: 2;
+}
+.albumPage canvas {
+  width: 54%;
+}
+.albumPage p,
+.albumLetter p {
+  text-align: left;
+  padding: 0 6px;
+  margin: 8px 0;
+}
+.albumPage small {
+  display: block;
+  color: #885b34;
+  margin: 10px 0;
+}
+.albumFound {
+  font-weight: 900;
+  text-align: center;
+}
+.albumLetter {
+  margin-bottom: 14px;
+  padding: 10px;
+  background: #fae3ba;
+  border-radius: 12px;
+  border: 2px dashed #b97a4e;
+}
+.albumLetter strong {
+  display: block;
+  text-align: center;
+  color: #883e31;
+}
