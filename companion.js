@@ -7,6 +7,7 @@ import { award, count } from './rules.js'
 export const hearts = (s) => (s.bead ? 1 + Number(s.bead.fed) + Number(s.bead.song) + Number(s.bead.nest) : 0)
 export const outfits = [
   ['plain', 'Без шапки', 'Тот самый шарф', () => true],
+  ['shroud', 'Плащ Квинта', 'Обменяй 5 осколков на Небесной башне', (s) => s.gates.includes('shroud')],
   ['goggles', 'Неоновые очки', 'В бутике «Сакура» в Квакокио', (s) => s.gates.includes('goggles')],
   ['cone', 'Шишка', (s) => 'Раунды с Шуршиком · ' + (s.paws?.rounds || 0) + '/3', (s) => s.paws?.rounds >= 3],
   ['ribbon', 'Бант', (s) => 'Победы над Шуршиком · ' + (s.paws?.wins || 0) + '/5', (s) => s.paws?.wins >= 5],

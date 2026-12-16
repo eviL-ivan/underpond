@@ -125,6 +125,8 @@ export const routes = {
   ],
 }
 export const locations = {
+  chorus: ['Капелла лягушек', 'chorus'],
+  hush: ['Бесцветье', 'hush'],
   tokyo: ['Квакокио', 'kyoto'],
   ...Object.fromEntries(Object.entries(regions).map(([id, r]) => [id, [r.title, id]])),
   festival: ['Праздник первого дождя', 'village'],

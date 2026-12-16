@@ -1,3 +1,4 @@
+import { beyond, halls, abyssObjects, abyssGoal } from './abyss.js'
 import { skyObjects, cityGoal } from './tokyo.js'
 import { regions, isRegion, seams } from './loot.js'
 import { regionObjects, regionGoal } from './biomes.js'
@@ -12,19 +13,21 @@ export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
 export const clamp = (v, l, h) => Math.max(l, Math.min(h, v))
 export const roomId = (s) => s.d + '-' + s.room
 export const title = (s) =>
-  ({
-    ...shores,
-    ...Object.fromEntries(Object.entries(regions).map(([id, r]) => [id, r.title])),
-    tokyo: 'Квакокио',
-    meadow: district,
-    arena: 'Арена отражений',
-    festival: 'Праздник первого дождя',
-    gate: 'Обратная сторона',
-    home: 'Лягушачий причал',
-    quarry: 'Каменоломня',
-    dungeon: rooms[s.d][s.room],
-    final: 'Сердце колокола',
-  })[s.zone]
+  beyond(s)
+    ? halls[s.zone][s.room]
+    : {
+        ...shores,
+        ...Object.fromEntries(Object.entries(regions).map(([id, r]) => [id, r.title])),
+        tokyo: 'Квакокио',
+        meadow: district,
+        arena: 'Арена отражений',
+        festival: 'Праздник первого дождя',
+        gate: 'Обратная сторона',
+        home: 'Лягушачий причал',
+        quarry: 'Каменоломня',
+        dungeon: rooms[s.d][s.room],
+        final: 'Сердце колокола',
+      }[s.zone]
 export function objects(s) {
   const a = []
   function add(type, x, y, name = labels[type], hidden = false) {
@@ -34,6 +37,7 @@ export function objects(s) {
   }
   heroObjects(s, add)
   skyObjects(s, add)
+  abyssObjects(s, add)
   if (isRegion(s)) regionObjects(s, add)
   if (s.zone === 'home') add('minecart', 4, 1, 'Рудные тропы')
   if (s.zone === 'quarry') add('minecart', 5.3, 6.6, 'Рудные тропы')
@@ -155,6 +159,7 @@ export function objective(g) {
         ' зол. · Слобода',
       'board',
     )
+  if (beyond(s)) return abyssGoal(g, target)
   if (s.zone === 'tokyo') return cityGoal(s, target)
   if (isRegion(s)) return regionGoal(s, a, target)
   if (s.zone === 'arena') return [g.bossHint, g.boss]

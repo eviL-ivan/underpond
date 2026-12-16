@@ -73,6 +73,18 @@ export function purchase(s, k) {
   s.coins -= cost
   return true
 }
+export function exchange(s, item) {
+  if (s.zone !== 'tokyo') return false
+  if (item === 'shroud' && s.items.shard >= 5 && !s.gates.includes('shroud')) {
+    s.items.shard -= 5
+    s.gates.push('shroud')
+    s.hat = 'shroud'
+  } else if (item === 'ramen' && s.items.shard >= 1 && !(s.items.ramen >= 2)) {
+    s.items.shard--
+    s.items.ramen = (s.items.ramen || 0) + 1
+  } else return false
+  return true
+}
 export function cityMenu(g, k, { menu, scroll, full, walkTo, opts, sound }) {
   const s = g.s
   if (k === 'airport') {
@@ -134,6 +146,12 @@ export function cityMenu(g, k, { menu, scroll, full, walkTo, opts, sound }) {
     return full('К следующей точке · ' + g.objs.find((o) => o.type === id).name, () => walkTo(id))
   }
   if (k === 'pilot' || k === 'skyTower') {
+    const redeem = (item) => () => {
+      if (!exchange(s, item)) return
+      g.save()
+      sound('loot')
+      cityMenu(g, k, { menu, scroll, full, walkTo, opts, sound })
+    }
     menu(
       k === 'pilot' ? 'Капитан Юдзу' : 'Небесная башня',
       () =>
@@ -149,6 +167,18 @@ export function cityMenu(g, k, { menu, scroll, full, walkTo, opts, sound }) {
                 'На частоте 7,7 снова слышен хор города. Даже на причале его ловят ложкой в кастрюле.'
               : 'Башня замолчала в грозу. Собери три ноты в магазинах и верни их на антенну. Покупать ничего не нужно.') +
             '</p>' +
+            (k === 'skyTower' && s.gates.includes('king')
+              ? '<small>Осколки голоса · ' +
+                (s.items.shard || 0) +
+                '/9</small>' +
+                (s.gates.includes('shroud')
+                  ? '<p>✓ Плащ Квинта в гардеробе</p>'
+                  : full('Плащ Квинта · 5 осколков', s.items.shard >= 5 ? redeem('shroud') : null, true)) +
+                full(
+                  'Рамэн · 1 осколок',
+                  s.items.shard >= 1 && !(s.items.ramen >= 2) ? redeem('ramen') : null,
+                )
+              : '') +
             next(),
         ),
       k === 'pilot' ? { story: 'angler' } : {},

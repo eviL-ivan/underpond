@@ -1,3 +1,4 @@
+import { abyssSprites } from './abyss.js'
 import { landmarks, drawSky, avenues } from './tokyo.js'
 import { regions, isRegion } from './loot.js'
 import { drawTerrain } from './biomes.js'
@@ -86,6 +87,7 @@ function frog(kind, phase, dir = 1, coat = '', weapon = '', hat = '', profile) {
   c.save()
   c.scale(dir, 1)
   let bob = Math.round(Math.sin(phase) * 0.8)
+  if (hero && hat === 'shroud') stamp(c, 'shroud', 39, 0, 3 + bob)
   if (hero && profile) pack(profile.role, bob)
   // Flippers and belly.
   for (let x of [-7, 7]) {
@@ -896,6 +898,8 @@ export function sceneFor(s) {
   const name = isRegion(s)
     ? s.zone
     : {
+        chorus: 'chorus',
+        hush: 'hush',
         tokyo: 'kyoto',
         festival: 'village',
         meadow: 'meadow',
@@ -934,6 +938,23 @@ export function warmMaps(s) {
   if (s.zone === 'gate' || s.zone === 'quarry') sceneFor({ zone: 'home' })
 }
 function thing(k, t, s) {
+  if (abyssSprites[k]) {
+    if (k === 'portal') {
+      c.translate(0, -24)
+      c.rotate(t * 0.7)
+      stamp(c, k, 64, 0, 24)
+      return
+    }
+    const note = k.startsWith('statue')
+    const y = k === 'chorister' ? Math.sin(t * 4) * 2 : 0
+    stamp(c, note ? 'statue' : k, abyssSprites[k], 0, y)
+    if (note) {
+      const color = ['#77efff', '#adff6c', '#ffda7c'][Number(k.at(-1))]
+      oval(5, -16, 3, 3, color)
+      drawNote(4, -39 + Math.cos(t * 2) * 2)
+    }
+    return
+  }
   if (drawSky(c, k, t, s)) return
   if (k === 'pilot') return frog('tad', t * 3, 1, '', '', 'captain')
   if (k === 'snail') {
@@ -1235,6 +1256,12 @@ function thing(k, t, s) {
 const guardians = new Image()
 guardians.src = './assets/guardians.webp'
 function foe(e, t) {
+  if (e.sprite) {
+    const y = Math.sin(t * 3 + e.x) * 2.1
+    stamp(c, e.sprite, e.boss ? 46 : 37, 0, y)
+    if (e.sprite === 'eye') oval(Math.sin(t * 2) * 2, -17 + y, 2, 6, ink)
+    return
+  }
   if (e.warden !== undefined) {
     const id = e.warden
     if (guardians.naturalWidth) {
@@ -1414,6 +1441,33 @@ export class Painter {
         c.globalAlpha = 1
       }
     }
+    if (s.zone === 'hush') {
+      const phase = opts.calm ? 1 : t
+      c.save()
+      for (let j = 0; j < 20; j++) {
+        const x = ((j * 173 + phase * 18) % 790) - 99,
+          y = (j * 257) % 520
+        oval(x, y, 89, 6 + Math.sin(j) * 4, '#eeeeee15')
+        if (j % 4 === 0) {
+          c.globalAlpha = 0.14 + 0.12 * Math.sin(phase * 1.5 + j)
+          stamp(c, 'shade', 93, x, y - 6)
+          c.globalAlpha = 1
+        }
+      }
+      const vignette = c.createRadialGradient(p.x * 24, p.y * 24, 51, p.x * 24, p.y * 24, 245)
+      vignette.addColorStop(0, '#00000000')
+      vignette.addColorStop(1, '#080614ad')
+      c.fillStyle = vignette
+      c.fillRect(...scenery(s))
+      c.restore()
+    }
+    if (s.zone === 'chorus') {
+      for (const x of [3.8, 20.2]) {
+        c.globalAlpha = 0.7
+        stamp(c, 'ghost', 58, 24 * x, 168 + (opts.calm ? 0 : Math.sin(t * 2 + x) * 6))
+        c.globalAlpha = 1
+      }
+    }
     if (s.zone === 'gate') {
       mirrorGate(s.gates.includes('rescue') || (g.echo && dist(g.echo, g.objs[0]) < 1.6), opts.calm ? 1 : t)
     }
@@ -1522,8 +1576,12 @@ export class Painter {
       c.globalAlpha = 0.4
       oval(h.x * U, h.y * U, h.r * U, h.r * U * 0.75, '#df232a')
       c.globalAlpha = 1
-      ring(h.x * U, h.y * U, h.r * U, '#ffb197', 2)
-      ring(h.x * U, h.y * U, h.r * U * (1 - h.t / h.max), '#ff4c3a', 2)
+      if (s.zone === 'hush') {
+        ring(h.x * U, h.y * U, h.r * U, '#080808', 5)
+        print('!', h.x * U, h.y * U, white, 16)
+      }
+      ring(h.x * U, h.y * U, h.r * U, s.zone === 'hush' ? white : '#ffb197', 2)
+      ring(h.x * U, h.y * U, h.r * U * (1 - h.t / h.max), s.zone === 'hush' ? white : '#ff4c3a', 2)
     }
     if (s.zone === 'home') {
       for (const [name, plot] of Object.entries(s.built)) {
@@ -1585,6 +1643,12 @@ export class Painter {
         else if (j % 2) lily(xx, yy + (opts.calm ? 0 : Math.sin(t * 4 + j) * 2), 12, j % 3 === 0)
       }
     }
+    if (g.boss?.stage === 'echo' && g.echo) {
+      c.save()
+      c.setLineDash([6, 6])
+      ring(g.echo.x * U, g.echo.y * U, 3 * U, white, 1.8)
+      c.restore()
+    }
     if (g.goal) ring(g.goal.x * U, g.goal.y * U, 8 + Math.sin(t * 6) * 2, white)
     const labelsToDraw = []
     if (this.map !== s.zone || this.state !== s) {
@@ -1623,6 +1687,7 @@ export class Painter {
             ? 41
             : 33)
         if (resourceWidth(o.type)) y = -resourceWidth(o.type) - 5
+        if (abyssSprites[o.type]) y = -abyssSprites[o.type] - 6
         if (landmarks[o.type]) y = -landmarks[o.type] * 0.92
         if (o.type === 'snail') y = -74
         if (o.type === 'keeper' || o.type === 'surveyor' || o.type === 'shurik') y = -48
@@ -1636,6 +1701,7 @@ export class Painter {
           (sel ||
             o.type.startsWith('lot') ||
             o.type.startsWith('shortcut') ||
+            abyssSprites[o.type] ||
             landmarks[o.type] ||
             o.type === 'pilot' ||
             o.type === 'keepsake' ||
@@ -1720,7 +1786,7 @@ export class Painter {
       stand(x * U, y * U, e.boss ? 2.1 : 1.28, () => {
         shadow(12)
         c.globalAlpha = e.flash > 0 ? 0.4 : e.kind === 1 && !e.boss && !g.scan ? 0.54 : 1
-        foe(e, t)
+        foe(e, opts.calm ? 1 : t)
         c.globalAlpha = 1
         if (e.boss && !e.open) ring(0, -10, 20, '#adfff7', 1)
         box(-12, 5, 24, 3, ink)
@@ -1829,7 +1895,8 @@ export function portrait(who, hat = '', profile) {
     who = 'dot'
     hat = 'mailCap'
   }
-  if (who === 'crab') stand(32, 52, 1.7, () => crab(1))
+  if (['chorister', 'king', 'queen'].includes(who)) stamp(c, who, 62, 32, 55)
+  else if (who === 'crab') stand(32, 52, 1.7, () => crab(1))
   else stand(32, 59, hat || who === 'angler' ? 1.56 : 2, () => frog(who, 0.9, 1, '', '', hat, profile))
   c = prior
   return temp.toDataURL()

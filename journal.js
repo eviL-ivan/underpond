@@ -1,3 +1,4 @@
+import { bestDepth, beyond } from './abyss.js'
 import { favors, isRegion } from './loot.js'
 import { missingNotes, cityGoal } from './tokyo.js'
 import { mailCount, isHike, hikeFrom } from './hikes.js'
@@ -106,6 +107,24 @@ export function history(s) {
   const lead = keepsake(s)
   if (lead && s.gates.includes('keepsake'))
     rows.push({ title: lead.name, art: locations[lead.zone][1], text: lead.story })
+  if (s.gates.includes('broadcast'))
+    rows.push({
+      title: 'Частота 7,7',
+      art: 'kyoto',
+      text: 'Я собрал три ноты над крышами Квакокио. Юдзу настроил радио, и весь город запел. В наушниках кто-то тихо отстучал такт ложечкой. Бабушка!',
+    })
+  if (s.gates.includes('king'))
+    rows.push({
+      title: 'Песня из колодца',
+      art: 'chorus',
+      text: 'Квинт замолчал, когда из-под трона ответило его собственное эхо. Король закрывал портал своим голосом. Теперь сторожить его некому.',
+    })
+  if (bestDepth(s))
+    rows.push({
+      title: 'Тот, кто слушал',
+      art: 'hush',
+      text: 'Под короной была маленькая испуганная лягушка. Много лет она собирала песни, чтобы не сидеть в тишине. Я оставил ей приёмник Юдзу.',
+    })
   return rows
 }
 const sun =
@@ -246,6 +265,13 @@ export function showJournal(
         'Ночное радио · ' + (3 - missingNotes(s).length) + '/3',
         has('broadcast') ? '✓ Башня снова поёт' : 'Из аэропорта на северо-западе причала лети в Квакокио',
         link(s.zone === 'tokyo' ? cityGoal(s, (_, k) => k) : 'airport'),
+      ) +
+      row(
+        'Бесцветье · ' + bestDepth(s) + '/3',
+        has('king')
+          ? 'Ищи портал в Капелле. Вторая и третья глубины открываются после финала.'
+          : 'Пройди мельницу и найди Квинта в Капелле на северо-востоке причала.',
+        link(beyond(s) ? 'portal' : 'temple'),
       ) +
       row(
         'Рудные тропы · ' + favors(s) + '/4',

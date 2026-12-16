@@ -1,3 +1,4 @@
+import { beyond, abyssMenu, depths } from './abyss.js'
 import { cityMenu, shops } from './tokyo.js'
 import { inventory, dressPreview } from './inventory.js'
 import { itemArt } from './treasures.js'
@@ -350,6 +351,15 @@ function guide() {
     toast(txt)
     return
   }
+  if (beyond(s)) {
+    if (o.type?.startsWith('statue')) {
+      if (dist(g.p, o) < 1.7) g.croak()
+      else g.towards(o)
+    } else if (g.boss?.stage === 'echo') toast('Оставь эхо у колокола и отбеги к королеве')
+    else if (g.enemies.length) toast('Удерживай «Чары» рядом с врагом и уходи из кругов')
+    else g.towards(o)
+    return
+  }
   if (expedition(s)) {
     if (g.boss.open > 0) return toast('Подойди и удерживай «Чары»')
     if (g.boss.warden === 1) return toast('Прыгай, когда кольцо станет золотым')
@@ -380,7 +390,33 @@ function enter() {
   placing = null
   hud.classList.remove('placing')
   $('placeName').textContent = title(s)
-  if (expedition(s)) {
+  if (beyond(s)) {
+    const dark = s.zone === 'hush'
+    if (s.room === 1)
+      dialog([
+        [
+          g.boss.name,
+          dark
+            ? 'Квакни у отмеченной статуи. Оставь там эхо и отбеги на три клетки, пока я слушаю. Мой щит исчезнет.'
+            : 'Квакай у статуи с меткой, чтобы снять мой щит. Во второй половине песни ответь двумя нотами подряд!',
+        ],
+      ])
+    else if (s.room === 2)
+      dialog([
+        [
+          'Певчий Квинт',
+          dark
+            ? 'Глубина «' +
+              depths[s.d] +
+              '» пройдена! Осколки голоса в рюкзаке · ' +
+              s.items.shard +
+              '/9. Жемчужина безмолвия спасёт тебя раз за бой, если её надеть.'
+            : 'Король отдал тебе перстень. За его троном открылось Бесцветье. ' +
+              (s.kills >= 2 ? 'Портал уже открыт.' : 'Ключ к нему спрятан в архиве.'),
+        ],
+      ])
+    else toast(dark ? 'Уводи тени эхом. Уходи из колец!' : 'Мелодия Квинта · Лист, Роса, Луна')
+  } else if (expedition(s)) {
     const id = guardian(s),
       r = expedition(s)
     menu(wardens[id], () =>
@@ -533,6 +569,7 @@ function map() {
         })
         .join('') +
         (s.built.ferry && s.seen.includes('0-4') ? full('Паром к Улитке', () => g.go('dungeon', 0, 4)) : '') +
+        full('Капелла лягушек', () => visit('temple')) +
         full('Каменоломня', () => g.go('quarry')) +
         full('Рудные тропы', mineMenu) +
         full('Прогулки у воды', trails),
@@ -621,6 +658,8 @@ function survey() {
   )
 }
 function visit(k) {
+  if (['temple', 'portal', 'chorister'].includes(k))
+    return abyssMenu(g, k, { menu, scroll, full, btn, row, close })
   if (k === 'airport' || (s.zone === 'tokyo' && k !== 'bead' && k !== 'shelter'))
     return cityMenu(g, k, { menu, scroll, full, walkTo, opts, sound })
   if (k === 'minecart') return mineMenu()
@@ -860,6 +899,7 @@ function bag(tab = 0, keep = false, view = {}) {
             () => walkTo('airport'),
             true,
           )
+        if (s.zone === 'home') main += full('Капелла лягушек', () => walkTo('temple'))
         if (s.zone === 'home') main += full('Постройки · найти или перенести', projects, true)
         if (destination(s, 'hike'))
           main += full('Идти · ' + roadNames[destination(s, 'hike')], () => walkTo('hike'), true)
@@ -1169,7 +1209,7 @@ function pause() {
         (byWater(s) ? full('Прогулки у воды', trails) : '') +
         full('Как играть', help) +
         full('Настройки', settings) +
-        (isRegion(s) || ['quarry', 'dungeon', 'arena'].includes(s.zone)
+        (beyond(s) || isRegion(s) || ['quarry', 'dungeon', 'arena'].includes(s.zone)
           ? full('Вернуться на причал', () => g.go('home'))
           : '') +
         full('В главное меню', () => {
@@ -1421,6 +1461,7 @@ function hudText(id, html) {
 }
 function actionLabel(k) {
   if (g.mining) return 'Добыча'
+  if (k?.startsWith('statue') && !g.target) return 'Ква'
   if (g.enemies.length) return 'Чары'
   if (!k) return 'К цели'
   if (k === 'airport') return 'Лететь'
@@ -1460,6 +1501,8 @@ function actionLabel(k) {
 }
 let lastFace
 function refresh() {
+  world.classList.toggle('silent', s.zone === 'hush')
+  hud.classList.toggle('silent', s.zone === 'hush')
   $('mini').hidden = !!placing
   if (!placing) updateMini($('mini'), g, sceneFor(s))
   for (const key of ['trailWest', 'trailEast']) {
@@ -1515,7 +1558,7 @@ function refresh() {
   $('health').hidden = !g.boss
   hud.classList.toggle('duel', !!g.boss)
   if (g.boss) {
-    const tag = expedition(s) ? wardens[guardian(s)] : bosses[s.d]
+    const tag = g.boss.name || (expedition(s) ? wardens[guardian(s)] : bosses[s.d])
     const score = g.boss.hp + ' / ' + g.boss.max
     hudText(
       'health',

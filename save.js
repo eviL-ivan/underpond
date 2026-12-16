@@ -1,3 +1,4 @@
+import { validAbyss } from './abyss.js'
 import { validCharms, isRegion } from './loot.js'
 import { validHero } from './hero.js'
 import { validVillage } from './village.js'
@@ -16,6 +17,8 @@ export function valid(s) {
     s.version !== 1 ||
     (!isRegion(s) &&
       ![
+        'chorus',
+        'hush',
         'tokyo',
         'festival',
         'gate',
@@ -52,6 +55,7 @@ export function valid(s) {
   )
     return false
   if (
+    !validAbyss(s) ||
     !validCharms(s) ||
     (s.zone === 'tokyo' && (!s.gates.includes('flew') || s.room !== 0 || s.d !== 0)) ||
     s.items.ramen > 2

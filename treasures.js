@@ -1,5 +1,6 @@
 // The same cell represents each discovery in the world, crafting list and backpack.
 const art = {
+  croakers: ['temple', 'portal', 'statue', 'ghost', 'chorister', 'king', 'shade', 'eye', 'queen'],
   airway: ['airport', 'plane', 'skyTower', 'ramenBar', 'tech', 'boutiqueSky', 'ramen', 'battery', 'goggles'],
   veins: [
     'palladium',
@@ -60,7 +61,7 @@ const art = {
 const sheets = {},
   indices = new Map()
 for (const [sheet, ids] of Object.entries(art)) {
-  const columns = sheet === 'buildings' ? 2 : sheet === 'airway' ? 3 : 4
+  const columns = sheet === 'buildings' ? 2 : ['croakers', 'airway'].includes(sheet) ? 3 : 4
   if (typeof Image !== 'undefined') {
     const img = (sheets[sheet] = new Image())
     img.src = './assets/' + sheet + '.webp'
@@ -91,10 +92,14 @@ export function stamp(c, key, w, x = 0, y = 0) {
   const cell = img.naturalWidth / tile.columns
   c.save()
   c.imageSmoothingEnabled = true
-  const ys = tile.sheet === 'airway' ? [0, 0.315, 0.655, 1] : null
+  const xs = tile.sheet === 'croakers' ? [0, 0.332, 0.647, 1] : null
+  const left = xs ? xs[tile.x] * img.naturalWidth : tile.x * cell
+  const cw = xs ? xs[tile.x + 1] * img.naturalWidth - left : cell
+  const ys =
+    tile.sheet === 'croakers' ? [0, 0.315, 0.645, 1] : tile.sheet === 'airway' ? [0, 0.315, 0.655, 1] : null
   const top = ys ? ys[tile.y] * img.naturalHeight : tile.y * cell
   const h = ys ? ys[tile.y + 1] * img.naturalHeight - top : cell
-  c.drawImage(img, tile.x * cell, top, cell, h, x - w / 2, y - w * 0.88, w, w)
+  c.drawImage(img, left, top, cw, h, x - w / 2, y - w * 0.88, w, w)
   c.restore()
   return true
 }

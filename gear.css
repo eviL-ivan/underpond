@@ -507,3 +507,19 @@
     right: var(--r);
   }
 }
+#world.silent,
+#hud.silent #mini {
+  filter: grayscale(1) contrast(1.13);
+}
+.depthHero.chapel,
+.depthHero.night {
+  background:
+    linear-gradient(0deg, #0d292ecc, transparent),
+    url(assets/chorus.webp) center top / cover;
+  min-height: 110px;
+  text-shadow: 0 2px 3px #010811;
+  color: #ffefb5;
+}
+.depthHero.night {
+  background-image: linear-gradient(0deg, #151422ee, transparent), url(assets/hush.webp);
+}

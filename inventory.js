@@ -10,6 +10,7 @@ const filters = ['Все', 'Шмот', 'Чары', 'Запасы', 'Улов']
 const gear = [...weapons, ...armor, 'rod', 'pick1', 'pick2', 'boat']
 const food = ['bun', 'soup', 'ramen']
 const details = {
+  shard: 'Из Бесцветья. За 5 осколков на Небесной башне в Квакокио дают плащ Квинта.',
   reed: 'Для печи, лодки и дождевика.',
   stone: 'Строительный материал для печи, верфи и домика.',
   berry: 'Две ягоды для булочки. Одной можно угостить Бусинку.',
@@ -155,7 +156,7 @@ export function inventory(g, v, { btn, icon, change, crafting, startBuild, frien
     else if (buildings.includes(id))
       action = btn('Поставить', s.zone === 'home' ? () => startBuild(id) : null, 'sun')
     else if (category(id) === 1) detail += ' Используется автоматически.'
-    else if (!relics.includes(id)) action = btn('Крафт', crafting)
+    else if (!relics.includes(id) && id !== 'shard') action = btn('Крафт', crafting)
     panel =
       '<div class="inspection"><div><strong>' +
       labels[id] +

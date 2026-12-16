@@ -1,3 +1,4 @@
+import { beyond, prepareAbyss, abyssCall, abyssBattle, finishAbyss, canDescend } from './abyss.js'
 import { onLand, routeTo, terrain } from './biomes.js'
 import { equipped, oreLevel, isRegion, regions } from './loot.js'
 import { camp, isHike, constrain, ahead } from './hikes.js'
@@ -69,6 +70,7 @@ export class Game {
     this.bonus = false
     this.hazards = []
     this.flight = null
+    if (beyond(s)) prepareAbyss(this)
     if (s.zone === 'arena') prepare(this)
     if (s.zone === 'dungeon') {
       if (r === 2)
@@ -125,6 +127,29 @@ export class Game {
   go(zone, d = 0, room = 0) {
     const s = this.s
     if (zone === 'tokyo' || s.zone === 'tokyo') return
+    if (beyond(s) && zone !== 'home' && zone !== 'chorus' && zone !== 'hush') return
+    if (zone === 'chorus') {
+      if (!s.hand || !s.kills || d !== 0) return
+      if (
+        room === 0
+          ? s.zone !== 'home'
+          : room === 1
+            ? s.zone !== 'chorus' || s.room !== 0 || !s.gates.includes('voices')
+            : room !== 2 ||
+              !s.gates.includes('king') ||
+              !(s.zone === 'home' || (s.zone === 'chorus' && s.room === 1))
+      )
+        return
+    }
+    if (zone === 'hush') {
+      if (!s.hand || !canDescend(s, d)) return
+      if (
+        room === 0
+          ? s.zone !== 'chorus' || s.room !== 2
+          : s.zone !== 'hush' || s.d !== d || s.room + 1 !== room || room > 2 || this.enemies.length
+      )
+        return
+    }
     if (zone === 'orchid' && (!completeTrails(s) || s.zone !== 'woods')) return
     if (zone === 'nursery' && !afloat(s)) return
     if (zone === 'arena' && (!s.depths?.run || s.depths.run.pick || s.zone !== 'home')) return
@@ -149,7 +174,7 @@ export class Game {
     if (zone === 'home') home(s)
     else {
       Object.assign(s, { zone, d, room })
-      if (room === 4 || zone === 'arena') s.hp = hp(s)
+      if (room === 4 || zone === 'arena' || beyond(s)) s.hp = hp(s)
       else if (zone === 'dungeon' && s.hero?.mode === 0) s.hp = Math.min(hp(s), s.hp + 6)
     }
     if (zone === 'dungeon' && !s.seen.includes(roomId(s))) s.seen.push(roomId(s))
@@ -293,6 +318,7 @@ export class Game {
       this.objs = objects(s)
       this.save()
     }
+    if (beyond(s)) abyssCall(this)
     if (expedition(s)) heroCall(this)
     if (this.boss && s.d === 1 && this.boss.stage === 'books') {
       const books = this.objs.filter((o) => o.type === 'book'),
@@ -359,7 +385,7 @@ export class Game {
       ])
       return
     }
-    if (k === 'seal') {
+    if (k === 'seal' || k.startsWith('statue')) {
       this.croak()
       return
     }
@@ -477,6 +503,7 @@ export class Game {
     Object.assign(this.effects.at(-1), { tx: to.x, ty: to.y })
   }
   hit(e, n) {
+    if (!this.enemies.includes(e)) return
     if (e.boss && !e.open) {
       this.ping('Щит', e)
       return
@@ -489,6 +516,7 @@ export class Game {
     this.enemies = this.enemies.filter((v) => v !== e)
     this.fx('pulse', e, 0.6)
     this.ui.sound('loot')
+    if (beyond(s)) return finishAbyss(this, e)
     const lucky = rareDrop(s, e.boss)
     const egg = findEgg(s, e.boss)
     if (egg) this.ui.toast('Яйцо дракончика! Открой «Питомцы» через портрет')
@@ -537,7 +565,7 @@ export class Game {
     }
     if (this.s.hp <= 0) {
       let s = this.s,
-        k = expedition(s) ? 'arena/' + this.boss.warden : roomId(s)
+        k = beyond(s) ? s.zone + '/' + roomId(s) : expedition(s) ? 'arena/' + this.boss.warden : roomId(s)
       s.attempts[k] = (s.attempts[k] || 0) + 1
       s.hp = hp(s)
       this.load()
@@ -603,6 +631,7 @@ export class Game {
     }
     if (!b) return
     b.open = Math.max(0, b.open - dt)
+    if (beyond(s)) return abyssBattle(this)
     if (expedition(s)) {
       animateTrial(this, dt)
       return

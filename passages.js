@@ -1,3 +1,4 @@
+import { abyssSprites } from './abyss.js'
 import { landmarks } from './tokyo.js'
 import { furnace, resourceWidth } from './treasures.js'
 import { destination, isWild } from './trails.js'
@@ -84,6 +85,10 @@ export function entranceSize(s, k) {
   return 53
 }
 export function onEntrance(s, o, x, y) {
+  if (abyssSprites[o.type])
+    return (
+      Math.abs(o.x - x) < abyssSprites[o.type] / 45 && y > o.y - abyssSprites[o.type] / 24 && y < o.y + 0.3
+    )
   if (landmarks[o.type])
     return Math.abs(o.x - x) < landmarks[o.type] / 43 && y > o.y - landmarks[o.type] / 25 && y < o.y + 0.35
   if (resourceWidth(o.type))
