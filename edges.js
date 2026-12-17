@@ -1,3 +1,4 @@
+import { groveExit } from './grove.js'
 import { porch } from './rooms.js'
 import { vertical, destination, wide } from './trails.js'
 import { walkBounds } from './village.js'
@@ -19,7 +20,7 @@ export function dockPoint(s, p) {
 export function openPath(s, gate, y) {
   if (s.zone === 'glade') return y >= 1 && y <= 14
   if (s.zone === 'home' || s.zone === 'festival') return Math.abs(y - gate.y) <= 2.65
-  if (s.zone === 'woods') return y >= 2.5 && y <= 11.5
+  if (s.zone === 'woods') return Math.abs(y - gate.y) < 2.05
   return Math.abs(y - gate.y) < (terrain[s.zone]?.width ?? 2.05)
 }
 // Side paths use the same gate positions for keyboard, touch and signposts.
@@ -32,6 +33,10 @@ export function through(s, p, dx, dy, objs) {
     if ((v < 0 && u <= 0.35) || (v > 0 && u >= hikes[s.zone].length - 0.35))
       return v < 0 ? 'trailWest' : 'trailEast'
     return
+  }
+  if (s.zone === 'woods') {
+    const exit = groveExit(p, dx, dy)
+    if (exit) return exit
   }
   if (!dx) return
   const side = dx < 0 ? 'trailWest' : 'trailEast',
@@ -49,7 +54,7 @@ function oval(c, x, y, rx, ry, col) {
 export function shoreline(c, g, cx, cy, W, H, t, queue) {
   const s = g.s,
     id = s.zone
-  if (terrain[id] || isHike(s)) return
+  if (terrain[id] || isHike(s) || id === 'glade') return
   const [l, r] = walkBounds(s),
     [top, bottom] = vertical(s)
   const dock = docks[id],
@@ -91,7 +96,7 @@ export function shoreline(c, g, cx, cy, W, H, t, queue) {
         oval(c, xx - nx * 7, sy - ny * 7, 7 + v * 4, 1.4, '#e1fff2a1')
         if (i % 3 === 0) plant(c, sand ? 6 : 5, xx + nx * 8, yy + ny * 15, 33 + v * 7)
       } else if (garden) {
-        const shade = id === 'woods' || id === 'orchid' || id === 'glade'
+        const shade = id === 'orchid'
         oval(c, xx, yy, 18, 11, '#14393165')
         const index =
           i % 9 === 0 && id !== 'meadow' ? (shade ? 1 : 0) : v > 0.45 ? 4 : shade && v < -0.6 ? 3 : 2

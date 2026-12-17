@@ -1,4 +1,5 @@
 import { mineAction, mineOpen, isCrystal, tuneCrystal, echoReady } from './chimes.js'
+import { groveArrival } from './grove.js'
 import { breezeSpot } from './cottage.js'
 import { sketch } from './sketches.js'
 import { windAction, windArrival } from './wind.js'
@@ -256,7 +257,7 @@ export class Game {
     delete s.indoor
     if (zone === 'dungeon' && !s.seen.includes(roomId(s))) s.seen.push(roomId(s))
     this.load()
-    const arrive = windArrival(zone, previous)
+    const arrive = groveArrival(zone, previous) || windArrival(zone, previous)
     if (arrive) this.changeFloor(arrive.x, arrive.y, 1)
     this.save()
     this.ui.enter()
@@ -937,7 +938,7 @@ export class Game {
           if (entry) return this.enterRoom(entry[0])
         }
         const edge = through(this.view, p, x, y, this.objs)
-        if (edge) return this.go(destination(s, edge))
+        if (edge) return this.interact(this.objs.find((o) => o.type === edge))
       }
       const moved = Math.hypot(wasX - p.x, wasY - p.y)
       p.step = (p.step || 0) + moved * 2.35

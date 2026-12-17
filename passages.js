@@ -1,3 +1,4 @@
+import { fieldProp, ground } from './glimmers.js'
 import { windSizes } from './wind-art.js'
 import { porch } from './rooms.js'
 import { isRegion } from './loot.js'
@@ -93,6 +94,7 @@ export function entranceSize(s, k) {
   return 53
 }
 export function onEntrance(s, o, x, y) {
+  if (o.type === 'ranger') return Math.abs(o.x - x) < 1.9 && y < o.y + 0.9 && y > o.y - 4.9
   if (windSizes[o.type])
     return Math.abs(o.x - x) < windSizes[o.type] / 44 && y > o.y - windSizes[o.type] / 20 && y < o.y + 0.3
   if (o.type === 'cottage') return Math.abs(o.x - x) < 2 && y > o.y - 4 && y < o.y + 0.4
@@ -185,6 +187,10 @@ function sprite(i) {
   return tile
 }
 export function drawEntrance(c, s, k, t, near, locked, calm) {
+  if (k === 'back' && isWild(s)) {
+    fieldProp(c, 2, t, 40)
+    return true
+  }
   if (k === 'back' && s.zone === 'chorus' && stamp(c, 'temple', 43)) return true
   if (k === 'back' && s.zone === 'hush' && stamp(c, 'portal', 40)) return true
   if (k === 'kiln' && furnace(c, entranceSize(s, k), t)) return true
@@ -199,6 +205,7 @@ export function drawEntrance(c, s, k, t, near, locked, calm) {
   if ((i === 2 || i === 9) && !calm) c.translate(0, 1.3 * Math.sin(t * 2.7))
   c.globalAlpha *= locked ? 0.76 : 1
   c.imageSmoothingEnabled = true
+  ground(c, 0, 2, w * 0.87)
   c.drawImage(img, x, y, w, w)
   c.imageSmoothingEnabled = false
   c.globalAlpha = 1

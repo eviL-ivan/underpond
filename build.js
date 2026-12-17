@@ -43,6 +43,8 @@ const files = [
   'shores.js',
   'trails.js',
   'walkmaps.js',
+  'grove.js',
+  'glimmers.js',
   'wind.js',
   'chimes.js',
   'chime-ui.js',

@@ -1,5 +1,7 @@
 // Each entry occupies a single quadrant of the named sheet. The room key is
 // independent of plot coordinates so moving a shop cannot strand a visitor.
+import { haze } from './glimmers.js'
+import { groveSites } from './grove.js'
 import { flying, gust } from './wind-art.js'
 import { image, trim, drawPiece, facade } from './cottage-art.js'
 import { personalRoom, breezeSpot } from './cottage.js'
@@ -370,7 +372,7 @@ export const porch = {
     ['twins', 31.6, -4.3],
   ],
   glade: [['anglerHut', 30.45, -3.68]],
-  woods: [['ranger', 14, -6.5]],
+  woods: [['ranger', groveSites.ranger.x, groveSites.ranger.y]],
   honey: [
     ['hive', -9.4, -6.35],
     ['letters', 4.6, -6.35],
@@ -522,6 +524,10 @@ export function drawDecor(c, o, t, s) {
   }
   if (o.piece) {
     drawPiece(c, o.piece, t, s.cottage?.lights ?? true)
+    return true
+  }
+  if (id === 'ranger') {
+    haze(c, 0, -34, 23 + Math.sin(t * 2) * 2, '#ffb94268')
     return true
   }
   if (id === 'leave' || mats.has(id)) {

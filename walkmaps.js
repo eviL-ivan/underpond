@@ -1,5 +1,6 @@
 // Coordinates are measured on the full-resolution painting. Trace every bank,
 // including inner voids, so walking, taps and the atlas share one silhouette.
+import { grovePoint, groveRect, groveEdges, groveNodes } from './grove.js'
 import { fit } from './arenas.js'
 export const at = (x, y) => ({ x: x / 20, y: y / 20 })
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
@@ -21,10 +22,13 @@ function clear(geo, a, b) {
   return dist(mid, fit(geo, mid)) < 1e-5
 }
 export function traceMap(width, height, edge, contours, stations) {
-  const rings = contours.map((r) => r.map(([x, y]) => at(x, y)))
+  return outline([0, 0, width * 1.2, height * 1.2], edge, contours, stations, at)
+}
+function outline(rect, edge, contours, stations, project) {
+  const rings = contours.map((r) => r.map(([x, y]) => project(x, y)))
   const edges = rings.flatMap((points) => points.map((a, i) => [a, points[(i + 1) % points.length]]))
-  const nodes = stations.map(([x, y]) => at(x, y))
-  return { rect: [0, 0, width * 1.2, height * 1.2], edge, rings, edges, nodes }
+  const nodes = stations.map(([x, y]) => project(x, y))
+  return { rect, edge, rings, edges, nodes }
 }
 // Build a small visibility graph on first use. A tap can start and finish anywhere,
 // including the very end of a bridge or the lip of an overlook.
@@ -65,6 +69,7 @@ export function footpath(geo, start, end) {
   return []
 }
 export const walkmaps = {
+  woods: outline(groveRect, '#ffd780', [groveEdges], groveNodes, grovePoint),
   chimes: traceMap(
     1024,
     1536,

@@ -87,7 +87,18 @@ function landscape(s, grass) {
       c.save()
       c.translate(x0 + i * 360 + (i % 2) * 360, y0 + j * 240 + (j % 2) * 240)
       c.scale(i % 2 ? -1 : 1, j % 2 ? -1 : 1)
-      c.drawImage(grass, 510, 246, 360, 195, 0, 0, 360, 240)
+      // Never sample the baked footpaths in the centre of the forest.
+      if (water) c.drawImage(grass, 510, 246, 360, 195, 0, 0, 360, 240)
+      else {
+        for (let a = 0; a < 3; a++)
+          for (let b = 0; b < 2; b++) {
+            c.save()
+            c.translate(120 * (a + (a % 2)), 120 * (b + (b % 2)))
+            c.scale(a % 2 ? -1 : 1, b % 2 ? -1 : 1)
+            c.drawImage(grass, 304, 285, 126, 126, 0, 0, 120, 120)
+            c.restore()
+          }
+      }
       c.restore()
     }
   for (let i = -16; i <= length + 16; i += 0.17) {

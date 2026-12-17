@@ -1,3 +1,4 @@
+import { sprig, fieldProp, woodland } from './glimmers.js'
 import { sticker, underground, cartTrack, sky, skyMargin, windSizes, windItem } from './wind-art.js'
 import { hall, paintHall } from './arenas.js'
 import { isVenue, drawDecor, roomBackdrop } from './rooms.js'
@@ -640,91 +641,20 @@ function duck(t, dir = 1) {
 }
 function trailScenery(id, t, dir) {
   c.scale(dir, 1)
-  shadow(18)
-  if (id === 'woods') {
-    for (let j = 0; j < 3; j++) {
-      box(j - 6, -37 + j, 7 - j * 2, 38 - j * 2, ['#422e36', '#9f552e', '#c1813c'][j])
-      box(j - 9, -40 + j, 25 - 2 * j, 6 - 2 * j, ['#422e36', '#9f552e', '#d09243'][j])
-    }
-    const x = 9 + Math.sin(2 * t) * 1.6
-    box(x, -35, 2, 6, ink)
-    oval(x, -23, 18, 18, '#ffb1523f')
-    oval(x, -23, 13, 13, '#ffdc7259')
-    oval(x, -23, 7, 9, ink)
-    oval(x, -23, 6, 8, '#da5928')
-    oval(x, -23, 5, 7, '#ffb129')
-    oval(x, -23, 3, 6, white)
-    box(x - 5, -31, 11, 2, ink)
-    box(x - 4, -16, 9, 2, ink)
-    for (let j = 0; j < 5; j++) oval(5 * j - 8, -40 + Math.sin(j) * 2, 4, 3, j % 2 ? '#8fbd41' : '#3e8940')
-    for (let j = 0; j < 3; j++) {
-      const u = 10 * j - 10,
-        v = j % 2 ? -4 : -9
-      box(u - 2, v, 5, -v, white)
-      oval(u, v, 6, 4, ink)
-      oval(u, v - 1, 5, 3, '#da5649')
-      box(u - 2, v - 3, 3, 2, white)
-    }
-  } else if (id === 'reeds') {
-    for (let x of [-14, 12]) {
-      box(x - 2, -30, 5, 30, ink)
-      box(x - 1, -29, 3, 28, '#b0693d')
-      box(x - 2, -30, 5, 3, white)
-    }
-    for (let i = 0; i < 27; i++) box(i - 14, -25 + Math.sin((i / 26) * Math.PI) * 4, 2, 2, ink)
-    for (let j = 0; j < 3; j++) {
-      const x = j * 8 - 10,
-        y = -22 + (j % 2) * 2
-      c.save()
-      c.translate(x, y)
-      c.rotate(Math.sin(t * 2 + j) * 0.22)
-      oval(0, 6, 3, 6, ink)
-      oval(0, 6, 2, 5, j % 2 ? '#fa995b' : '#75d9e3')
-      box(-1, 8, 2, 2, ink)
-      box(-2, 0, 5, 3, white)
-      c.restore()
-    }
-  } else {
-    for (let j = 0; j < 5; j++) {
-      const w = 12 - Math.abs(1 - j) * 2
-      oval(0, -6 - j * 5, w + 1, 5, '#632e22')
-      oval(0, -6 - j * 5, w, 4, '#e38925')
-      oval(0, -8 - j * 5, w - 1, 2, gold)
-    }
-    oval(0, -7, 4, 6, ink)
-    for (let j = 0; j < 2; j++) {
-      const a = t * 3 + j * 3,
-        u = 16 * Math.sin(a),
-        v = -23 + Math.cos(a * 2) * 6
-      oval(u, v - 3, 3, 2, white)
-      oval(u, v, 4, 2, ink)
-      box(u - 1, v - 2, 2, 4, gold)
-    }
+  if (id === 'woods') return fieldProp(c, 0, t, 44)
+  if (id === 'reeds') return fieldProp(c, 4, t, 49)
+  fieldProp(c, 3, t, 45)
+  for (let i = 0; i < 2; i++) {
+    const a = t * 3 + i * 3,
+      u = 19 * Math.sin(a),
+      v = -31 + Math.cos(a * 2) * 6
+    oval(u, v - 3, 3, 2, white)
+    oval(u, v, 4, 2, ink)
+    box(u - 1, v - 2, 2, 4, gold)
   }
-  flower(-13, -3)
-  flower(14, -4, white)
 }
 function findSprite(id, t) {
-  shadow(9)
-  c.translate(0, -2 + Math.sin(t * 4) * 2)
-  if (id === 'reeds') return duck(t)
-  if (id === 'woods') {
-    oval(0, -9, 16, 16, '#ffe66e55')
-    ring(0, -19, 4, ink, 2)
-    box(-7, -17, 15, 17, ink)
-    box(-5, -16, 11, 15, '#ed7542')
-    box(-4, -14, 9, 11, gold)
-    oval(0, -8, 3, 5, white)
-    box(-8, -18, 17, 3, '#574033')
-    box(-8, -2, 17, 3, '#574033')
-  } else {
-    for (let j = -1; j < 2; j++) {
-      let y = j ? -9 : -14
-      oval(6 * j, y, 5, 8, ink)
-      oval(6 * j, y, 4, 7, j ? '#f68335' : gold)
-      box(6 * j - 2, y - 5, 2, 6, white)
-    }
-  }
+  fieldProp(c, id === 'woods' ? 1 : id === 'reeds' ? 5 : 6, t, id === 'woods' ? 25 : 29)
 }
 function crab(t, done = false) {
   const red = '#fd7350'
@@ -1055,21 +985,7 @@ function thing(k, t, s) {
       oval(-12 + Math.sin(j + t) * 3, -53 - ((t * 6 + j * 4) % 18), 2, 2, '#d7f0ef96')
     return
   }
-  if (k.startsWith('letter')) {
-    shadow(9)
-    c.translate(0, -11 + Math.sin(t * 4) * 2)
-    if (s.zone === 'stream') {
-      oval(0, 0, 12, 12, ink)
-      oval(0, 0, 11, 11, '#69dfd5')
-      box(-4, -17, 9, 7, ink)
-      box(-3, -16, 7, 4, '#c58342')
-    }
-    box(-9, -7, 19, 14, ink)
-    box(-8, -6, 17, 12, white)
-    for (let i = 0; i < 8; i++) box(i - 7, -6 + i, 16 - i * 2, 1, i % 2 ? '#fabe5f' : '#e9b46b')
-    heart(0, 1)
-    return
-  }
+  if (k.startsWith('letter')) return fieldProp(c, s.zone === 'stream' ? 11 : 9, t, 29)
   if (k === 'surveyor') {
     const r = regions[s.zone]
     return frog(r.kind, t * 3, 1, '', '', r.hat)
@@ -1086,9 +1002,7 @@ function thing(k, t, s) {
     const role = s.hero.role
     if (role === 'scout') lily(0, -2, 13, true)
     if (role === 'singer') {
-      oval(0, -6, 9, 7, ink)
-      oval(0, -7, 8, 6, '#588194')
-      drawNote(1, -12 + Math.sin(t * 4) * 2)
+      sprig(c, 10, 0, 2, 28)
     }
     if (role === 'maker') {
       for (let j = 0; j < 3; j++) {
@@ -1259,17 +1173,7 @@ function thing(k, t, s) {
     ring(0, -4, 9, '#a5fff2', 2)
     box(-2, -6, 5, 4, white)
   } else if (k === 'bell' || k === 'finish') {
-    box(-14, -32, 4, 33, '#683332')
-    box(10, -32, 4, 33, '#683332')
-    box(-18, -34, 36, 5, ink)
-    box(-17, -34, 34, 2, '#de8650')
-    oval(0, -24, 3, 6, ink)
-    oval(0, -15, 9, 10, ink)
-    oval(0, -15, 7, 9, '#ee9235')
-    oval(-1, -16, 5, 7, gold)
-    box(-11, -11, 23, 5, ink)
-    box(-10, -10, 21, 3, gold)
-    oval(0, -5, 2, 2, gold)
+    fieldProp(c, 8, t, 48)
   } else if (k === 'ferry') {
     lily(0, -4, 19, true)
     box(6, -25, 2, 23, ink)
@@ -1577,6 +1481,15 @@ export class Painter {
       1.14,
       Math.min(innerWidth / 263, innerHeight / 402),
     )
+    if (wide(s) && !isHike(s)) {
+      const [, , width, height] = scenery(s)
+      factor = Math.max(
+        innerWidth / width,
+        innerHeight / height,
+        1.1,
+        Math.min(innerWidth / 306, innerHeight / 525, 1.82),
+      )
+    }
     if (g.boss) {
       const [, , w, h] = scenery(s)
       factor = Math.max(
@@ -1670,7 +1583,12 @@ export class Painter {
     } else if (bg.naturalWidth) {
       c.imageSmoothingEnabled = true
       if (isHike(s)) drawTrail(c, s, bg, cx, cy, W, H, opts.calm ? 1 : t)
-      else c.drawImage(bg, ...scenery(s))
+      else {
+        // Preserve the artist's pixel clusters. Interpolating into the backing canvas
+        // and then upscaling it again made the ground softer than everything on it.
+        c.imageSmoothingEnabled = false
+        c.drawImage(bg, ...scenery(s))
+      }
       if (s.zone === 'windvale') skyMargin(c, cx, cy, W, H, scenery(s)[3], opts.calm ? 1 : t)
       if (s.zone === 'orchid') {
         const moon = c.createRadialGradient(U * 12, U * 5, 12, U * 12, U * 5, 730)
@@ -1765,20 +1683,17 @@ export class Painter {
     if (s.zone === 'meadow') borders(s.village, opts.calm ? 0 : t)
     drawTerrain(c, s, opts.calm ? 1 : t, bg)
     const queue = depthQueue(c, p)
+    if (s.zone === 'woods') woodland(c, cx, cy, W, H, opts.calm ? 1 : t, opts.calm, queue)
     if (trips[s.zone]) {
       const clock = opts.calm ? 1 : t
       const corners = {
         woods: [
-          [8.4, 11.6],
-          [15.4, 12.7],
-          [-10, 6],
-          [1, 1],
-          [9, -4],
-          [20, 19],
-          [27, 8],
-          [33, 2],
-          [36, 19],
-          [-6, 21],
+          [-5, 1],
+          [7, 10],
+          [22, 14],
+          [33, 8],
+          [17, 22],
+          [-2, 19],
         ],
         honey: [
           [5, 17],
@@ -1965,7 +1880,9 @@ export class Painter {
             const route = entrance(s, o.type) >= 0
             const locked = o.type === 'exit' && !!lockExit(g)
             const clock = opts.calm ? 1 : t
-            if (o.routine) resident(o, clock, s, opts.calm)
+            if (o.type === 'fishing') fieldProp(c, 7, clock, 37)
+            else if (o.type === 'letter') fieldProp(c, 9, clock, 32)
+            else if (o.routine) resident(o, clock, s, opts.calm)
             else if (o.type === 'klepa') frog('klepa', clock * 3, 1, '', '', 'straw')
             else if (o.type === 'host' || o.type === 'guest') {
               if (o.kind === 'bead') petSprite('bead', clock, true, 1)
@@ -1996,6 +1913,7 @@ export class Painter {
             if (resourceWidth(o.type)) y = -resourceWidth(o.type) - 5
             if (abyssSprites[o.type]) y = -abyssSprites[o.type] - 6
             if (landmarks[o.type]) y = -landmarks[o.type] * 0.92
+            if (o.type === 'bell' || o.type === 'finish') y = -48
             if (o.type === 'book') y = 15
             if (o.type === 'snail') y = -74
             if (o.type === 'keeper' || o.type === 'surveyor' || o.type === 'shurik') y = -48
@@ -2007,7 +1925,7 @@ export class Painter {
             if (o.type === 'leave') y = -13
             if (o.type === 'cottage') y = -86
             else if (o.type === 'smithHouse') y = -73
-            else if (isVenue(o.type) && !route && !landmarks[o.type]) y = -17
+            else if (isVenue(o.type) && !route && !landmarks[o.type]) y = o.type === 'ranger' ? -56 : -17
             const quieter = tracked && tracked === g.focus && tracked !== o && dist(o, tracked) < 3.3
             y = labelOffset(s.zone, o, y, route)
             const shown =

@@ -1,3 +1,4 @@
+import { groveSites } from './grove.js'
 import { walkmaps } from './walkmaps.js'
 import { windGoal } from './wind.js'
 import { hall } from './arenas.js'
@@ -84,6 +85,7 @@ export function cameraFrame(s, w, h, x, y, last, dt) {
   const [left, top, width, height] = scenery(s)
   // Room edges need breathing space under the thumb controls and around the door.
   const pad = s.zone === 'indoors' ? Math.min(s.floor?.home ? 72 : 104, h * 0.2) : 0
+  const understory = s.zone === 'woods' ? Math.min(190, h * 0.42) : 0
   const clouds = s.zone === 'windvale' ? Math.min(153, h * 0.25) : 0
   const aim = (offset, min, max, prev) => {
     const target = min > max ? (min + max) / 2 : Math.max(min, Math.min(offset, max))
@@ -91,7 +93,7 @@ export function cameraFrame(s, w, h, x, y, last, dt) {
   }
   return {
     x: aim(w / 2 - x * 24, w - left - width - pad * 0.44, -left + pad * 0.44, last?.x),
-    y: aim(h / 2 - y * 24, h - top - height - pad - clouds * 0.56, -top + clouds, last?.y),
+    y: aim(h / 2 - y * 24, h - top - height - pad - clouds * 0.56 - understory, -top + clouds, last?.y),
   }
 }
 export const trips = {
@@ -147,10 +149,20 @@ export const remaining = (s, id) => [0, 1, 2].filter((i) => !s.gates.includes(pi
 export const completeTrails = (s) => Object.keys(trips).every((id) => s.gates.includes(doneKey(id)))
 export function trailObjects(s, add) {
   if (!wide(s) || isRegion(s) || s.zone === 'tokyo') return
-  if (walkmaps[s.zone]) return
+  if (walkmaps[s.zone] && s.zone !== 'woods') return
+  // Only the forest uses these hand-placed branches of the painted landscape.
+  if (s.zone === 'woods') {
+    const site = (type, name) => add(type, groveSites[type].x, groveSites[type].y, name)
+    site('hike', 'На тропу')
+    site('trailWest', roadNames.honey)
+    site('trailEast', roadNames.glade)
+    site('back', s.shoreFrom === 'festival' ? 'На праздник' : 'На причал')
+    if (completeTrails(s)) site('moonDoor', 'Лунный сад')
+    if (!s.gates.includes('cache:woods')) site('cache', 'Тайник')
+    add('shurik', 16, 16, 'Шуршик')
+  }
   if (isHike(s)) return hikeObjects(s, add, roadNames)
-  if (hikeFrom(s))
-    add('hike', s.zone === 'woods' ? 8.1 : 16.2, 15.7, s.zone === 'woods' ? 'На тропу' : 'К ручью')
+  if (s.zone === 'reeds') add('hike', 16.2, 15.7, 'К ручью')
   const id = s.zone
   if (id === 'orchid') {
     add('glasshouse', 12, 6, 'Оранжерея')
@@ -158,20 +170,18 @@ export function trailObjects(s, add) {
     add('berry', 1, 4)
     add('berry', 24, 15)
   } else {
-    const [l, r] = horizontal(s)
-    const [west, east] = { glade: [3.7, 4.9], woods: [6.5, 6.1], home: [3.2, 9.5], festival: [2.5, 3.8] }[
-      id
-    ] || [9, 9]
-    add('trailWest', l + 1, west, roadNames[destination(s, 'trailWest')])
-    add('trailEast', r - 1, east, roadNames[destination(s, 'trailEast')])
-    if (id === 'woods' && completeTrails(s)) add('moonDoor', 12, -3, 'Лунный сад')
+    if (id !== 'woods') {
+      const [l, r] = horizontal(s)
+      const [west, east] = { glade: [3.7, 4.9], home: [3.2, 9.5], festival: [2.5, 3.8] }[id] || [9, 9]
+      add('trailWest', l + 1, west, roadNames[destination(s, 'trailWest')])
+      add('trailEast', r - 1, east, roadNames[destination(s, 'trailEast')])
+    }
     const q = trips[id]
     if (['home', 'festival'].includes(id)) add('shelter', 12, -1, 'Дом друзей')
-    if (id === 'woods') add('shurik', 16, 16, 'Шуршик')
     if (q) {
       add('keeper', 12, 10.3, q.keeper)
       for (const i of remaining(s, id)) add('lost' + i, ...q.points[i], q.item)
-      add('back', 12, 20, s.shoreFrom === 'festival' ? 'На праздник' : 'На причал')
+      if (id !== 'woods') add('back', 12, 20, s.shoreFrom === 'festival' ? 'На праздник' : 'На причал')
       add('reed', 4, 15)
       add('stone', 21, 4)
       add('berry', -5, 10)
@@ -181,7 +191,8 @@ export function trailObjects(s, add) {
       add('stone', 25, 2)
     }
   }
-  if (!s.gates.includes('cache:' + id)) add('cache', isWild(s) ? -9 : -4, isWild(s) ? -3 : 13, 'Тайник')
+  if (id !== 'woods' && !s.gates.includes('cache:' + id))
+    add('cache', isWild(s) ? -9 : -4, isWild(s) ? -3 : 13, 'Тайник')
 }
 export function trailGoal(s, target) {
   if (s.zone === 'windvale') return windGoal(s, target)
