@@ -73,7 +73,7 @@ const finds = [
 function group(s, k) {
   if (exits.includes(k) || destination(s, k)) return 1
   if (people.includes(k)) return 2
-  if (finds.includes(k) || /^(star|letter|lost)/.test(k)) return 3
+  if (finds.includes(k) || /^(star[ABC]$|letter|lost)/.test(k)) return 3
   return 4
 }
 export function pins(g, filter = 0) {

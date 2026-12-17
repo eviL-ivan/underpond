@@ -873,6 +873,45 @@ function mirrorGate(open, t) {
       print('›', x - 24 + i * 12, 217 + Math.sin(t * 3 + i) * 2, '#adfff2', 16, false)
   }
 }
+// Flight paths stay in world space. A nearby croak scatters the dragonflies.
+function insects(g, t, cx, cy, W, H, still) {
+  const honey = g.s.zone === 'honey'
+  for (let i = 0; i < 14; i++) {
+    const a = t * (honey ? 0.92 : 0.63) + i * 4.29
+    let x = ((i * 347) % 1170) - 219 + Math.sin(a) * (honey ? 42 : 78)
+    let y = ((i * 131) % 476) - 70 + Math.sin(2 * a) * (honey ? 20 : 37)
+    if (x + cx < -30 || x + cx > W + 30 || y + cy < -30 || y + cy > H + 90) continue
+    if (!honey && !still && g.echo) {
+      const d = Math.hypot(x - g.echo.x * 24, y - g.echo.y * 24)
+      if (d < 145) y -= Math.sin(Math.PI * clamp((t - g.callTime) / 1.6, 0, 1)) * (145 - d) * 0.6
+    }
+    const flap = 1 + Math.sin(37 * t + i)
+    stand(x, y, 1, () => {
+      c.scale(Math.cos(a) > 0 ? 1 : -1, 1)
+      if (honey) {
+        oval(0, 0, 6, 4, '#532c29')
+        oval(-1, 0, 4, 3, '#ffb326')
+        box(-3, -2, 2, 5, '#773d23')
+        box(1, -2, 1, 5, '#773d23')
+        box(4, -1, 1, 1, white)
+        oval(-2, -4 - flap, 3, 1 + flap, '#e1ffffde')
+        box(-4, -6 - flap, 2, 1, white)
+      } else {
+        box(-10, 0, 14, 2, '#174644')
+        box(-8, 0, 8, 1, '#93ffda')
+        for (const side of [-1, 1]) {
+          c.save()
+          c.rotate(side * (0.3 + flap * 0.39))
+          oval(-3, side, 5, 1, '#b3fbffe5')
+          box(-7, side, 3, 1, white)
+          c.restore()
+        }
+        oval(3, 0, 3, 2, '#24445c')
+        box(3, -1, 2, 2, '#8efff1')
+      }
+    })
+  }
+}
 function atmosphere(s, t, cx, cy, W, H) {
   const place = s.zone === 'dungeon' ? ['mill', 'archive', 'tower'][s.d] : s.zone
   c.save()
@@ -886,7 +925,23 @@ function atmosphere(s, t, cx, cy, W, H) {
     }
     if (x + cx < -30 || x + cx > W + 30 || (big && (y + cy < -110 || y + cy > H + 110))) continue
     c.globalAlpha = 0.54 + 0.42 * Math.sin(k + t * 2)
-    if (place === 'glade' || place === 'woods' || place === 'orchid') {
+    if (place === 'reeds') {
+      // Reed seeds turn slowly in crosswinds.
+      const tilt = t * 0.9 + k
+      x += Math.sin(tilt) * 23
+      y += Math.cos(tilt) * 13
+      if (k % 3) box(x, y, 2, 2, '#ffefbf')
+      else
+        stand(x, y, 1, () => {
+          c.rotate(tilt)
+          box(-4, 0, 8, 1, '#f8deb4')
+          oval(-4, 0, 2, 1, '#b6793f')
+          for (let j = -1; j < 2; j++) box(3, j * 2, 3, 1, '#fff5ce')
+        })
+    } else if (place === 'honey') {
+      box(x, y, 2, 2, '#ffde42')
+      if (k % 5 === 0) box(x - 1, y + 1, 4, 1, white)
+    } else if (place === 'glade' || place === 'woods' || place === 'orchid') {
       oval(x, y, 6, 6, '#ffee7140')
       oval(x, y, 2, 2, place === 'orchid' ? '#caadff' : '#ffda56')
       box(x - 1, y - 1, 2, 2, white)
@@ -1622,12 +1677,11 @@ export class Painter {
       roomBackdrop(c, g.inside, ...scenery(s), opts.calm ? 1 : t)
       c.imageSmoothingEnabled = false
     } else if (bg.naturalWidth) {
-      c.imageSmoothingEnabled = true
+      c.imageSmoothingEnabled = false
       if (isHike(s)) drawTrail(c, s, bg, cx, cy, W, H, opts.calm ? 1 : t)
       else {
         // Preserve the artist's pixel clusters. Interpolating into the backing canvas
         // and then upscaling it again made the ground softer than everything on it.
-        c.imageSmoothingEnabled = false
         c.drawImage(bg, ...scenery(s))
       }
       if (s.zone === 'windvale') skyMargin(c, cx, cy, W, H, scenery(s)[3], opts.calm ? 1 : t)
@@ -1787,6 +1841,7 @@ export class Painter {
     if (!g.inside) {
       if (!chamber) shoreline(c, g, cx, cy, W, H, opts.calm ? 1 : t, queue)
       stage(c, g, cx, cy, W, H, opts.calm ? 1 : t, queue)
+      if (s.zone === 'glade' || s.zone === 'honey') insects(g, opts.calm ? 1 : t, cx, cy, W, H, opts.calm)
       if (!isRamble(s.zone) && !isHike(s) && s.zone !== 'windvale' && s.zone !== 'chimes')
         atmosphere(s, opts.calm ? 1 : t, cx, cy, W, H)
     }
