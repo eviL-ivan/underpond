@@ -1,3 +1,4 @@
+import { rambleStart, rambleAction, singToKoi, isRamble } from './ramble.js'
 import { strength, defense, range, cooldown, echoTime, voiceDelay } from './loadout.js'
 import { mineAction, mineOpen, isCrystal, tuneCrystal, echoReady } from './chimes.js'
 import { groveArrival } from './grove.js'
@@ -26,6 +27,9 @@ import { afloat } from './guild.js'
 import { onEntrance } from './passages.js'
 import { blue, animateTrial, heroCall, expedition, prepare, buff, completeLeg, rareDrop } from './trials.js'
 const passages = new Set([
+  'toWoods',
+  'springGate',
+  'owlGate',
   'glade',
   'beach',
   'meadow',
@@ -156,7 +160,8 @@ export class Game {
     if (isRegion(s)) this.p.y = 15.8
     if (s.zone === 'tokyo') Object.assign(this.p, { x: 1.55, y: 15 })
     if (isHike(s)) Object.assign(this.p, camp(s))
-    Object.assign(this.p, windArrival(s.zone))
+    Object.assign(this.p, windArrival(s.zone), rambleStart(s.zone))
+    this.release = null
     if (s.hero && !s.hero.places.includes(placeId(s))) s.hero.places.push(placeId(s))
     this.crossing = null
     this.rebound = false
@@ -242,6 +247,7 @@ export class Game {
   go(zone, d = 0, room = 0) {
     const s = this.s,
       previous = s.zone
+    if (isRamble(zone) && previous !== 'woods') return
     if (zone === 'chimes' && (!mineOpen(s) || s.zone !== 'honey')) return
     if (zone === 'tokyo' || s.zone === 'tokyo') return
     if (beyond(s) && zone !== 'home' && zone !== 'chorus' && zone !== 'hush') return
@@ -438,7 +444,7 @@ export class Game {
       } else this.fx('heart', this.objs[0], 1.2)
       return
     }
-    if (shakeRushes(this)) this.objs = objects(s)
+    if (shakeRushes(this) || singToKoi(this)) this.objs = objects(s)
     for (let o of this.objs) if (o.hidden && dist(p, o) <= rad) o.hidden = false
     if (
       s.zone === 'festival' &&
@@ -527,7 +533,7 @@ export class Game {
       if (isVenue(k)) return this.enterRoom(k)
     }
     if (k === 'sketch') return sketch(this, o)
-    if (mineAction(this, k) || windAction(this, k)) return
+    if (rambleAction(this, k) || mineAction(this, k) || windAction(this, k)) return
     const road = destination(s, k)
     if (road) return this.go(road)
     if (k === 'moonDoor') return this.go(s.zone === 'woods' ? 'orchid' : 'woods')

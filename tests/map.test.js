@@ -36,6 +36,9 @@ test('All pins fit the map including both long trails and irregular streets', ()
     if (zone === 'tokyo') {
       Object.assign(g.p, { x: -1, y: 0 })
       g.fly()
+    } else if (zone === 'owl' || zone === 'spring') {
+      g.go('woods')
+      g.go(zone)
     } else if (zone === 'chimes') {
       g.go('honey')
       g.s.gates.push('echoRide')

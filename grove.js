@@ -119,13 +119,17 @@ export const groveSites = {
   trailEast: grovePoint(940, 297),
   back: grovePoint(481, 620),
   hike: grovePoint(91, 589),
-  cache: grovePoint(869, 599),
+  cache: grovePoint(263, 131),
+  springGate: grovePoint(869, 599),
+  owlGate: grovePoint(754, 112),
   moonDoor: grovePoint(315, 100),
 }
 export function groveArrival(zone, previous) {
   if (zone === 'woods') {
     if (previous === 'glade') return grovePoint(898, 304)
     if (previous === 'honey') return grovePoint(87, 309)
+    if (previous === 'spring') return grovePoint(817, 578)
+    if (previous === 'owl') return grovePoint(739, 162)
     if (previous === 'fern') return grovePoint(135, 572)
     if (previous === 'orchid') return grovePoint(298, 135)
     if (previous === 'home' || previous === 'festival') return grovePoint(446, 553)

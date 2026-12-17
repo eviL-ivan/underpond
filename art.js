@@ -1,3 +1,5 @@
+import { eveningSizes, eveningTile, eveningItem, eveningAir } from './evening-art.js'
+import { isRamble } from './ramble.js'
 import { sprig, fieldProp, woodland } from './glimmers.js'
 import { sticker, underground, cartTrack, sky, skyMargin, windSizes, windItem } from './wind-art.js'
 import { hall, paintHall } from './arenas.js'
@@ -871,7 +873,7 @@ function mirrorGate(open, t) {
       print('›', x - 24 + i * 12, 217 + Math.sin(t * 3 + i) * 2, '#adfff2', 16, false)
   }
 }
-function atmosphere(s, t) {
+function atmosphere(s, t, cx, cy, W, H) {
   const place = s.zone === 'dungeon' ? ['mill', 'archive', 'tower'][s.d] : s.zone
   c.save()
   const big = wide(s)
@@ -882,6 +884,7 @@ function atmosphere(s, t) {
       x = ((k * 193) % 1360) - 390 + Math.sin(k + t) * 9
       y = ((k * 137) % 920) - 300 + Math.cos(k + t) * 11
     }
+    if (x + cx < -30 || x + cx > W + 30 || (big && (y + cy < -110 || y + cy > H + 110))) continue
     c.globalAlpha = 0.54 + 0.42 * Math.sin(k + t * 2)
     if (place === 'glade' || place === 'woods' || place === 'orchid') {
       oval(x, y, 6, 6, '#ffee7140')
@@ -946,6 +949,8 @@ export function sceneFor(s) {
         fern: hikes.fern.ground,
         stream: hikes.stream.ground,
         woods: 'woods',
+        spring: 'spring',
+        owl: 'owl',
         honey: 'honey',
         windvale: 'windvale',
         chimes: 'chimes',
@@ -965,6 +970,7 @@ export function sceneFor(s) {
 sceneFor({ zone: 'festival' })
 // Start the next map loading while the route is being selected.
 export function warmMaps(s) {
+  if (s.zone === 'woods') for (const zone of ['owl', 'spring']) sceneFor({ zone })
   for (const k of ['trailWest', 'trailEast']) {
     const zone = destination(s, k)
     if (zone) sceneFor({ zone })
@@ -1534,7 +1540,7 @@ export class Painter {
         Math.min(innerWidth / 363, innerHeight / 440),
       )
     }
-    if (s.zone === 'windvale' || s.zone === 'chimes')
+    if (s.zone === 'windvale' || s.zone === 'chimes' || isRamble(s.zone))
       // Keep touch targets clear of the quest panel on short landscape screens.
       factor = Math.max(
         innerWidth / 850,
@@ -1718,6 +1724,7 @@ export class Painter {
     if (s.zone === 'meadow') borders(s.village, opts.calm ? 0 : t)
     drawTerrain(c, s, opts.calm ? 1 : t, bg)
     const queue = depthQueue(c, p)
+    if (isRamble(s.zone)) eveningAir(c, g, cx, cy, W, H, opts.calm)
     if (s.zone === 'woods') woodland(c, cx, cy, W, H, opts.calm ? 1 : t, opts.calm, queue)
     if (trips[s.zone]) {
       const clock = opts.calm ? 1 : t
@@ -1780,7 +1787,8 @@ export class Painter {
     if (!g.inside) {
       if (!chamber) shoreline(c, g, cx, cy, W, H, opts.calm ? 1 : t, queue)
       stage(c, g, cx, cy, W, H, opts.calm ? 1 : t, queue)
-      if (!isHike(s) && s.zone !== 'windvale' && s.zone !== 'chimes') atmosphere(s, opts.calm ? 1 : t)
+      if (!isRamble(s.zone) && !isHike(s) && s.zone !== 'windvale' && s.zone !== 'chimes')
+        atmosphere(s, opts.calm ? 1 : t, cx, cy, W, H)
     }
     const roam = wandering(g)
     const tracked =
@@ -1899,6 +1907,7 @@ export class Painter {
             : o.type === 'smithHouse'
               ? 72
               : 0) ||
+          eveningSizes[o.type] ||
           windSizes[o.type] ||
           landmarks[o.type] ||
           abyssSprites[o.type] ||
@@ -1915,7 +1924,8 @@ export class Painter {
             const route = entrance(s, o.type) >= 0
             const locked = o.type === 'exit' && !!lockExit(g)
             const clock = opts.calm ? 1 : t
-            if (o.type === 'fishing') fieldProp(c, 7, clock, 37)
+            if (eveningSizes[o.type]) eveningItem(c, o, s, clock)
+            else if (o.type === 'fishing') fieldProp(c, 7, clock, 37)
             else if (o.type === 'letter') fieldProp(c, 9, clock, 32)
             else if (o.routine) resident(o, clock, s, opts.calm)
             else if (o.type === 'klepa') frog('klepa', clock * 3, 1, '', '', 'straw')
@@ -1956,6 +1966,7 @@ export class Painter {
             if (route) y = -(entranceSize(s, o.type) + 3)
             if (o.sprite !== undefined || o.piece) y = -55
             if (o.type === 'host' || o.type === 'guest') y = -48
+            if (eveningSizes[o.type]) y = -eveningSizes[o.type] - 5
             if (windSizes[o.type]) y = -windSizes[o.type] - 4
             if (o.type === 'leave') y = -13
             if (o.type === 'cottage') y = -86
@@ -1968,6 +1979,7 @@ export class Painter {
               !quieter &&
               (!roam || sel || dist(o, p) < 2.7) &&
               (sel ||
+                eveningSizes[o.type] ||
                 (windSizes[o.type] && o.type !== 'sketch') ||
                 (o.type === 'sketch' && g.scan > 0 && dist(o, p) < 6) ||
                 isVenue(o.type) ||
@@ -2220,7 +2232,8 @@ export function portrait(who, hat = '', profile) {
     who = 'dot'
     hat = 'mailCap'
   }
-  if (['chorister', 'king', 'queen'].includes(who)) stamp(c, who, 62, 32, 55)
+  if (who === 'ugu' || who === 'lotusKeeper') eveningTile(c, who === 'ugu' ? 0 : 1, 32, 65, 56)
+  else if (['chorister', 'king', 'queen'].includes(who)) stamp(c, who, 62, 32, 55)
   else if (who === 'crab') stand(32, 52, 1.7, () => crab(1))
   else stand(32, 59, hat || who === 'angler' ? 1.56 : 2, () => frog(who, 0.9, 1, '', '', hat, profile))
   c = prior

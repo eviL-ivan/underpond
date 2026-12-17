@@ -341,6 +341,8 @@ export function personalRoom(s) {
     id: 'cottage',
     breeze: fullAlbum(s),
     kite: kite(s)?.tint,
+    lotus: s.gates.includes('lotusGift'),
+    moonCharm: s.gates.includes('moonGift'),
     floor,
     sheet,
     name: 'Мой домик',

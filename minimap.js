@@ -13,6 +13,9 @@ import { regions } from './loot.js'
 const groups = ['Все', 'Пути', 'Жители', 'Добыча', 'Места']
 const colors = ['#ffc94b', '#78fded', '#ffadd6', '#c7f781', '#d6c3ff']
 const exits = [
+  'springGate',
+  'owlGate',
+  'toWoods',
   'echoArch',
   'echoCart',
   'skiff',
@@ -37,6 +40,8 @@ const exits = [
   'ferry',
 ]
 const people = [
+  'ugu',
+  'lotusKeeper',
   'klepa',
   'host',
   'guest',
@@ -207,6 +212,8 @@ function draw(canvas, g, img, list, full) {
   return project
 }
 const shortNames = {
+  spring: 'Купель',
+  owl: 'Мостки',
   chimes: 'Шахта',
   home: 'Причал',
   festival: 'Праздник',
@@ -236,7 +243,7 @@ export function updateMini(el, g, img) {
       (s.zone === 'dungeon' ? 'Зал ' + (s.room + 1) + '/5' : title(s))
   if (el.lastElementChild.textContent !== name) el.lastElementChild.textContent = name
   const list = pins(g)
-  const verticalMap = g.view.zone === 'chimes'
+  const verticalMap = ['chimes', 'owl'].includes(g.view.zone)
   el.classList.toggle('verticalMap', verticalMap)
   const h = verticalMap ? 243 : 118
   if (el.firstElementChild.height !== h) el.firstElementChild.height = h
@@ -298,7 +305,7 @@ export function showMap(g, img, { menu, scroll, btn, row, close, toggleWalk }, f
     ),
   )
   const canvas = document.querySelector('.mapView canvas')
-  if (g.view.zone === 'chimes') {
+  if (['chimes', 'owl'].includes(g.view.zone)) {
     canvas.parentElement.classList.add('verticalMap')
     canvas.height = 862
   }

@@ -7,6 +7,8 @@ import { hikes, hikeFrom, isHike, hikeObjects, hikeGoal, hikeAction, extent } fr
 // Coordinates are in tiles, backdrops in virtual pixels. The old centre and plot
 // grid stay put, including every building in existing saves.
 export const wildNames = {
+  spring: 'Закатная купель',
+  owl: 'Совьи мостки',
   windvale: 'Долина ветра',
   chimes: 'Карманная шахта',
   fern: hikes.fern.name,
@@ -85,7 +87,8 @@ export function cameraFrame(s, w, h, x, y, last, dt) {
   const [left, top, width, height] = scenery(s)
   // Room edges need breathing space under the thumb controls and around the door.
   const pad = s.zone === 'indoors' ? Math.min(s.floor?.home ? 72 : 104, h * 0.2) : 0
-  const understory = s.zone === 'woods' ? Math.min(190, h * 0.42) : 0
+  const understory =
+    s.zone === 'owl' ? Math.min(235, h * 0.43) : s.zone === 'woods' ? Math.min(190, h * 0.42) : 0
   const clouds = s.zone === 'windvale' ? Math.min(153, h * 0.25) : 0
   const aim = (offset, min, max, prev) => {
     const target = min > max ? (min + max) / 2 : Math.max(min, Math.min(offset, max))
@@ -153,6 +156,8 @@ export function trailObjects(s, add) {
   // Only the forest uses these hand-placed branches of the painted landscape.
   if (s.zone === 'woods') {
     const site = (type, name) => add(type, groveSites[type].x, groveSites[type].y, name)
+    site('springGate', 'Купель')
+    site('owlGate', 'Совьи мостки')
     site('hike', 'На тропу')
     site('trailWest', roadNames.honey)
     site('trailEast', roadNames.glade)

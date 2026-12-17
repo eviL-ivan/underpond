@@ -6,6 +6,7 @@ import { regions, seams, isRegion, favors, prospect } from './loot.js'
 import { openAlbum } from './album.js'
 import { sketched } from './sketches.js'
 import { concert } from './chime-ui.js'
+import { telescope } from './telescope.js'
 import { isCrystal } from './chimes.js'
 import { kiteChoices, flyKite } from './wind.js'
 import { destination, roadNames, trips, wandering } from './trails.js'
@@ -1358,6 +1359,9 @@ function persist(state) {
 const ui = {
   album(id, first) {
     openAlbum(g, { menu, scroll, full, btn, close }, id, first)
+  },
+  telescope() {
+    telescope(g, { menu, scroll, btn, full, sound, close })
   },
   chimeGame() {
     concert(g, { menu, scroll, full, btn, sound, opts, close })

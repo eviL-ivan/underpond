@@ -293,3 +293,24 @@
   text-align: center;
   color: #883e31;
 }
+.starLens {
+  height: auto;
+  display: block;
+  width: min(100%, 36vh, 340px);
+  margin: auto;
+  border-radius: 20px;
+  background:
+    linear-gradient(180deg, #13183c22, #0f194446),
+    url(assets/owl.webp) 50% 28% / cover;
+}
+.starDials {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 10px 0;
+}
+.starDials button {
+  min-height: 50px;
+  padding: 4px;
+  font-size: clamp(12px, 3vw, 15px);
+}

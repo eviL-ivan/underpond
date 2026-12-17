@@ -23,11 +23,14 @@ const crop = [
 ]
 const cache = new Map()
 export function sprig(c, i, x, y, w, flip = false) {
-  const sheet = image('glimmers')
+  tile(c, 'glimmers', crop[i], i, x, y, w, flip)
+}
+export function tile(c, name, frame, i, x, y, w, flip = false) {
+  const sheet = image(name)
   if (!sheet?.naturalWidth) return
-  const [sx, sy, sw, sh] = crop[i]
+  const [sx, sy, sw, sh] = frame
   const res = w > 90 ? 264 : w > 50 ? 150 : 96
-  const key = i * 512 + res
+  const key = name + '-' + i + '-' + res
   if (!cache.has(key)) {
     const tile = document.createElement('canvas')
     tile.width = res

@@ -1,4 +1,5 @@
 import { albumLink, openAlbum } from './album.js'
+import { freed } from './ramble.js'
 import { encore, songOrder } from './chimes.js'
 import { kite } from './wind.js'
 import { guests, scenes } from './cottage.js'
@@ -135,6 +136,18 @@ export function history(s) {
       art: scenes[s.cottage.wall].sheet,
       text: guests[id].memory,
     })
+  if (s.gates.includes('lotusGift'))
+    rows.push({
+      title: 'Лотос на подоконнике',
+      art: 'spring',
+      text: 'Три карпа вернулись в купель. Кувша говорит, что они научились выдувать из пузырей мой портрет. Надо будет проверить.',
+    })
+  if (s.gates.includes('moonGift'))
+    rows.push({
+      title: 'Малый Головастик',
+      art: 'owl',
+      text: 'Угу научил меня читать небо. Месяц с моста теперь качается над моей кроватью. Только бы не чихнуть!',
+    })
   if (kite(s)) rows.push({ title: 'Змей · ' + kite(s).title, art: 'windvale', text: kite(s).note })
   if (encore(s))
     rows.push({
@@ -264,6 +277,24 @@ export function showJournal(
   function errands() {
     const bank = byWater(s)
     return (
+      row(
+        'Карпы в пузырях',
+        has('lotusGift')
+          ? '✓ Лотос в домике'
+          : has('metKuvsha')
+            ? 'На воле · ' + freed(s) + '/3. Квакни у пузыря.'
+            : 'В Фонарном лесу перейди восточный ручей по камням.',
+        link(s.zone === 'spring' ? objective(g)[1]?.type : 'springGate'),
+      ) +
+      row(
+        'Малый Головастик',
+        has('moonGift')
+          ? '✓ Месяц в домике'
+          : has('metUgu')
+            ? 'Поднимись к телескопу и собери созвездие.'
+            : 'В Фонарном лесу к востоку от сторожки есть лестница.',
+        link(s.zone === 'owl' ? objective(g)[1]?.type : 'owlGate'),
+      ) +
       row(
         'Змей над облаками',
         kite(s) ? '✓ ' + kite(s).title : 'В Долине ветра у мельницы живёт Клёпа. Ищи зелёный шар у дома.',

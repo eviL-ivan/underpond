@@ -1,5 +1,6 @@
 // Each entry occupies a single quadrant of the named sheet. The room key is
 // independent of plot coordinates so moving a shop cannot strand a visitor.
+import { souvenirs } from './evening-art.js'
 import { haze } from './glimmers.js'
 import { groveSites } from './grove.js'
 import { flying, gust } from './wind-art.js'
@@ -457,6 +458,7 @@ export function roomBackdrop(c, room, x, y, w, h, clock = 1) {
       gust(c, 'home', clock, true)
       c.restore()
     }
+    souvenirs(c, room, breezeSpot(room, 0).y * 24, clock)
     if (room.kite) {
       c.translate(12.85 * 24, breezeSpot(room, 0).y * 24)
       flying(c, clock, room.kite)

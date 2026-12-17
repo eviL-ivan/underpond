@@ -1,3 +1,4 @@
+import { rambleObjects, rambleGoal, isRamble } from './ramble.js'
 import { mineObjects, mineGoal } from './chimes.js'
 import { sketchObject } from './sketches.js'
 import { windObjects } from './wind.js'
@@ -140,6 +141,7 @@ export function objects(s) {
   windObjects(s, add)
   mineObjects(s, add)
   sketchObject(s, add)
+  rambleObjects(s, add)
   trailObjects(s, add)
   return a
 }
@@ -177,6 +179,7 @@ export function objective(g) {
   if (s.zone === 'tokyo') return cityGoal(s, target)
   if (isRegion(s)) return regionGoal(s, a, target)
   if (s.zone === 'arena') return [g.bossHint, g.boss]
+  if (isRamble(s.zone)) return rambleGoal(s, target)
   if (onShore(s)) return mineGoal(g, target) || shoreGoal(s, target)
   if (s.zone === 'festival')
     return [

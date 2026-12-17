@@ -1,4 +1,5 @@
 import { fieldProp, ground } from './glimmers.js'
+import { eveningSizes } from './evening-art.js'
 import { windSizes } from './wind-art.js'
 import { porch } from './rooms.js'
 import { isRegion } from './loot.js'
@@ -95,8 +96,8 @@ export function entranceSize(s, k) {
 }
 export function onEntrance(s, o, x, y) {
   if (o.type === 'ranger') return Math.abs(o.x - x) < 1.9 && y < o.y + 0.9 && y > o.y - 4.9
-  if (windSizes[o.type])
-    return Math.abs(o.x - x) < windSizes[o.type] / 44 && y > o.y - windSizes[o.type] / 20 && y < o.y + 0.3
+  const size = windSizes[o.type] || eveningSizes[o.type]
+  if (size) return Math.abs(o.x - x) < size / 44 && y > o.y - size / 20 && y < o.y + 0.3
   if (o.type === 'cottage') return Math.abs(o.x - x) < 2 && y > o.y - 4 && y < o.y + 0.4
   if (o.piece) return Math.abs(o.x - x) < 1.24 && y > o.y - 2.52 && y < o.y + 0.3
   if (o.sprite !== undefined || o.type === 'smithHouse' || porch[s.zone]?.some(([k]) => k === o.type))

@@ -1,6 +1,7 @@
 // Labels have one permanent anchor per landmark. Moving the camera, approaching a
 // door or crossing a HUD boundary only changes opacity, never the chosen side.
 export function labelOffset(zone, o, above, route) {
+  if (o.type === 'starLens' || o.type === 'owlGate') return 17
   if (zone === 'meadow' && o.y < 14) return 17
   if (route && o.y < 6.2) return 17
   return above
