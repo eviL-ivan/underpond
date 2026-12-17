@@ -670,46 +670,6 @@
   }
 }
 
-#hud .road {
-  position: absolute;
-  top: 38%;
-  min-height: 44px;
-  min-width: 48px;
-  padding: 4px 9px;
-  border: 2px solid #ffdc8c91;
-  color: #fff6c1;
-  background: #113838df;
-  font-size: clamp(11px, 3vw, 14px);
-  font-weight: 900;
-  box-shadow: 0 3px #102e3355;
-  transition:
-    background 0.2s,
-    color 0.2s;
-}
-#trailWest {
-  left: 0;
-  border-radius: 0 21px 21px 0;
-  border-left: 0 !important;
-  padding-left: max(6px, env(safe-area-inset-left)) !important;
-}
-#trailEast {
-  right: 0;
-  border-radius: 21px 0 0 21px;
-  border-right: 0 !important;
-  padding-right: max(6px, env(safe-area-inset-right)) !important;
-}
-#hud .road.walking {
-  color: #352723;
-  background: #ffdc8c;
-}
-@media (max-height: 450px) {
-  #hud .road {
-    top: 35%;
-    min-height: 44px;
-    font-size: 12px;
-  }
-}
-
 #mirror {
   position: absolute;
   bottom: 6px;

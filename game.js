@@ -7,7 +7,7 @@ import { live } from './residents.js'
 import { hall, fit } from './arenas.js'
 import { beyond, prepareAbyss, abyssCall, abyssBattle, finishAbyss, canDescend } from './abyss.js'
 import { dockPoint, through } from './edges.js'
-import { makeRoom, isVenue, porch } from './rooms.js'
+import { makeRoom, isVenue } from './rooms.js'
 import { plan, slide, overlaps } from './navigation.js'
 import { onLand, terrain } from './biomes.js'
 import { equipped, oreLevel, isRegion, regions } from './loot.js'
@@ -24,7 +24,47 @@ import { positionBuddy, follow, hearts } from './companion.js'
 import { afloat } from './guild.js'
 import { onEntrance } from './passages.js'
 import { blue, animateTrial, heroCall, expedition, prepare, buff, completeLeg, rareDrop } from './trials.js'
+const passages = new Set([
+  'glade',
+  'beach',
+  'meadow',
+  'quarry',
+  'moonDoor',
+  'hike',
+  'balloon',
+  'ridge',
+  'echoArch',
+  'exit',
+  'back',
+  'door',
+])
 export class Game {
+  // Trigger on a step towards the threshold. Passing by a wall or walking out never counts.
+  walkIn(x, y) {
+    const { p, s } = this
+    for (const o of this.objs) {
+      if (o.hidden || Math.abs(p.x - o.x) > 1.3 || Math.abs(p.y - o.y) > 0.75) continue
+      const k = o.type
+      if (isVenue(k) || k === 'quarry') {
+        if (
+          p.dy < -0.32 &&
+          y > o.y + 0.52 &&
+          p.y <= o.y + 0.52 &&
+          Math.abs(p.x - o.x) < (k === 'quarry' ? 0.92 : 1.12)
+        )
+          return o
+        continue
+      }
+      if (!passages.has(k) || this.boss || this.enemies.length) continue
+      if (
+        (k === 'exit' && lockExit(this)) ||
+        (k === 'echoArch' && !mineOpen(s)) ||
+        (k === 'door' && !s.gates.includes('rescue'))
+      )
+        continue
+      if (Math.hypot(x - o.x, y - o.y) > 0.67 && dist(p, o) <= 0.67) return o
+    }
+  }
   constructor(s, ui) {
     this.s = s
     this.ui = ui
@@ -257,10 +297,17 @@ export class Game {
     delete s.indoor
     if (zone === 'dungeon' && !s.seen.includes(roomId(s))) s.seen.push(roomId(s))
     this.load()
-    const arrive = groveArrival(zone, previous) || windArrival(zone, previous)
+    const arrive = groveArrival(zone, previous) || windArrival(zone, previous) || this.roadArrival(previous)
     if (arrive) this.changeFloor(arrive.x, arrive.y, 1)
     this.save()
     this.ui.enter()
+  }
+  roadArrival(previous) {
+    if (isHike(this.s)) return
+    const gate = this.objs.find(
+      (o) => (o.type === 'trailWest' || o.type === 'trailEast') && destination(this.s, o.type) === previous,
+    )
+    if (gate) return { x: gate.x + (gate.type === 'trailWest' ? 2.35 : -2.35), y: gate.y }
   }
   get nearest() {
     const nearby = this.objs.filter((o) => !o.hidden && dist(this.p, o) < (o.type === 'kiln' ? 2.2 : 1.75))
@@ -933,9 +980,9 @@ export class Game {
       if (!this.goal) {
         const door = this.inside?.floor.door
         if (door && y > 0 && p.y >= door.y - 0.06 && Math.abs(p.x - door.x) < 1.25) return this.leaveRoom()
-        if (!this.inside && y < -0.3) {
-          const entry = porch[s.zone]?.find(([, px, py]) => Math.abs(p.x - px) < 1.38 && p.y <= py + 0.12)
-          if (entry) return this.enterRoom(entry[0])
+        if (!this.inside) {
+          const passage = this.walkIn(wasX, wasY)
+          if (passage) return this.interact(passage)
         }
         const edge = through(this.view, p, x, y, this.objs)
         if (edge) return this.interact(this.objs.find((o) => o.type === edge))

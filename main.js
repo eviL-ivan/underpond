@@ -416,6 +416,8 @@ function guide() {
   else g.towards(o)
 }
 function enter() {
+  if (!opts.calm)
+    $('world').animate([{ opacity: 0.62 }, { opacity: 1 }], { duration: 185, easing: 'ease-out' })
   warmMaps(s)
   close()
   placing = null
@@ -1453,10 +1455,6 @@ function begin(data, selected = slot) {
 }
 $('play').onclick = () => (stored ? begin(stored) : newHero(slot))
 $('saves').onclick = selectSlot
-for (const key of ['trailWest', 'trailEast'])
-  $(key).onclick = () => {
-    if (playable()) walkTo(key)
-  }
 $('journal').onclick = () => {
   if (playable()) diary()
 }
@@ -1644,24 +1642,6 @@ function refresh() {
   if (!$('house').hidden) hudText('house', houseBadge(s.cottage?.front) + (g.inside ? 'Чаепитие' : 'Домой'))
   $('mini').hidden = !!placing
   if (!placing) updateMini($('mini'), g, sceneFor(s))
-  for (const key of ['trailWest', 'trailEast']) {
-    const road = destination(g.view, key),
-      el = $(key)
-    el.hidden = !road || !!placing || roam
-    if (road) {
-      const name = roadNames[road]
-      const label =
-        s.zone === 'stream'
-          ? key === 'trailWest'
-            ? '↓ ' + name
-            : name + ' ↑'
-          : key === 'trailWest'
-            ? '‹ ' + name
-            : name + ' ›'
-      if (el.textContent !== label) el.textContent = label
-      el.classList.toggle('walking', g.goal?.object?.type === key)
-    }
-  }
   $('fishButton').hidden = placing !== null || !byWater(s) || !canCast(g)
   $('journal').hidden = placing !== null || !$('fishButton').hidden
   const id =

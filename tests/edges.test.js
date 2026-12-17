@@ -84,3 +84,30 @@ test('Both shoulders of the winding cove path and the line through Plop reach a 
     }
   }
 })
+test('Enter a gate, building and quarry on foot, keeping deliberate taps and locked doors safe', () => {
+  for (const [zone, key, target] of [
+    ['home', 'quarry', 'quarry'],
+    ['home', 'glade', 'glade'],
+    ['glade', 'anglerHut', 'anglerHut'],
+    ['home', 'shelter', 'shelter'],
+    ['festival', 'meadow', 'meadow'],
+    ['gate', 'door', 'gate'],
+  ]) {
+    const g = start(zone)
+    if (['home', 'festival'].includes(zone)) delete g.s.shoreFrom
+    const o = g.objs.find((o) => o.type === key)
+    Object.assign(g.p, { x: o.x, y: o.y + 1.6 })
+    for (let i = 0; i < 27; i++) g.tick(1 / 60, { x: 0, y: -1 })
+    assert.equal(g.inside?.id || g.s.zone, target, key)
+  }
+  const g = start('glade')
+  g.go('reeds')
+  assert.ok(
+    dist(
+      g.p,
+      g.objs.find((o) => o.type === 'trailWest'),
+    ) < 3,
+  )
+  for (let i = 0; i < 20; i++) g.tick(1 / 60, { x: 1, y: 0 })
+  assert.equal(g.s.zone, 'reeds')
+})
