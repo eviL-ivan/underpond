@@ -107,7 +107,10 @@ function frog(kind, phase, dir = 1, coat = '', weapon = '', hat = '', profile, m
   } = motion
   const stride = walk ? Math.sin(step) : 0
   const lift = walk ? Math.abs(stride) * 2 : 0
-  const bob = Math.round(Math.sin(phase) * 0.8 - lift * 0.45)
+  const breath = Math.sin(phase)
+  const bob = breath * 0.76 - lift * 0.45
+  const shade = '#12434e48',
+    shine = '#fffbd495'
   c.translate(0, -lift * 0.6)
   c.scale(1 + land * 0.13 - jump * 0.05, 1 - land * 0.16 + jump * 0.075)
   c.rotate((stride * 0.047 + reach * 0.12 + mine * 0.12) * (1 - jump))
@@ -122,11 +125,19 @@ function frog(kind, phase, dir = 1, coat = '', weapon = '', hat = '', profile, m
     oval(x, -4, 4, 3, skin)
     box(x - 4, -2, 9, 2, ink)
     box(x - 3, -3, 7, 2, skin)
+    box(x - 3, -2, 7, 1, shade)
+    for (let toe = -1; toe <= 1; toe++) {
+      box(x + toe * 3 - 1, -2, 2, 2, ink)
+      box(x + toe * 3 - 1, -2, 2, 1, skin)
+    }
+    box(x + side * 2 - 1, -5, 2, 1, shine)
     c.restore()
   }
   oval(0, -7, 9, 7, ink)
   oval(0, -7, 8, 6, { coat: '#d98c55', stars: '#af91df', rain: '#f4a12d' }[coat] || skin)
+  oval(1, -5, 6, 4, shade)
   oval(1, -6, 5, 4, coat ? gold : '#fff1ad')
+  box(-2, -4, 6, 1, '#da782939')
   if (hero) {
     box(-10, -9, 6, 8, ink)
     box(-9, -8, 4, 6, '#a45a39')
@@ -138,9 +149,12 @@ function frog(kind, phase, dir = 1, coat = '', weapon = '', hat = '', profile, m
     c.translate(-9, -11)
     c.rotate(0.24 * Math.sin(phase * 1.6) + stride * 0.45 + jump * 0.46)
     c.translate(9, 11)
-    box(-14, -13 + bob, 8, 4, ink)
-    box(-16, -14 + bob, 5, 4, ink)
-    box(-15, -13 + bob, 6, 2, scarf)
+    box(-15, -13, 9, 5, ink)
+    box(-17, -14, 5, 5, ink)
+    box(-16, -13, 5, 3, scarf)
+    box(-14, -12, 6, 3, scarf)
+    box(-16, -13, 4, 1, shine)
+    box(-13, -10, 5, 1, shade)
     c.restore()
   }
   box(-9, -12, 18, 6, ink)
@@ -161,6 +175,10 @@ function frog(kind, phase, dir = 1, coat = '', weapon = '', hat = '', profile, m
   }
   oval(0, -16, width, head === 3 ? 8 : 7, ink)
   oval(0, -16, width - 1, head === 3 ? 7 : 6, skin)
+  box(1 - width, -15, 2, 3, shade)
+  box(width - 2, -15, 2, 3, shade)
+  box(-3, -21, 5, 1, shine)
+  box(-2, -20, 1, 1, shine)
   if (head === 3) {
     for (const side of [-1, 1]) {
       oval(10 * side, -14, 5, 4, ink)
@@ -171,9 +189,13 @@ function frog(kind, phase, dir = 1, coat = '', weapon = '', hat = '', profile, m
   for (const x of [-eyeGap, eyeGap]) {
     oval(x, -20, 5, 6, ink)
     oval(x, -20, 4, 5, skin)
-    oval(x - 1, -23, 2, 1, '#eafa92')
+    box(x - 2, -24, 4, 1, shine)
+    box(x - 3, -23, 1, 2, shine)
+    box(x + 4, -21, 1, 4, shade)
   }
+  oval(0, -13, width - 3, 3, shade)
   oval(0, -14, width - 3, 3, '#fff2b7')
+  box(-4, -12, 9, 1, '#ffa64852')
   if (inflate > 0.1) {
     oval(1, -12, 4 + inflate * 3, 3 + inflate * 3, ink)
     oval(1, -12, 3 + inflate * 3, 2 + inflate * 3, '#fff6b8')
@@ -195,8 +217,11 @@ function frog(kind, phase, dir = 1, coat = '', weapon = '', hat = '', profile, m
     box(3, -15, 1, 1, ink)
   }
   for (const x of [-eyeGap, eyeGap]) {
-    if ((phase % 8.9 < 0.24 && phase > 0) || land > 0.85) {
-      box(x - 2, -19, 5, 1, ink)
+    const lid = phase % 8.9
+    if ((lid < 0.25 && phase > 0) || land > 0.85) {
+      box(x - 2, -20, 5, 1, ink)
+      box(x - 3, -19, 1, 1, ink)
+      box(x + 3, -19, 1, 1, ink)
     } else {
       oval(x, -20, 3.55, 3.95, '#fffde8')
       c.save()
@@ -210,7 +235,10 @@ function frog(kind, phase, dir = 1, coat = '', weapon = '', hat = '', profile, m
       } else if (eyes === 3) {
         box(x, -23, 1, 5, white)
         box(x - 2, -21, 5, 1, white)
-      } else box(x, -22, 2, 2, '#ffffff')
+      } else {
+        box(x, -22, 2, 2, '#ffffff')
+        box(x + 2, -19, 1, 1, '#ffecbd')
+      }
       c.restore()
     }
     const cheek = x + Math.sign(x) * (head === 3 ? 3 : 1)
@@ -270,6 +298,9 @@ function frog(kind, phase, dir = 1, coat = '', weapon = '', hat = '', profile, m
     box(-7, -10, 10, 1, '#ffef9b')
     box(-13, -11, 6, 4, ink)
     box(-12, -11, 5, 3, scarf)
+    box(-12, -11, 4, 1, shine)
+    box(-8, -8, 16, 1, shade)
+    box(-4, -9, 3, 1, shine)
   }
   if (hero && profile) {
     box(4, -11, 5, 5, ink)
@@ -301,6 +332,9 @@ function frog(kind, phase, dir = 1, coat = '', weapon = '', hat = '', profile, m
       }
   if (coat === 'rain') {
     box(-6, -8, 12, 6, '#ffc635')
+    box(-6, -3, 12, 1, '#dc7429')
+    box(-5, -7, 2, 4, shine)
+    box(4, -6, 2, 3, '#ec9026')
     box(-1, -8, 2, 6, '#c45b2a')
     box(1, -6, 2, 2, white)
   }
@@ -315,12 +349,13 @@ function frog(kind, phase, dir = 1, coat = '', weapon = '', hat = '', profile, m
     const y = -6 + stride * side * 1.8 - jump * 4 - (side > 0 ? (reach + mine) * 3 : 0)
     oval(x, y, 3, 2.6, ink)
     oval(x, y, 2, 1.6, skin)
+    box(x - 1, y + 1, 3, 1, shade)
     box(x - 1, y, 1, 1, '#fff4bd')
   }
   if (carry) stamp(c, carry, carry === 'rod' ? 21 : 14, 10, -3 + stride * 2)
   c.save()
   c.translate(10 + reach * 3, -6 - reach * 3)
-  c.rotate(motion.tool ? -0.8 + mine * 1.7 : reach * 0.74 + stride * 0.18)
+  c.rotate(motion.tool ? -0.8 + mine * 1.7 : reach * 0.74 + stride * 0.18 + Math.sin(phase + 0.5) * 0.045)
   c.translate(-10, 6)
   if (weapon && !stamp(c, weapon, weapon === 'kite' ? 21 : 18, 13, -1)) {
     box(10, -12, 2, 12, ink)

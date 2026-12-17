@@ -234,6 +234,9 @@ function friends(showPets = false) {
     row,
     showPets: showPets === true,
     showGame: showPets === 'paws',
+    showHero: showPets === 'hero',
+    skills: () => bag(2),
+    craft: () => bag(1),
   })
 }
 function water() {
@@ -911,7 +914,7 @@ function bag(tab = 0, keep = false, view = {}) {
             change: (next, stay = false) => bag(0, stay, next),
             crafting: () => bag(1),
             startBuild,
-            friends,
+            friends: () => friends('hero'),
             sound,
           }) + '<section class="travel"><h3>Быстрые переходы</h3>'
         if (s.end >= 0)
@@ -1467,7 +1470,7 @@ $('audio').onclick = () => {
 $('settings').onclick = settings
 $('help').onclick = help
 $('vitals').onclick = () => {
-  if (playable()) friends()
+  if (playable()) friends('hero')
 }
 function toggleWalk() {
   opts.roam = !opts.roam
@@ -1557,7 +1560,7 @@ window.addEventListener('keydown', (e) => {
   if (k === 'KeyH') myHome(true)
   if (k === 'KeyM') localMap()
   if (k === 'KeyF') openLake()
-  if (k === 'KeyP') friends()
+  if (k === 'KeyP') friends('hero')
   if (playable()) held.add(k)
 })
 window.addEventListener('keyup', (e) => held.delete(e.code))
@@ -1656,7 +1659,7 @@ function refresh() {
   if (lastFace !== id) {
     lastFace = id
     $('face').src = portrait(blue(s) ? 'twin' : 'pip', s.hat, s.hero)
-    $('vitals').setAttribute('aria-label', playerName(s) + ' · Питомцы и гардероб')
+    $('vitals').setAttribute('aria-label', playerName(s) + ' · Персонаж и снаряжение')
   }
   let txt = objective(g)[0]
   hudText('quest', roam ? icon('map') + 'К заданию' : icon('star') + txt)

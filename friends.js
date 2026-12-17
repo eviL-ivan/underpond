@@ -1,3 +1,4 @@
+import { character } from './hero-sheet.js'
 import { table } from './paws.js'
 import { emblem } from './chime-ui.js'
 import { petPreview, previewHero } from './art.js'
@@ -11,9 +12,44 @@ import { count } from './rules.js'
 
 export function openFriends(
   g,
-  { menu, scroll, full, btn, close, icon, sound, opts, portrait, walkTo, row, showPets, showGame },
+  {
+    menu,
+    scroll,
+    full,
+    btn,
+    close,
+    icon,
+    sound,
+    opts,
+    portrait,
+    walkTo,
+    row,
+    showPets,
+    showGame,
+    showHero,
+    skills,
+    craft,
+  },
 ) {
   const s = g.s
+  const sheet = () =>
+    character(g, {
+      menu,
+      scroll,
+      btn,
+      full,
+      sound,
+      opts,
+      icon,
+      skills,
+      petList,
+      bags,
+      customize,
+      profile,
+      dress,
+      craft,
+    })
+  const back = showHero ? sheet : profile
   const picture =
     '<img class="beadArt" alt="Розовый аксолотль с цветочком на кувшинке" src="./assets/bead.webp">'
   function act(action) {
@@ -75,7 +111,7 @@ export function openFriends(
               '</div></div>'
             )
           })
-          .join('') + full('К герою', profile),
+          .join('') + full('К герою', back),
       ),
     )
     const cards = document.querySelectorAll('.petRow canvas')
@@ -96,9 +132,9 @@ export function openFriends(
           sound('chirp')
           g.save()
         }
-        profile()
+        back()
       },
-      profile,
+      back,
     )
   }
   function playPaws() {
@@ -150,7 +186,7 @@ export function openFriends(
               )
             })
             .join('') +
-          full('К герою', profile),
+          full('К герою', back),
       ),
     )
     const canvas = document.querySelector('.packTry canvas')
@@ -194,7 +230,7 @@ export function openFriends(
               })
               .join('') +
             '</div>' +
-            full('К Бусинке', profile),
+            full(showHero ? 'К герою' : 'К Бусинке', back),
         ),
       { keep: true },
     )
@@ -371,6 +407,7 @@ export function openFriends(
     repeat()
   }
   if (showGame) playPaws()
+  else if (showHero) sheet()
   else if (showPets) petList()
   else profile()
 }

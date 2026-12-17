@@ -1,3 +1,4 @@
+import { strength, defense, range, cooldown, echoTime, voiceDelay } from './loadout.js'
 import { mineAction, mineOpen, isCrystal, tuneCrystal, echoReady } from './chimes.js'
 import { groveArrival } from './grove.js'
 import { breezeSpot } from './cottage.js'
@@ -18,7 +19,7 @@ import { placeId, pacing, keepsake, routes } from './hero.js'
 import { newVillage, nextDay, walkBounds } from './village.js'
 import { areas, labels, bosses, creatures, metals, relics, weapons, buildings, npcs } from './content.js'
 import { dist, clamp, roomId, objects, lockExit, objective } from './world.js'
-import { canFish, home, award, hp, count, guard, collect, pick, unlock } from './rules.js'
+import { canFish, home, award, hp, count, collect, pick, unlock } from './rules.js'
 import { onShore, shores, shoreAction, shakeRushes } from './shores.js'
 import { positionBuddy, follow, hearts } from './companion.js'
 import { afloat } from './guild.js'
@@ -315,7 +316,7 @@ export class Game {
   }
   get target() {
     return this.enemies
-      .filter((e) => dist(e, this.p) < (this.s.hand === 'chime' ? 2.6 : 5.5))
+      .filter((e) => dist(e, this.p) < range(this.s))
       .sort((a, b) => dist(a, this.p) - dist(b, this.p))[0]
   }
   towards(o) {
@@ -410,11 +411,11 @@ export class Game {
         (s.skills[1] >= 2 ? 5 : 3) +
         (this.buddy?.id === 'bead' && hearts(s) === 4 ? 2 : 0)
     this.callTime = this.t
-    this.cd = equipped(s, 'hourglass') ? 1.5 : 2
+    this.cd = voiceDelay(s)
     this.echo = {
       x: p.x,
       y: p.y,
-      left: 6 + (equipped(s, 'sunpin') ? 2 : 0) + song + (s.skills[1] ? 2 : 0) + (s.wear === 'stars' ? 1 : 0),
+      left: echoTime(s),
     }
     if (s.zone === 'honey' && echoReady(this) && this.ui.opts?.slow) this.echo.left = 20
     this.fx('pulse', p, 0.8, '#a4ffef')
@@ -639,24 +640,24 @@ export class Game {
     if (this.castcd > 0 || !this.s.hand) return
     const bell = this.s.hand === 'chime',
       kite = this.s.hand === 'kite'
-    if (bell && dist(enemy, this.p) > 2.6) return
+    if (bell && dist(enemy, this.p) > range(this.s)) return
     this.swingTime = this.t
     this.swingDir = Math.sign(enemy.x - this.p.x) || 1
-    this.castcd = bell ? 0.9 : 0.6
+    this.castcd = cooldown(this.s)
     this.ui.sound('cast')
     this.scan = 3
-    const extra =
-      Number(equipped(this.s, 'signet')) + (this.bonus ? (blue(this.s) ? 5 : 3) : 0) + 3 * buff(this.s, 0)
+    const power = strength(this.s) + (this.bonus ? (blue(this.s) ? 5 : 3) : 0)
     this.bonus = false
     if (bell) {
       for (let v of [this.p, this.echo])
         if (v) {
           this.fx('pulse', v, 0.45, '#ffdea3')
-          for (let e of [...this.enemies]) if (dist(e, v) < 2.65) this.hit(e, (v === this.p ? 9 : 5) + extra)
+          for (let e of [...this.enemies])
+            if (dist(e, v) < 2.65) this.hit(e, v === this.p ? power : power - 4)
         }
     } else {
       this.bolt(this.p, enemy)
-      this.hit(enemy, (kite ? 8 : 6) + extra)
+      this.hit(enemy, power)
       const next = this.enemies.find((e) => e !== enemy && dist(e, enemy) < 4)
       if (kite && next) {
         this.bolt(enemy, next)
@@ -716,7 +717,7 @@ export class Game {
   damage(n) {
     if (this.jump > 0 || this.immune > 0) return
     if (protect(this)) return
-    const loss = Math.max(1, Math.round(n * pacing(this.s).damage) - guard(this.s) - buff(this.s, 1) * 2)
+    const loss = Math.max(1, Math.round(n * pacing(this.s).damage) - defense(this.s))
     this.s.hp -= loss
     this.immune = 0.85
     this.ping('−' + loss, this.p, '#ffa6a1')

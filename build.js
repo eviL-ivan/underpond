@@ -7,6 +7,8 @@ const files = [
   'style.css',
   'main.js',
   'inventory.js',
+  'loadout.js',
+  'hero-sheet.js',
   'gear.css',
   'hero.js',
   'hero-ui.js',

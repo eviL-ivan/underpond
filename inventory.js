@@ -1,6 +1,7 @@
+import { strength, defense } from './loadout.js'
 import { labels, armor, weapons, buildings, fishTypes, relics } from './content.js'
 import { charms, equipped, isCharm, toggleCharm, regions, seams } from './loot.js'
-import { hp, guard, need, recipe, resale, pick, count } from './rules.js'
+import { hp, need, recipe, resale, pick, count } from './rules.js'
 import { itemArt } from './treasures.js'
 import { fishIcon } from './fishing.js'
 import { playerName, profession } from './hero.js'
@@ -30,8 +31,7 @@ export function stacks(s, filter = 0) {
 }
 export const healing = (s, id) =>
   food.includes(id) ? { bun: 12, soup: 20, ramen: 18 }[id] + (equipped(s, 'ember') ? 4 : 0) : 0
-export const strength = (s) =>
-  s.hand ? { wand: 6, chime: 9, kite: 8 }[s.hand] + Number(equipped(s, 'signet')) : 0
+export { strength }
 export function useItem(s, k) {
   if (!count(s, k)) return false
   if (isCharm(k)) return toggleCharm(s, k)
@@ -109,7 +109,7 @@ export function inventory(g, v, { btn, icon, change, crafting, startBuild, frien
     '</b><b>Урон ' +
     strength(s) +
     '</b><b>Защ. ' +
-    guard(s) +
+    defense(s) +
     '</b><b>' +
     icon('shell') +
     ' ' +
@@ -146,7 +146,7 @@ export function inventory(g, v, { btn, icon, change, crafting, startBuild, frien
     } else if (weapons.includes(id) || armor.includes(id)) {
       const delta = weapons.includes(id)
         ? strength({ ...s, hand: id }) - strength(s)
-        : guard({ ...s, wear: id }) - guard(s)
+        : defense({ ...s, wear: id }) - defense(s)
       if (delta)
         detail =
           (delta > 0 ? '+' : '') + delta + (weapons.includes(id) ? ' к урону. ' : ' к защите. ') + detail
